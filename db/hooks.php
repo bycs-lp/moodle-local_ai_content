@@ -46,4 +46,8 @@ $callbacks = [
         'hook' => \core_course\hook\before_course_deleted::class,
         'callback' => \local_ai_content\local\hook_callbacks::class . '::before_course_deleted',
     ],
+    [
+        'hook' => \core_backup\hook\after_restore_root_define_settings::class,
+        'callback' => \local_ai_content\local\hook_callbacks::class . '::after_restore_root_define_settings',
+    ],
 ];

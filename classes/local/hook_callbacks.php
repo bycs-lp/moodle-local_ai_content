@@ -17,9 +17,11 @@
 namespace local_ai_content\local;
 
 use core\hook\di_configuration;
+use core_backup\hook\after_restore_root_define_settings;
 use core_course\hook\before_course_deleted;
 use local_ai_content\local\backend\ai_backend;
 use local_ai_content\local\backend\config;
+use local_ai_content\local\backup\restore_source_service;
 use local_ai_manager\hook\additional_prompt_context;
 use local_ai_manager\hook\before_vecstore_instance_deleted;
 use local_ai_manager\hook\vecstore_usage;
@@ -92,5 +94,33 @@ class hook_callbacks {
      */
     public static function before_course_deleted(before_course_deleted $hook): void {
         \core\di::get(index_service::class)->delete_sources_in_context(\context_course::instance($hook->course->id)->id);
+    }
+
+    /**
+     * Add the restore settings of the sources.
+     *
+     * The setting whether sources are restored is locked off when restoring into an existing course without the capability
+     * to manage its sources. In a new course the restoring user is enrolled during the restore, the capability is checked
+     * then. The hidden setting whether references to sources of courses are kept can be changed by other plugins.
+     *
+     * @param after_restore_root_define_settings $hook The hook.
+     */
+    public static function after_restore_root_define_settings(after_restore_root_define_settings $hook): void {
+        $task = $hook->task;
+
+        $sources = new \restore_generic_setting(restore_source_service::SETTING_SOURCES, \base_setting::IS_BOOLEAN, true);
+        $sources->set_ui(new \backup_setting_ui_checkbox($sources, get_string('rootsettingsources', 'local_ai_content')));
+        if (
+            (int) $task->get_target() !== \backup::TARGET_NEW_COURSE
+            && !has_capability('local/ai_content:managesources', \context_course::instance($task->get_courseid()),
+                $task->get_userid())
+        ) {
+            $sources->set_value(false);
+            $sources->set_status(\base_setting::LOCKED_BY_PERMISSION);
+        }
+        $task->add_setting($sources);
+
+        $task->add_setting(new \restore_generic_setting(restore_source_service::SETTING_COURSEREFERENCES,
+            \base_setting::IS_BOOLEAN, true, \base_setting::HIDDEN));
     }
 }

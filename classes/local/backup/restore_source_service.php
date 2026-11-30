@@ -36,6 +36,15 @@ use local_ai_content\local\source_selection_store;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class restore_source_service {
+    /** @var string Name of the restore setting whether sources and selections are restored. */
+    public const SETTING_SOURCES = 'local_ai_content_sources';
+
+    /**
+     * @var string Name of the hidden restore setting whether references to sources of courses are kept, otherwise only
+     *     references to global sources are kept.
+     */
+    public const SETTING_COURSEREFERENCES = 'local_ai_content_coursereferences';
+
     /** @var array<string, array<string, int[]>> Ids of reusable documents by definition hash, per restore id. */
     private array $reusabledocuments = [];
 
@@ -251,6 +260,7 @@ class restore_source_service {
             JSON_THROW_ON_ERROR));
     }
 }
+
 
 
 

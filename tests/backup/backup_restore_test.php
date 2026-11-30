@@ -19,6 +19,7 @@ namespace local_ai_content\backup;
 use backup;
 use backup_controller;
 use backup_setting;
+use local_ai_content\local\backup\restore_source_service;
 use local_ai_content\local\model_index;
 use local_ai_content\local\source;
 use local_ai_content\local\source_selection_store;
@@ -44,6 +45,7 @@ require_once($CFG->dirroot . '/local/ai_content/backup/moodle2/restore_local_ai_
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(\backup_local_ai_content_plugin::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\restore_local_ai_content_plugin::class)]
+#[\PHPUnit\Framework\Attributes\CoversMethod(\local_ai_content\local\hook_callbacks::class, 'after_restore_root_define_settings')]
 final class backup_restore_test extends \advanced_testcase {
     /** @var string Selection mode full. */
     private const FULL = source_selection_store::MODE_FULL;
@@ -499,5 +501,99 @@ final class backup_restore_test extends \advanced_testcase {
         $this->assertSame([], source::get_records_by_contextids([\context_course::instance($target->id)->id]));
         $this->assertSame([], $this->get_modes($this->get_only_cm($target->id)->context->id));
     }
+
+    /**
+     * The restore settings are defined with sources included and course references kept, the latter is hidden. Restoring
+     * into an existing course without the capability to manage sources locks the sources off.
+     */
+    public function test_restore_settings(): void {
+        global $DB, $USER;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $data = $this->create_course_with_sources();
+        $backupid = $this->backup_course($data['course']->id);
+        $target = $this->getDataGenerator()->create_course();
+
+        $rc = new restore_controller($backupid, $target->id, backup::INTERACTIVE_NO, backup::MODE_GENERAL, $USER->id,
+            backup::TARGET_EXISTING_ADDING);
+        $sources = $rc->get_plan()->get_setting(restore_source_service::SETTING_SOURCES);
+        $coursereferences = $rc->get_plan()->get_setting(restore_source_service::SETTING_COURSEREFERENCES);
+        // Boolean settings store their value as integer.
+        $this->assertSame(1, $sources->get_value());
+        $this->assertSame(\base_setting::NOT_LOCKED, $sources->get_status());
+        $this->assertSame(\base_setting::VISIBLE, $sources->get_visibility());
+        $this->assertSame(1, $coursereferences->get_value());
+        $this->assertSame(\base_setting::HIDDEN, $coursereferences->get_visibility());
+        $rc->destroy();
+
+        $teacher = $this->getDataGenerator()->create_and_enrol($target, 'editingteacher');
+        $roleid = $DB->get_field('role', 'id', ['shortname' => 'editingteacher']);
+        assign_capability('local/ai_content:managesources', CAP_PROHIBIT, $roleid, \context_course::instance($target->id));
+        $rc = new restore_controller($backupid, $target->id, backup::INTERACTIVE_NO, backup::MODE_GENERAL, $teacher->id,
+            backup::TARGET_EXISTING_ADDING);
+        $sources = $rc->get_plan()->get_setting(restore_source_service::SETTING_SOURCES);
+        $this->assertSame(0, $sources->get_value());
+        $this->assertSame(\base_setting::LOCKED_BY_PERMISSION, $sources->get_status());
+        $rc->destroy();
+    }
+
+    /**
+     * With the setting switched off neither sources nor selections are restored.
+     */
+    public function test_restore_setting_off(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $data = $this->create_course_with_sources();
+
+        $newcourseid = $this->restore_backup($this->backup_course($data['course']->id), settings: [
+            restore_source_service::SETTING_SOURCES => false,
+        ]);
+
+        $this->assertSame([], $this->get_sources_by_name($newcourseid));
+        [$insql, $params] = $DB->get_in_or_equal(array_keys(\context_course::instance($newcourseid)->get_child_contexts()));
+        $this->assertFalse($DB->record_exists_select('local_ai_content_selection', "contextid {$insql}", $params));
+        $this->assertSame([], $this->get_modes(\context_course::instance($newcourseid)->id));
+    }
+
+    /**
+     * Without course references only references to global sources are kept.
+     */
+    public function test_restore_without_course_references(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $data = $this->create_course_with_sources();
+        $cmid = $data['page']->cmid;
+        $backupid = $this->backup_course($data['course']->id,
+            static fn(\backup_plan $plan) => $plan->get_setting('page_' . $cmid . '_included')->set_value(false));
+
+        $newcourseid = $this->restore_backup($backupid, settings: [restore_source_service::SETTING_COURSEREFERENCES => false]);
+
+        $coursecontext = \context_course::instance($newcourseid);
+        $document = $this->get_sources_by_name($newcourseid)['Document'];
+        // The reference to the activity of the original course is dropped.
+        $this->assertSame(self::sorted([
+            $document->get_id() => self::FULL,
+            $data['globaldocument']->get_id() => self::FULL,
+        ]), $this->get_modes($coursecontext->id));
+        $this->assertSame([], $this->get_modes($this->get_only_block_context($coursecontext->id)->id));
+    }
 }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 

@@ -79,7 +79,7 @@ class restore_local_ai_content_plugin extends restore_local_plugin {
             $this->get_course_contextid(),
             $data,
             $this->resolve_usermodified((int) $data->usermodified),
-            $this->task->get_target() !== backup::TARGET_NEW_COURSE,
+            (int) $this->task->get_target() !== backup::TARGET_NEW_COURSE,
         );
         $this->set_mapping(self::MAPPING_SOURCE, $data->id, $newid);
     }
@@ -134,6 +134,7 @@ class restore_local_ai_content_plugin extends restore_local_plugin {
             return;
         }
         $service = \core\di::get(restore_source_service::class);
+        $coursereferences = (bool) $this->get_setting_value(restore_source_service::SETTING_COURSEREFERENCES);
         foreach ($this->selections as $oldcontextid => $modes) {
             $newcontextid = $this->get_mappingid('context', $oldcontextid);
             if (!$newcontextid) {
@@ -146,7 +147,7 @@ class restore_local_ai_content_plugin extends restore_local_plugin {
                     $mappedids[$oldsourceid] = (int) $newsourceid;
                 }
             }
-            $service->restore_selection((int) $newcontextid, $modes, $mappedids, $this->task->is_samesite(), true,
+            $service->restore_selection((int) $newcontextid, $modes, $mappedids, $this->task->is_samesite(), $coursereferences,
                 $this->task->get_userid());
         }
     }
@@ -154,15 +155,17 @@ class restore_local_ai_content_plugin extends restore_local_plugin {
     /**
      * Whether sources and selections are restored.
      *
-     * The restoring user must be able to manage the sources of the target course, as restoring them shares content with
-     * AI. The check runs at execution time, when the restoring user of a new course has already been enrolled.
+     * They are restored if the restore setting is on and the restoring user can manage the sources of the target course,
+     * as restoring them shares content with AI. The capability is checked at execution time, when the restoring user of a
+     * new course has already been enrolled.
      *
      * @return bool True if sources and selections are restored.
      */
     private function is_enabled(): bool {
         if ($this->enabled === null) {
-            $this->enabled = has_capability('local/ai_content:managesources', context_course::instance($this->task->get_courseid()),
-                $this->task->get_userid());
+            $this->enabled = $this->get_setting_value(restore_source_service::SETTING_SOURCES)
+                && has_capability('local/ai_content:managesources', context_course::instance($this->task->get_courseid()),
+                    $this->task->get_userid());
         }
         return $this->enabled;
     }
@@ -192,4 +195,8 @@ class restore_local_ai_content_plugin extends restore_local_plugin {
         );
     }
 }
+
+
+
+
 
