@@ -24,8 +24,8 @@ namespace local_ai_content\task;
  * @copyright  2026 ISB Bayern
  * @author     Andreas Wagner
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \local_ai_content\task\cleanup_cache
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(cleanup_cache::class)]
 final class cleanup_cache_test extends \advanced_testcase {
     /**
      * Test that expired entries are deleted.
