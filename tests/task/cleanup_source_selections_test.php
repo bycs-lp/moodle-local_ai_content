@@ -59,7 +59,7 @@ final class cleanup_source_selections_test extends \advanced_testcase {
 
         $store = \core\di::get(source_selection_store::class);
         foreach ([...$deletedcontextids, $keptcontextid] as $contextid) {
-            $store->set_sourceids_for_context($contextid, [$sourceid]);
+            $store->set_selection_for_context($contextid, [$sourceid => source_selection_store::MODE_FULL]);
         }
 
         delete_course($course, false);
