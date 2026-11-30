@@ -17,6 +17,7 @@
 namespace local_ai_content\local;
 
 use local_ai_content\task\check_source_changes_adhoc;
+use local_ai_content\task\delete_vectors_adhoc;
 
 /**
  * Tests for the event observers of local_ai_content.
@@ -82,6 +83,79 @@ final class observer_test extends \advanced_testcase {
         $task = reset($tasks);
         $this->assertSame($source->get_id(), (int) json_decode($task->customdata)->sourceid);
         $this->assertSame((int) $teacher->id, (int) $task->userid);
+    }
+
+    /**
+     * Removing the contents of a course deletes its document and module sources (queueing the deletion of their vectors)
+     * and the selection of the course context, but keeps external sources of the course and sources of other courses.
+     */
+    public function test_course_content_deleted_deletes_course_sources(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        /** @var \local_ai_content_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_ai_content');
+        $course = $this->getDataGenerator()->create_course();
+        $othercourse = $this->getDataGenerator()->create_course();
+        $coursecontext = \context_course::instance($course->id);
+        $othercoursecontext = \context_course::instance($othercourse->id);
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+
+        $document = $generator->create_source(['contextid' => $coursecontext->id, 'vecstoreid' => 42]);
+        $modulesource = $generator->create_source([
+            'contextid' => $coursecontext->id,
+            'sourcetype' => source::TYPE_MODULE,
+            'cmid' => $page->cmid,
+        ]);
+        $external = $generator->create_source([
+            'contextid' => $coursecontext->id,
+            'sourcetype' => source::TYPE_EXTERNAL,
+            'vecstoreid' => 42,
+        ]);
+        $otherdocument = $generator->create_source(['contextid' => $othercoursecontext->id]);
+        $globaldocument = $generator->create_source(['contextid' => \context_system::instance()->id]);
+        $store = \core\di::get(source_selection_store::class);
+        $store->set_selection_for_context($coursecontext->id, [
+            $globaldocument->get_id() => source_selection_store::MODE_FULL,
+            $otherdocument->get_id() => source_selection_store::MODE_FULL,
+        ]);
+        $store->set_selection_for_context($othercoursecontext->id, [
+            $document->get_id() => source_selection_store::MODE_FULL,
+            $otherdocument->get_id() => source_selection_store::MODE_FULL,
+        ]);
+
+        remove_course_contents($course->id, false);
+
+        $this->assertFalse($DB->record_exists('local_ai_content_sources', ['id' => $document->get_id()]));
+        $this->assertFalse($DB->record_exists('local_ai_content_sources', ['id' => $modulesource->get_id()]));
+        $this->assertTrue($DB->record_exists('local_ai_content_sources', ['id' => $external->get_id()]));
+        $this->assertTrue($DB->record_exists('local_ai_content_sources', ['id' => $otherdocument->get_id()]));
+        $this->assertTrue($DB->record_exists('local_ai_content_sources', ['id' => $globaldocument->get_id()]));
+        $this->assertSame([], $store->get_modes_for_context($coursecontext->id));
+        $this->assertSame([$otherdocument->get_id() => source_selection_store::MODE_FULL],
+            $store->get_modes_for_context($othercoursecontext->id));
+        $tasks = $DB->get_records('task_adhoc', ['classname' => '\\' . delete_vectors_adhoc::class]);
+        $this->assertCount(1, $tasks);
+        $this->assertSame([$document->get_id()], json_decode(reset($tasks)->customdata)->sourceids);
+    }
+
+    /**
+     * Deleting a course still deletes all its sources, the observer running after the hook does not fail.
+     */
+    public function test_course_deletion_deletes_all_course_sources(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        /** @var \local_ai_content_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_ai_content');
+        $course = $this->getDataGenerator()->create_course();
+        $coursecontext = \context_course::instance($course->id);
+        $generator->create_source(['contextid' => $coursecontext->id]);
+        $generator->create_source(['contextid' => $coursecontext->id, 'sourcetype' => source::TYPE_EXTERNAL]);
+
+        delete_course($course, false, false);
+
+        $this->assertFalse($DB->record_exists('local_ai_content_sources', ['contextid' => $coursecontext->id]));
     }
 }
 

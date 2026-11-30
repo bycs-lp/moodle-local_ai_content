@@ -126,6 +126,17 @@ class source_selection_store {
     }
 
     /**
+     * Removes the selection of a context.
+     *
+     * @param int $contextid The Moodle context id.
+     */
+    public function delete_for_context(int $contextid): void {
+        global $DB;
+
+        $DB->delete_records('local_ai_content_selection', ['contextid' => $contextid]);
+    }
+
+    /**
      * Removes the selections of contexts that no longer exist.
      *
      * Moodle has no hook for deleted contexts, so the selections of deleted contexts (of any plugin) are cleaned up

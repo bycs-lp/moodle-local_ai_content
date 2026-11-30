@@ -35,6 +35,19 @@ class observer {
     }
 
     /**
+     * Delete the content sources of a course whose contents have been removed.
+     *
+     * Removing the contents of a course (e.g. by a restore deleting the existing contents) deletes the course modules
+     * without triggering course_module_deleted. On course deletion the sources are already deleted by the hook
+     * before_course_deleted, then there is nothing left to delete.
+     *
+     * @param \core\event\course_content_deleted $event The event.
+     */
+    public static function course_content_deleted(\core\event\course_content_deleted $event): void {
+        \core\di::get(index_service::class)->delete_course_content_sources($event->contextid);
+    }
+
+    /**
      * Queue the check for content changes of the source of the course module the event has been triggered for.
      *
      * Registered for the events returned by {@see \local_ai_content\cm_content_extractor::get_content_change_events()}.

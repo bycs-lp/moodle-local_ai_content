@@ -56,6 +56,7 @@ class index_service {
      * @param source_content_reader $contentreader Reader of the indexable content of sources.
      * @param vecstore_factory $vecstorefactory Factory of the vector store drivers.
      * @param \core\clock $clock Clock for the modification timestamps.
+     * @param source_selection_store $selectionstore Store of the source selections of contexts.
      */
     public function __construct(
         /** @var access_guard Enforces the access rules for the current user. */
@@ -68,6 +69,8 @@ class index_service {
         private readonly vecstore_factory $vecstorefactory,
         /** @var \core\clock Clock for the modification timestamps. */
         private readonly \core\clock $clock,
+        /** @var source_selection_store Store of the source selections of contexts. */
+        private readonly source_selection_store $selectionstore,
     ) {
     }
 
@@ -527,6 +530,22 @@ class index_service {
      */
     public function delete_sources_in_context(int $contextid): void {
         $this->delete_sources('contextid = :contextid', ['contextid' => $contextid]);
+    }
+
+    /**
+     * Delete the content sources of a course whose contents have been removed, e.g. before a restore deleting them.
+     *
+     * Deletes the course documents and module sources of the course and the selection of the course context. External
+     * sources attached to the course have been registered by an administrator, they are only deleted with the course.
+     *
+     * @param int $coursecontextid The context id of the course.
+     */
+    public function delete_course_content_sources(int $coursecontextid): void {
+        global $DB;
+
+        [$typesql, $params] = $DB->get_in_or_equal([source::TYPE_DOCUMENT, source::TYPE_MODULE], SQL_PARAMS_NAMED, 'type');
+        $this->delete_sources("contextid = :contextid AND sourcetype {$typesql}", $params + ['contextid' => $coursecontextid]);
+        $this->selectionstore->delete_for_context($coursecontextid);
     }
 
     /**
