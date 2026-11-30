@@ -23,6 +23,7 @@ use core\router\schema\objects\scalar_type;
 use core\router\schema\objects\schema_object;
 use core\router\schema\response\content\payload_response_type;
 use core\router\schema\response\payload_response;
+use core\router\scope\scopeset;
 use local_ai_content\local\access_guard;
 use local_ai_content\local\source_management_service;
 use Psr\Http\Message\ResponseInterface;
@@ -82,6 +83,7 @@ class source_management {
             ),
         ],
     )]
+    #[scopeset(new \local_ai_content\route\scope\source\read())]
     public function get_data(
         ServerRequestInterface $request,
         ResponseInterface $response,
@@ -133,6 +135,7 @@ class source_management {
             ),
         ],
     )]
+    #[scopeset(new \local_ai_content\route\scope\source\read(), new \local_ai_content\route\scope\source\write())]
     public function update_sources(
         ServerRequestInterface $request,
         ResponseInterface $response,
@@ -196,6 +199,7 @@ class source_management {
             ),
         ],
     )]
+    #[scopeset(new \local_ai_content\route\scope\source\read(), new \local_ai_content\route\scope\source\write())]
     public function create_document_source(
         ServerRequestInterface $request,
         ResponseInterface $response,
@@ -266,6 +270,7 @@ class source_management {
             ),
         ],
     )]
+    #[scopeset(new \local_ai_content\route\scope\source\read(), new \local_ai_content\route\scope\source\write())]
     public function update_document_source(
         ServerRequestInterface $request,
         ResponseInterface $response,
@@ -326,6 +331,7 @@ class source_management {
             ),
         ],
     )]
+    #[scopeset(new \local_ai_content\route\scope\source\read(), new \local_ai_content\route\scope\source\write())]
     public function delete_document_source(
         ServerRequestInterface $request,
         ResponseInterface $response,
@@ -408,6 +414,7 @@ class source_management {
             ),
         ],
     )]
+    #[scopeset(new \local_ai_content\route\scope\source\read())]
     public function get_indexed_chunks(
         ServerRequestInterface $request,
         ResponseInterface $response,

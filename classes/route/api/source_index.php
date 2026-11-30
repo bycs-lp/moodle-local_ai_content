@@ -26,6 +26,7 @@ use core\router\schema\request_body;
 use core\router\schema\response\content\payload_response_type;
 use core\router\schema\response\payload_response;
 use core\router\schema\response\response as route_response;
+use core\router\scope\scopeset;
 use local_ai_content\local\access_guard;
 use local_ai_content\local\index_service;
 use local_ai_content\local\index_state;
@@ -81,6 +82,7 @@ class source_index {
             new route_response(statuscode: 200, description: 'OK'),
         ],
     )]
+    #[scopeset(new \local_ai_content\route\scope\source\read(), new \local_ai_content\route\scope\source\write())]
     public function index_sources(
         ServerRequestInterface $request,
         ResponseInterface $response,
@@ -125,6 +127,7 @@ class source_index {
             new route_response(statuscode: 200, description: 'OK'),
         ],
     )]
+    #[scopeset(new \local_ai_content\route\scope\source\read())]
     public function get_index_states(
         ServerRequestInterface $request,
         ResponseInterface $response,

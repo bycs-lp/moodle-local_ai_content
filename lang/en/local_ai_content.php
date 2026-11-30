@@ -92,6 +92,10 @@ $string['ragmaxretrievedchars_desc'] = 'Default maximum number of characters of 
 $string['ragminsimilarity'] = 'Minimum similarity of retrieved content';
 $string['ragminsimilarity_desc'] = 'Default minimum cosine similarity (between -1 and 1) a source excerpt must have to the user prompt to be added to an AI request. Typical values depend on the embedding model; 0 disables the filter. Plugins can override this value per request (request option "minsimilarity").';
 $string['rootsettingsources'] = 'Include AI sources';
+$string['source_read_scope_desc'] = 'Allows reading the AI sources of courses, their search index states and the sources selected for contexts.';
+$string['source_read_scope_summary'] = 'View AI sources';
+$string['source_write_scope_desc'] = 'Allows sharing AI sources, managing documents, making sources searchable and changing the sources selected for contexts.';
+$string['source_write_scope_summary'] = 'Manage AI sources';
 $string['sourceselection'] = 'Context source selection';
 $string['sourceselection_help'] = 'Select which sources should be used for this context when generating AI content.
 
