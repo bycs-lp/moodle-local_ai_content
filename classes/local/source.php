@@ -135,7 +135,8 @@ class source {
         $record->timemodified = $clock->time();
 
         if ($this->record === null) {
-            $record->timecreated = $record->timemodified;
+            // A restored source keeps its original creation time.
+            $record->timecreated = $this->timecreated ?: $record->timemodified;
             $record->id = $DB->insert_record('local_ai_content_sources', $record);
             $this->id = (int)$record->id;
         } else {
@@ -323,6 +324,60 @@ class source {
             return \core_text::strlen((string) $this->content);
         }
         return $this->contentlength;
+    }
+
+    /**
+     * Set the stored number of characters of the content of a module source, e.g. when restoring a source.
+     *
+     * @param ?int $contentlength The number of characters, null if the content has never been extracted.
+     */
+    public function set_contentlength(?int $contentlength): void {
+        $this->contentlength = $contentlength;
+    }
+
+    /**
+     * Return the user who last modified the source.
+     *
+     * @return int The user id.
+     */
+    public function get_usermodified(): int {
+        return $this->usermodified;
+    }
+
+    /**
+     * Set the user who last modified the source, the current user is used on storing if not set.
+     *
+     * @param int $usermodified The user id.
+     */
+    public function set_usermodified(int $usermodified): void {
+        $this->usermodified = $usermodified;
+    }
+
+    /**
+     * Return the creation time of the source.
+     *
+     * @return int The timestamp.
+     */
+    public function get_timecreated(): int {
+        return $this->timecreated;
+    }
+
+    /**
+     * Set the creation time of a new source, e.g. when restoring a source; the current time is used if not set.
+     *
+     * @param int $timecreated The timestamp.
+     */
+    public function set_timecreated(int $timecreated): void {
+        $this->timecreated = $timecreated;
+    }
+
+    /**
+     * Return the time of the last modification of the source.
+     *
+     * @return int The timestamp.
+     */
+    public function get_timemodified(): int {
+        return $this->timemodified;
     }
 
     /**

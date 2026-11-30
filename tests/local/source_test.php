@@ -50,6 +50,44 @@ final class source_test extends \advanced_testcase {
         $this->assertSame('external_collection', $reloaded->get_externalcollection());
         $this->assertSame('embedding-model', $reloaded->get_externalmodel());
     }
+
+    /**
+     * A new source keeps the given creator, creation time and content length, the modification time is the current time.
+     */
+    public function test_store_keeps_given_creation_data_on_insert(): void {
+        $this->resetAfterTest();
+        $this->mock_clock_with_frozen(2000);
+        $creator = $this->getDataGenerator()->create_user();
+        $this->setUser($this->getDataGenerator()->create_user());
+
+        $source = new source();
+        $source->set_contextid(\core\context\system::instance()->id);
+        $source->set_sourcetype(source::TYPE_MODULE);
+        $source->set_usermodified((int) $creator->id);
+        $source->set_timecreated(1000);
+        $source->set_contentlength(42);
+        $source->store();
+
+        $reloaded = source::get_record(['id' => $source->get_id()]);
+        $this->assertSame((int) $creator->id, $reloaded->get_usermodified());
+        $this->assertSame(1000, $reloaded->get_timecreated());
+        $this->assertSame(2000, $reloaded->get_timemodified());
+        $this->assertSame(42, $reloaded->get_contentlength());
+    }
+
+    /**
+     * A new source without creation time is created now.
+     */
+    public function test_store_sets_creation_time_on_insert(): void {
+        $this->resetAfterTest();
+        $this->mock_clock_with_frozen(2000);
+
+        $source = new source();
+        $source->set_contextid(\core\context\system::instance()->id);
+        $source->store();
+
+        $this->assertSame(2000, source::get_record(['id' => $source->get_id()])->get_timecreated());
+    }
 }
 
 
