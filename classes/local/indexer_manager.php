@@ -130,7 +130,7 @@ class indexer_manager {
 
                 $errormessage = trim((string)$vectorrequest->get_errormessage());
                 if ($errormessage === '') {
-                    $errormessage = 'Embedding request failed with code ' . $vectorrequest->get_code() . '.';
+                    $errormessage = get_string('error_embeddingrequestcode', 'local_ai_content', $vectorrequest->get_code());
                 }
 
                 $exception = new \moodle_exception(

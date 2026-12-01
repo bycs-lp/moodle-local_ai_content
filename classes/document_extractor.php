@@ -104,12 +104,7 @@ class document_extractor {
      */
     public static function require_can_test_extraction(\context $context): void {
         if (!self::can_test_extraction($context)) {
-            throw new \moodle_exception(
-                'error_cannottestextraction',
-                'local_ai_content',
-                '',
-                get_string('cannottestextraction', 'local_ai_content')
-            );
+            throw new \moodle_exception('error_cannottestextraction', 'local_ai_content');
         }
     }
 

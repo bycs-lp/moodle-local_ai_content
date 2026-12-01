@@ -332,7 +332,8 @@ EOF;
                 'error_ragembeddingfailed',
                 'local_ai_content',
                 '',
-                $errormessage !== '' ? $errormessage : 'Embedding request failed with code ' . $response->get_code() . '.',
+                $errormessage !== '' ? $errormessage
+                    : get_string('error_embeddingrequestcode', 'local_ai_content', $response->get_code()),
                 $response->get_debuginfo()
             );
         }
