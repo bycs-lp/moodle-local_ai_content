@@ -26,6 +26,9 @@ namespace local_ai_content\local;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class source_selection_service {
+    /** @var int Minimum length of the search term when searching all courses of the site. */
+    public const MIN_COURSE_SEARCH_LENGTH = 3;
+
     /**
      * Constructor.
      *
@@ -138,41 +141,73 @@ class source_selection_service {
     }
 
     /**
-     * Return courses from which a user can add external sources.
+     * Return whether the current user searches all courses of the site for importable sources.
      *
-     * @param int $contextid Any Moodle context ID.
-     * @return array<int, array{id:int,name:string,shortName:string}>
+     * Users viewing courses without participation (e.g. managers) may import from any course, so they search all
+     * courses. All other users only get the courses they are enrolled in.
+     *
+     * @return bool True if all courses are searched, false if only the courses the user is enrolled in.
      */
-    public function get_importable_courses_for_context(int $contextid): array {
-        global $DB;
+    public function can_search_all_courses(): bool {
+        return has_capability('moodle/course:view', \context_system::instance());
+    }
 
+    /**
+     * Search the courses from which the current user can add external sources.
+     *
+     * Users searching all courses (see {@see self::can_search_all_courses()}) have to enter at least
+     * {@see self::MIN_COURSE_SEARCH_LENGTH} characters, otherwise every course of the site would be checked.
+     *
+     * @param int $contextid Any Moodle context ID, its course is not returned.
+     * @param string $search The search term, empty for all courses the user is enrolled in.
+     * @param int $page The page, starting at 1.
+     * @param int $pagesize The number of courses per page.
+     * @return array{courses: array<int, array{id:int,name:string,shortName:string}>, total: int} The courses of the page,
+     *     sorted by name, and the number of all matching courses.
+     * @throws \invalid_parameter_exception If all courses are searched with a too short search term.
+     */
+    public function search_importable_courses(int $contextid, string $search, int $page, int $pagesize): array {
         $context = \context_helper::instance_by_id($contextid);
         $coursecontext = $context->get_course_context(false);
         if ($coursecontext === false) {
-            return [];
+            return ['courses' => [], 'total' => 0];
         }
 
-        $records = $DB->get_records_select('course', 'id <> :siteid', ['siteid' => SITEID], 'fullname ASC', 'id, fullname, shortname, visible');
+        $search = trim($search);
+        $searchall = $this->can_search_all_courses();
+        if ($searchall && \core_text::strlen($search) < self::MIN_COURSE_SEARCH_LENGTH) {
+            throw new \invalid_parameter_exception('The search term is too short to search all courses.');
+        }
+
+        $criteria = ['search' => $search, 'limittoenrolled' => !$searchall];
+        // The own course cannot be excluded in the query, so the courses are fetched from the start up to one course
+        // behind the requested page and the page is cut out after removing the own course.
+        $options = ['sort' => ['fullname' => 1], 'limit' => $page * $pagesize + 1];
+        $requiredcapabilities = ['local/ai_content:usesource'];
+        $found = \core_course_category::search_courses($criteria, $options, $requiredcapabilities);
         $courses = [];
-        foreach ($records as $record) {
-            if ((int)$record->id === (int)$coursecontext->instanceid) {
-                continue;
-            }
-            $sourcecoursecontext = \context_course::instance((int)$record->id, IGNORE_MISSING);
-            if (!$sourcecoursecontext) {
-                continue;
-            }
-            if (!can_access_course($record, null, 'local/ai_content:usesource')) {
+        foreach ($found as $course) {
+            if ((int) $course->id === (int) $coursecontext->instanceid) {
                 continue;
             }
             $courses[] = [
-                'id' => (int)$record->id,
-                'name' => format_string($record->fullname, true, ['context' => $sourcecoursecontext]),
-                'shortName' => (string)$record->shortname,
+                'id' => (int) $course->id,
+                'name' => $course->get_formatted_fullname(),
+                'shortName' => $course->get_formatted_shortname(),
             ];
         }
 
-        return $courses;
+        // Read from the cache filled by the search. If the own course matches behind the fetched courses, the total
+        // contains it, which only happens if there are more courses than the requested pages anyway.
+        $total = \core_course_category::search_courses_count($criteria, $options, $requiredcapabilities);
+        if (count($courses) < count($found)) {
+            $total--;
+        }
+
+        return [
+            'courses' => array_slice($courses, ($page - 1) * $pagesize, $pagesize),
+            'total' => $total,
+        ];
     }
 
     /**

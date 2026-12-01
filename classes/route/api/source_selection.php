@@ -43,6 +43,18 @@ use Psr\Http\Message\ServerRequestInterface;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class source_selection {
+    /** @var int Default number of courses per page of the importable courses. */
+    private const DEFAULT_COURSE_PAGESIZE = 25;
+
+    /**
+     * @var int Maximum number of courses per page of the importable courses.
+     *
+     * Deliberately deviates from the maximum page size of 100 of the REST style guide: users who teach or train often
+     * are enrolled in more than 100 courses and still want to pick them from a list, so the course autocomplete loads
+     * one page with all of them. With more courses the user has to search. The limit still bounds the response size.
+     */
+    private const MAX_COURSE_PAGESIZE = 1000;
+
     /**
      * Constructor.
      *
@@ -97,6 +109,9 @@ class source_selection {
         return new payload_response(
             payload: $groupedsources + $selection + [
                 'canSelect' => has_capability('local/ai_content:selectsources', $context),
+                // The course search of the import view needs a search term if all courses are searched.
+                'canSearchAllCourses' => $this->selectionservice->can_search_all_courses(),
+                'minCourseSearchLength' => source_selection_service::MIN_COURSE_SEARCH_LENGTH,
                 // Config values, the frontend warns about complete contents above these lengths.
                 'fullContentWarnChars' => (int) get_config('local_ai_content', 'fullcontentwarnchars'),
                 'fullContentTotalWarnChars' => (int) get_config('local_ai_content', 'fullcontenttotalwarnchars'),
@@ -107,7 +122,7 @@ class source_selection {
     }
 
     /**
-     * Retrieve selectable foreign courses for the source-add flow.
+     * Search the courses from which sources can be added to the selection.
      *
      * @param ServerRequestInterface $request
      * @param ResponseInterface $response
@@ -117,13 +132,36 @@ class source_selection {
     #[route(
         path: '/contexts/{contextId}/source-selections/importable-courses',
         method: ['GET'],
-        title: 'Get source-selection importable courses',
-        description: 'Returns all courses from which the user may attach external sources.',
+        title: 'Search source-selection importable courses',
+        description: 'Returns the courses from which the user may attach external sources, sorted by name. Users who may '
+            . 'view all courses search all courses of the site and have to enter at least '
+            . source_selection_service::MIN_COURSE_SEARCH_LENGTH . ' characters, all other users get the courses they '
+            . 'are enrolled in.',
         pathtypes: [
             new \core\router\schema\parameters\path_parameter(
                 name: 'contextId',
                 type: param::INT,
                 description: 'The Moodle context ID.',
+            ),
+        ],
+        queryparams: [
+            new query_parameter(
+                name: 'search',
+                type: param::RAW,
+                description: 'The search term matched against the names and the summary of the courses.',
+                default: '',
+            ),
+            new query_parameter(
+                name: 'page',
+                type: param::INT,
+                description: 'The page, starting at 1.',
+                default: 1,
+            ),
+            new query_parameter(
+                name: 'pagesize',
+                type: param::INT,
+                description: 'The number of courses per page, at most ' . self::MAX_COURSE_PAGESIZE . '.',
+                default: self::DEFAULT_COURSE_PAGESIZE,
             ),
         ],
         responses: [
@@ -143,15 +181,18 @@ class source_selection {
         $this->accessguard->require_use_access($context);
         $this->accessguard->require_capability('local/ai_content:selectsources', $context);
 
-        $courses = $this->selectionservice->get_importable_courses_for_context($contextId);
+        $params = $request->getQueryParams();
+        $page = max(1, (int) $params['page']);
+        $pagesize = min(max(1, (int) $params['pagesize']), self::MAX_COURSE_PAGESIZE);
+        $result = $this->selectionservice->search_importable_courses($contextId, (string) $params['search'], $page, $pagesize);
 
         return new payload_response(
             payload: [
-                'items' => $courses,
+                'items' => $result['courses'],
                 'pagination' => [
-                    'page' => 1,
-                    'pageSize' => count($courses),
-                    'totalItems' => count($courses),
+                    'page' => $page,
+                    'pageSize' => $pagesize,
+                    'totalItems' => $result['total'],
                 ],
             ],
             request: $request,

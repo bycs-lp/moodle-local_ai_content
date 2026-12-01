@@ -1,0 +1,85 @@
+var __defProp = Object.defineProperty;
+var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
+import { jsxDEV } from "react/jsx-dev-runtime";
+/**
+ * Course search field of the source selector, based on core/form-autocomplete.
+ *
+ * The design system has no autocomplete component yet, so the select element is created outside of React and enhanced
+ * by core/form-autocomplete, which manages its options and the suggestions.
+ *
+ * @module     local_ai_content/source_selector/course_autocomplete
+ * @copyright  2026 ISB Bayern
+ * @author     Philipp Memmel
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+import { useEffect, useRef } from "react";
+import { COMPONENT, pluginString } from "../strings";
+import { requireAsync } from "@moodle/lms/core/amd";
+import MoodleString from "@moodle/lms/core/String";
+function CourseAutocomplete({ contextId, searchAll, minSearchLength, onChange }) {
+  const containerReference = useRef(null);
+  const onChangeReference = useRef(onChange);
+  onChangeReference.current = onChange;
+  const id = `local_ai_content-course-search-${contextId}`;
+  useEffect(() => {
+    const container = containerReference.current;
+    const select = document.createElement("select");
+    select.id = id;
+    select.dataset.contextid = String(contextId);
+    select.dataset.searchall = searchAll ? "1" : "0";
+    select.dataset.minsearchlength = String(minSearchLength);
+    container.append(select);
+    let cancelled = false;
+    void (async () => {
+      const [autocomplete, jquery] = await Promise.all([
+        requireAsync("core/form-autocomplete"),
+        requireAsync("jquery")
+      ]);
+      if (cancelled) {
+        return;
+      }
+      await autocomplete.enhanceField(
+        `#${id}`,
+        false,
+        "local_ai_content/course_search",
+        pluginString("selector_coursesearch"),
+        false,
+        true,
+        pluginString("selector_coursesearch_nocourse")
+      );
+      jquery(select).on("change", () => {
+        const option = select.selectedOptions.item(0);
+        onChangeReference.current(option === null || option.value === "" ? null : { id: Number(option.value), name: option.text });
+      });
+    })();
+    return () => {
+      cancelled = true;
+      container.replaceChildren();
+    };
+  }, [id, contextId, searchAll, minSearchLength]);
+  return /* @__PURE__ */ jsxDEV("div", { className: "mb-3", children: [
+    /* @__PURE__ */ jsxDEV("label", { className: "form-label", htmlFor: id, children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_course", component: COMPONENT }, void 0, false, {
+      fileName: "public/local/ai_content/js/esm/src/source_selector/course_autocomplete.tsx",
+      lineNumber: 129,
+      columnNumber: 17
+    }, this) }, void 0, false, {
+      fileName: "public/local/ai_content/js/esm/src/source_selector/course_autocomplete.tsx",
+      lineNumber: 128,
+      columnNumber: 13
+    }, this),
+    /* @__PURE__ */ jsxDEV("div", { ref: containerReference }, void 0, false, {
+      fileName: "public/local/ai_content/js/esm/src/source_selector/course_autocomplete.tsx",
+      lineNumber: 132,
+      columnNumber: 13
+    }, this)
+  ] }, void 0, true, {
+    fileName: "public/local/ai_content/js/esm/src/source_selector/course_autocomplete.tsx",
+    lineNumber: 127,
+    columnNumber: 9
+  }, this);
+}
+__name(CourseAutocomplete, "CourseAutocomplete");
+export {
+  CourseAutocomplete
+};
+//# sourceMappingURL=course_autocomplete.dev.js.map

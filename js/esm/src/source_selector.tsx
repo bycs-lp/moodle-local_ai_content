@@ -41,6 +41,7 @@ import {
     type ButtonProps,
 } from '@moodlehq/design-system';
 import {closeModal, openModal, type MoodleModal} from './modal';
+import {CourseAutocomplete, type SelectedCourse} from './source_selector/course_autocomplete';
 import {
     loadSourceSelection,
     saveSelectedSourceIds,
@@ -75,16 +76,6 @@ const MODE_ICONS: Record<SelectionMode, string> = {
 
 /** The selected sources with their selection mode. */
 type Selection = Map<number, SelectionMode>;
-
-type ImportableCourse = {
-    id: number;
-    name: string;
-    shortName: string;
-};
-
-type ImportableCoursesResponse = {
-    items: ImportableCourse[];
-};
 
 type ImportableSourcesResponse = {
     courseActivities: SourceOption[];
@@ -550,12 +541,13 @@ function SourceSelectorContent({contextId, defaultMode = 'search'}: Props) {
     const [externalSources, setExternalSources] = useState<SourceOption[]>([]);
     const [selection, setSelection] = useState<Selection>(new Map());
     const [canSelect, setCanSelect] = useState<boolean>(false);
+    const [canSearchAllCourses, setCanSearchAllCourses] = useState<boolean>(false);
+    const [minCourseSearchLength, setMinCourseSearchLength] = useState<number>(0);
     const [warnChars, setWarnChars] = useState<number>(0);
     const [totalWarnChars, setTotalWarnChars] = useState<number>(0);
 
     const [mode, setMode] = useState<'main' | 'courses' | 'sources'>('main');
-    const [importableCourses, setImportableCourses] = useState<ImportableCourse[]>([]);
-    const [selectedCourseId, setSelectedCourseId] = useState<number>(0);
+    const [selectedCourse, setSelectedCourse] = useState<SelectedCourse | null>(null);
     const [importCourseActivities, setImportCourseActivities] = useState<SourceOption[]>([]);
     const [importCourseDocuments, setImportCourseDocuments] = useState<SourceOption[]>([]);
     const [stagedImportSelection, setStagedImportSelection] = useState<Selection>(new Map());
@@ -614,6 +606,8 @@ function SourceSelectorContent({contextId, defaultMode = 'search'}: Props) {
                     loaded.fullSourceIds.includes(id) ? 'full' : 'search',
                 ])));
                 setCanSelect(loaded.canSelect);
+                setCanSearchAllCourses(loaded.canSearchAllCourses);
+                setMinCourseSearchLength(loaded.minCourseSearchLength);
                 setWarnChars(loaded.fullContentWarnChars);
                 setTotalWarnChars(loaded.fullContentTotalWarnChars);
                 setLoading(false);
@@ -726,36 +720,17 @@ function SourceSelectorContent({contextId, defaultMode = 'search'}: Props) {
         });
     };
 
-    const loadImportableCourses = async () => {
-        setLoadingImportView(true);
-        setError(null);
-        try {
-            const response = await Fetch.performGet(
-                'local_ai_content',
-                `contexts/${contextId}/source-selections/importable-courses`,
-            );
-            const data = await response.json() as ImportableCoursesResponse;
-            const courses = data.items;
-            setImportableCourses(courses);
-            // There may be no importable course at all.
-            setSelectedCourseId(courses[0]?.id ?? 0);
-        } catch {
-            showError('selector_loadcourseserror');
-        } finally {
-            setLoadingImportView(false);
-        }
-    };
-
-    const openCourseSelection = async () => {
+    const openCourseSelection = () => {
         setMode('courses');
+        setSelectedCourse(null);
         setImportCourseActivities([]);
         setImportCourseDocuments([]);
         setStagedImportSelection(new Map());
-        await loadImportableCourses();
+        setError(null);
     };
 
     const loadImportableSources = async () => {
-        if (selectedCourseId <= 0) {
+        if (selectedCourse === null) {
             return;
         }
 
@@ -764,7 +739,7 @@ function SourceSelectorContent({contextId, defaultMode = 'search'}: Props) {
         try {
             const response = await Fetch.performGet(
                 'local_ai_content',
-                `contexts/${contextId}/source-selections/importable-sources?sourceCourseId=${selectedCourseId}`,
+                `contexts/${contextId}/source-selections/importable-sources?sourceCourseId=${selectedCourse.id}`,
             );
             const item = await response.json() as ImportableSourcesResponse;
             const existingExternalIds = new Set(externalSources.map(source => source.id));
@@ -886,47 +861,28 @@ function SourceSelectorContent({contextId, defaultMode = 'search'}: Props) {
                 />
             </div>
 
-            {loadingImportView && <div className='text-muted small mb-2'><MoodleString identifier='loading' /></div>}
-            {!loadingImportView && importableCourses.length === 0 && (
-                <div className='text-muted small mb-2'><MoodleString identifier='selector_nocourses' component={COMPONENT} /></div>
-            )}
-            {!loadingImportView && importableCourses.length > 0 && (
-                <>
-                    <div className='mb-3'>
-                        <label className='form-label' htmlFor={`source-selector-import-course-${contextId}`}>
-                            <MoodleString identifier='selector_course' component={COMPONENT} />
-                        </label>
-                        <select
-                            id={`source-selector-import-course-${contextId}`}
-                            className='form-select'
-                            value={selectedCourseId}
-                            onChange={event => {
-                                setSelectedCourseId(Number(event.target.value));
-                            }}
-                            disabled={saving}
-                        >
-                            {importableCourses.map(course => (
-                                <option key={course.id} value={course.id}>{course.name}</option>
-                            ))}
-                        </select>
-                    </div>
-                    <StringButton
-                        variant='primary'
-                        identifier='selector_loadsources'
-                        onClick={() => {
-                            void loadImportableSources();
-                        }}
-                        disabled={selectedCourseId <= 0 || saving || loadingImportView}
-                    />
-                </>
-            )}
+            <CourseAutocomplete
+                contextId={contextId}
+                searchAll={canSearchAllCourses}
+                minSearchLength={minCourseSearchLength}
+                onChange={setSelectedCourse}
+            />
+            <StringButton
+                variant='primary'
+                identifier='selector_loadsources'
+                onClick={() => {
+                    void loadImportableSources();
+                }}
+                disabled={selectedCourse === null || saving || loadingImportView}
+            />
+            {loadingImportView && <div className='text-muted small mt-2'><MoodleString identifier='loading' /></div>}
 
             {renderError()}
         </div>
     );
 
     const renderImportSourcesContent = () => {
-        const courseName = importableCourses.find(course => course.id === selectedCourseId)?.name ?? '';
+        const courseName = selectedCourse?.name ?? '';
         return (
             <div className='local_ai_content-source-selector'>
                 <div className='d-flex justify-content-between align-items-center mb-3'>
@@ -937,6 +893,8 @@ function SourceSelectorContent({contextId, defaultMode = 'search'}: Props) {
                         variant='ghost'
                         identifier='selector_changecourse'
                         onClick={() => {
+                            // The search field starts empty again.
+                            setSelectedCourse(null);
                             setMode('courses');
                         }}
                         disabled={loadingImportView || saving}
@@ -1048,7 +1006,7 @@ function SourceSelectorContent({contextId, defaultMode = 'search'}: Props) {
                         identifier='selector_addsource'
                         startIcon={<i className='icon fa fa-plus' aria-hidden='true' />}
                         onClick={() => {
-                            void openCourseSelection();
+                            openCourseSelection();
                         }}
                         disabled={saving || loadingImportView}
                     />
