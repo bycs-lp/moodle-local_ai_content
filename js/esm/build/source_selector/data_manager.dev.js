@@ -35,8 +35,7 @@ const loadSourceSelection = /* @__PURE__ */ __name(async (contextId, reload = fa
   if (cached && !reload) {
     return cached;
   }
-  const promise = Fetch.performGet("local_ai_content", `contexts/${contextId}/source-selections`).then(async (response) => response.json()).then((data) => {
-    const item = data.items[0];
+  const promise = Fetch.performGet("local_ai_content", `contexts/${contextId}/source-selections`).then(async (response) => response.json()).then((item) => {
     const selection = {
       globalDocuments: item.globalDocuments,
       courseActivities: item.courseActivities,

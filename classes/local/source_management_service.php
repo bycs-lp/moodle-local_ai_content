@@ -75,11 +75,9 @@ class source_management_service {
             'indexingAvailable' => $indexingunavailablereason === null,
             'indexingUnavailableReason' => $indexingunavailablereason,
             'courseSections' => $coursesections,
-            'items' => [
-                'modules' => $modulerows,
-                'globalDocuments' => $this->get_document_rows(SYSCONTEXTID, $canmanageglobalsources),
-                'courseDocuments' => $this->get_document_rows($coursecontext->id, true),
-            ],
+            'modules' => $modulerows,
+            'globalDocuments' => $this->get_document_rows(SYSCONTEXTID, $canmanageglobalsources),
+            'courseDocuments' => $this->get_document_rows($coursecontext->id, true),
         ];
     }
 

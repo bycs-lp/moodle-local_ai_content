@@ -87,10 +87,8 @@ type ImportableCoursesResponse = {
 };
 
 type ImportableSourcesResponse = {
-    items: Array<{
-        courseActivities: SourceOption[];
-        courseDocuments: SourceOption[];
-    }>;
+    courseActivities: SourceOption[];
+    courseDocuments: SourceOption[];
 };
 
 /** Props shared by the components rendering source rows. */
@@ -768,8 +766,7 @@ function SourceSelectorContent({contextId, defaultMode = 'search'}: Props) {
                 'local_ai_content',
                 `contexts/${contextId}/source-selections/importable-sources?sourceCourseId=${selectedCourseId}`,
             );
-            const data = await response.json() as ImportableSourcesResponse;
-            const item = data.items[0];
+            const item = await response.json() as ImportableSourcesResponse;
             const existingExternalIds = new Set(externalSources.map(source => source.id));
             const activities = item.courseActivities.filter(source => !existingExternalIds.has(source.id));
             const documents = item.courseDocuments.filter(source => !existingExternalIds.has(source.id));

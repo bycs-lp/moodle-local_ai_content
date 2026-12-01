@@ -83,18 +83,16 @@ export type SelectionListener = (sourceIds: number[]) => void;
 
 /** Shape of the GET /contexts/{contextId}/source-selections response. */
 type ContextSourceSelectionResponse = {
-    items: Array<{
-        globalDocuments: SourceOption[];
-        courseActivities: SourceOption[];
-        courseDocuments: SourceOption[];
-        externalSources: SourceOption[];
-        courseSections: CourseSection[];
-        selectedSourceIds: string;
-        fullSourceIds: string;
-        canSelect: boolean;
-        fullContentWarnChars: number;
-        fullContentTotalWarnChars: number;
-    }>;
+    globalDocuments: SourceOption[];
+    courseActivities: SourceOption[];
+    courseDocuments: SourceOption[];
+    externalSources: SourceOption[];
+    courseSections: CourseSection[];
+    selectedSourceIds: string;
+    fullSourceIds: string;
+    canSelect: boolean;
+    fullContentWarnChars: number;
+    fullContentTotalWarnChars: number;
 };
 
 const loadPromises = new Map<number, Promise<ContextSourceSelection>>();
@@ -154,8 +152,7 @@ export const loadSourceSelection = async (contextId: number, reload = false): Pr
 
     const promise = Fetch.performGet('local_ai_content', `contexts/${contextId}/source-selections`)
         .then(async (response: Response) => response.json() as Promise<ContextSourceSelectionResponse>)
-        .then((data: ContextSourceSelectionResponse) => {
-            const item = data.items[0];
+        .then((item: ContextSourceSelectionResponse) => {
             const selection: ContextSourceSelection = {
                 globalDocuments: item.globalDocuments,
                 courseActivities: item.courseActivities,

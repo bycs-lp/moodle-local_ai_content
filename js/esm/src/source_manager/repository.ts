@@ -90,11 +90,9 @@ export type SourceOverview = {
     indexingUnavailableReason: 'novecstore' | 'noembedding' | null;
     /** The course sections containing activities in course page order, empty in course formats without sections. */
     courseSections: CourseSection[];
-    items: {
-        modules: ModuleSource[];
-        globalDocuments: DocumentSource[];
-        courseDocuments: DocumentSource[];
-    };
+    modules: ModuleSource[];
+    globalDocuments: DocumentSource[];
+    courseDocuments: DocumentSource[];
 };
 
 /** The editable fields of a document source. */

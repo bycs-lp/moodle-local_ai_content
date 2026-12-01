@@ -157,13 +157,13 @@ type SectionModules = {
  *
  * @param query The filter as typed by the user.
  * @param sectionsWithModules The course sections with their activities, empty in course formats without sections.
- * @param items All listed sources.
+ * @param sources All listed sources.
  * @returns The matching sources and the groups to show.
  */
 const filterOverview = (
     query: string,
     sectionsWithModules: SectionModules[],
-    {modules, courseDocuments, globalDocuments}: SourceOverview['items'],
+    {modules, courseDocuments, globalDocuments}: Pick<SourceOverview, 'modules' | 'courseDocuments' | 'globalDocuments'>,
 ) => {
     const filtering = isFiltering(query);
     const visibleSections = sectionsWithModules
@@ -662,9 +662,9 @@ function SourceManagerContent({contextid}: Props) {
     const previewCounterReference = useRef<number>(0);
 
     const hasActiveTasks = payload !== null && [
-        ...payload.items.modules,
-        ...payload.items.globalDocuments,
-        ...payload.items.courseDocuments,
+        ...payload.modules,
+        ...payload.globalDocuments,
+        ...payload.courseDocuments,
     ].some(row => isActive(row.indexState));
 
     /**
@@ -686,9 +686,9 @@ function SourceManagerContent({contextid}: Props) {
     /** Replace the whole source list. */
     const applyPayload = (data: SourceOverview) => {
         logDebugInfo([
-            ...data.items.modules,
-            ...data.items.globalDocuments,
-            ...data.items.courseDocuments,
+            ...data.modules,
+            ...data.globalDocuments,
+            ...data.courseDocuments,
         ].map(row => row.indexState));
         setPayload(data);
     };
@@ -704,11 +704,9 @@ function SourceManagerContent({contextid}: Props) {
 
         setPayload(current => current && {
             ...current,
-            items: {
-                modules: current.items.modules.map(row => merge(row, row.sourceId)),
-                globalDocuments: current.items.globalDocuments.map(row => merge(row, row.id)),
-                courseDocuments: current.items.courseDocuments.map(row => merge(row, row.id)),
-            },
+            modules: current.modules.map(row => merge(row, row.sourceId)),
+            globalDocuments: current.globalDocuments.map(row => merge(row, row.id)),
+            courseDocuments: current.courseDocuments.map(row => merge(row, row.id)),
         });
     };
 
@@ -910,7 +908,7 @@ function SourceManagerContent({contextid}: Props) {
             : <div className='alert alert-danger' role='alert'>{error}</div>;
     }
 
-    const {modules, courseDocuments, globalDocuments} = payload.items;
+    const {modules, courseDocuments, globalDocuments} = payload;
     // Only rows still present and editable count, e.g. a selected document may have been deleted meanwhile.
     const editableDocuments = [...courseDocuments, ...globalDocuments].filter(row => row.canEdit);
     const selectedModules = modules.filter(row => selectedCmIds.has(row.cmId));
@@ -929,7 +927,7 @@ function SourceManagerContent({contextid}: Props) {
         .map(entry => entry.section.id));
 
     // The filter matches activities by name, type and course section, documents by name and description.
-    const filtered = filterOverview(filter, sectionsWithModules, payload.items);
+    const filtered = filterOverview(filter, sectionsWithModules, payload);
     const {visibleSections, visibleModules, visibleCourseDocuments, visibleGlobalDocuments} = filtered;
 
     const changeFilter = (query: string) => {
@@ -941,7 +939,7 @@ function SourceManagerContent({contextid}: Props) {
                 expandedBeforeFilterReference.current = expandedSections;
             }
 
-            const matching = filterOverview(query, sectionsWithModules, payload.items).visibleSections;
+            const matching = filterOverview(query, sectionsWithModules, payload).visibleSections;
             setExpandedSections(new Set(matching.map(entry => entry.section.id)));
         } else if (isFiltering(filter)) {
             setExpandedSections(expandedBeforeFilterReference.current);

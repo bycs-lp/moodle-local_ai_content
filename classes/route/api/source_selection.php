@@ -95,18 +95,11 @@ class source_selection {
         $selection = $this->selectionservice->get_selection($contextId);
 
         return new payload_response(
-            payload: [
-                'items' => [$groupedsources + $selection + [
-                    'canSelect' => has_capability('local/ai_content:selectsources', $context),
-                    // Config values, the frontend warns about complete contents above these lengths.
-                    'fullContentWarnChars' => (int) get_config('local_ai_content', 'fullcontentwarnchars'),
-                    'fullContentTotalWarnChars' => (int) get_config('local_ai_content', 'fullcontenttotalwarnchars'),
-                ]],
-                'pagination' => [
-                    'page' => 1,
-                    'pageSize' => 1,
-                    'totalItems' => 1,
-                ],
+            payload: $groupedsources + $selection + [
+                'canSelect' => has_capability('local/ai_content:selectsources', $context),
+                // Config values, the frontend warns about complete contents above these lengths.
+                'fullContentWarnChars' => (int) get_config('local_ai_content', 'fullcontentwarnchars'),
+                'fullContentTotalWarnChars' => (int) get_config('local_ai_content', 'fullcontenttotalwarnchars'),
             ],
             request: $request,
             response: $response,
@@ -215,17 +208,8 @@ class source_selection {
         // The router has already validated the required query parameter.
         $sourcecourseid = (int)$request->getQueryParams()['sourceCourseId'];
 
-        $sources = $this->selectionservice->get_importable_sources_for_course($contextId, $sourcecourseid);
-
         return new payload_response(
-            payload: [
-                'items' => [$sources],
-                'pagination' => [
-                    'page' => 1,
-                    'pageSize' => 1,
-                    'totalItems' => 1,
-                ],
-            ],
+            payload: $this->selectionservice->get_importable_sources_for_course($contextId, $sourcecourseid),
             request: $request,
             response: $response,
         );
@@ -282,19 +266,8 @@ class source_selection {
         // Optional, without it all selected sources are searched.
         $fullsourceids = clean_param((string)($body['fullSourceIds'] ?? ''), PARAM_SEQUENCE);
 
-        $selection = $this->selectionservice->save_selection($contextId, $selectedsourceids, $fullsourceids);
-
         return new payload_response(
-            payload: [
-                'items' => [$selection + [
-                    'success' => true,
-                ]],
-                'pagination' => [
-                    'page' => 1,
-                    'pageSize' => 1,
-                    'totalItems' => 1,
-                ],
-            ],
+            payload: $this->selectionservice->save_selection($contextId, $selectedsourceids, $fullsourceids),
             request: $request,
             response: $response,
         );

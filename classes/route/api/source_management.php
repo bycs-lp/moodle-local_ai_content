@@ -92,7 +92,7 @@ class source_management {
         $coursecontext = $this->accessguard->require_manage_access(\context_helper::instance_by_id($contextId, MUST_EXIST));
 
         return new payload_response(
-            payload: $this->build_payload($coursecontext),
+            payload: $this->managementservice->get_overview($coursecontext),
             request: $request,
             response: $response,
         );
@@ -156,7 +156,7 @@ class source_management {
         );
 
         return new payload_response(
-            payload: $this->build_payload($coursecontext),
+            payload: $this->managementservice->get_overview($coursecontext),
             request: $request,
             response: $response,
         );
@@ -292,7 +292,7 @@ class source_management {
         }
 
         return new payload_response(
-            payload: $this->build_payload($coursecontext),
+            payload: $this->managementservice->get_overview($coursecontext),
             request: $request,
             response: $response,
         );
@@ -343,7 +343,7 @@ class source_management {
         $this->managementservice->delete_document($coursecontext, $sourceId);
 
         return new payload_response(
-            payload: $this->build_payload($coursecontext),
+            payload: $this->managementservice->get_overview($coursecontext),
             request: $request,
             response: $response,
         );
@@ -434,22 +434,6 @@ class source_management {
             request: $request,
             response: $response,
         );
-    }
-
-    /**
-     * Build the response payload consumed by the management React app.
-     *
-     * @param \context_course $coursecontext The context of the course whose sources are managed.
-     * @return array The overview of the managed sources.
-     */
-    private function build_payload(\context_course $coursecontext): array {
-        return $this->managementservice->get_overview($coursecontext) + [
-            'pagination' => [
-                'page' => 1,
-                'pageSize' => 1,
-                'totalItems' => 1,
-            ],
-        ];
     }
 
     /**
