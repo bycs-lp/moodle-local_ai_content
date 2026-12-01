@@ -37,12 +37,6 @@ class source_selection_service {
 
     /**
      * Constructor.
-     *
-     * @param embedding_model_resolver $modelresolver Resolver of the embedding model of the current user.
-     * @param source_selection_store $selectionstore Store of the source selections of contexts.
-     * @param source_access $sourceaccess Checks whether a user may retrieve from a source.
-     * @param access_guard $accessguard Enforces the access rules for the current user.
-     * @param course_structure $coursestructure Reader of the course structure.
      */
     public function __construct(
         /** @var embedding_model_resolver Resolver of the embedding model of the current user. */
@@ -59,16 +53,13 @@ class source_selection_service {
     }
 
     /**
-     * Return all sources selectable for this context.
+     * Return grouped selectable sources for the source-selection UI.
      *
-     * The available sources are:
-     *  - module sources of the course the context belongs to;
-     *  - document and external sources attached to any context on the path from the system context down to the
-     *    given context (i.e. the context itself and all its ancestors).
+     * The selectable sources are the module sources of the course the context belongs to, the document sources of the course
+     * and the system context, and the sources of other courses already selected in the context (external sources). Only
+     * sources passing {@see is_selectable()} are returned.
      *
-     * Only sources passing {@see is_selectable()} are returned.
-     *
-     * Each entry in the returned array contains:
+     * Each entry contains:
      *  - id            (int)     the local_ai_content_sources record ID
      *  - cmId          (?int)    the course module ID for module sources, null otherwise
      *  - name          (string)  the source display name
@@ -81,25 +72,8 @@ class source_selection_service {
      *  - sectionId     (?int)    the id of the course section of activities in a course format with sections, null otherwise
      *  - outdated      (bool)    whether the index for the embedding model of the current user is outdated
      *
-     * @param int $contextid Any Moodle context ID.
-     * @return array Array of associative arrays as described above.
-     */
-    public function get_available_sources_for_context(int $contextid): array {
-        $groups = $this->get_grouped_sources_for_context($contextid);
-        return array_values(array_merge(
-            $groups['globalDocuments'],
-            $groups['courseActivities'],
-            $groups['courseDocuments'],
-            $groups['externalSources'],
-        ));
-    }
-
-    /**
-     * Return grouped selectable sources for the source-selection UI.
-     *
-     * The entries have the format described in {@see get_available_sources_for_context()}. The course activities are in
-     * the order of the course page. In course formats with sections, courseSections lists the sections containing at least
-     * one of the activities in course order, the activities reference them by sectionId.
+     * The course activities are in the order of the course page. In course formats with sections, courseSections lists the
+     * sections containing at least one of the activities in course order, the activities reference them by sectionId.
      *
      * @param int $contextid Any Moodle context ID.
      * @return array{
@@ -182,8 +156,9 @@ class source_selection_service {
         $search = trim($search);
         $searchall = $this->can_search_all_courses();
         if ($searchall) {
-            // search_courses() checks every matching course in PHP, far too expensive for all courses of a large site.
-            // Users who may view all courses see almost every matching course, so the matches are counted in SQL first.
+            // The core function search_courses() checks every matching course in PHP, far too expensive for all courses
+            // of a large site. Users who may view all courses see almost every matching course, so the matches are
+            // counted in SQL first.
             $matching = $this->count_matching_courses($search);
             if ($matching > self::MAX_LISTED_COURSES) {
                 return ['courses' => [], 'total' => $matching];
@@ -297,8 +272,12 @@ class source_selection_service {
 
         $coursedocuments = [];
         foreach ($this->sourceaccess->filter_accessible_sources($selectable, $userid) as $documentsource) {
-            $coursedocuments[] = $this->build_entry($documentsource, (string)$documentsource->get_name(), $origin,
-                $modes[$documentsource->get_id()]);
+            $coursedocuments[] = $this->build_entry(
+                $documentsource,
+                (string)$documentsource->get_name(),
+                $origin,
+                $modes[$documentsource->get_id()]
+            );
         }
 
         usort($coursedocuments, static fn(array $a, array $b): int => strcmp((string)$a['name'], (string)$b['name']));
@@ -348,7 +327,7 @@ class source_selection_service {
      * Return global non-module sources the user may use.
      *
      * @param int $userid User ID.
-     * @return array
+     * @return array The source entries.
      */
     private function get_global_document_sources(int $userid): array {
         $systemcontext = \context_system::instance();
@@ -366,8 +345,12 @@ class source_selection_service {
             if ($modes[$pathsource->get_id()] === []) {
                 continue;
             }
-            $result[] = $this->build_entry($pathsource, (string)$pathsource->get_name(), get_string('coresystem'),
-                $modes[$pathsource->get_id()]);
+            $result[] = $this->build_entry(
+                $pathsource,
+                (string)$pathsource->get_name(),
+                get_string('coresystem'),
+                $modes[$pathsource->get_id()]
+            );
         }
 
         usort($result, static fn(array $a, array $b): int => strcmp((string)$a['name'], (string)$b['name']));
@@ -422,8 +405,13 @@ class source_selection_service {
                 if (!$cm->uservisible || $modulesource === null || $modes[$modulesource->get_id()] === []) {
                     continue;
                 }
-                $entry = $this->build_entry($modulesource, format_string($cm->name, true, ['context' => $cm->context]), $origin,
-                    $modes[$modulesource->get_id()], $cm);
+                $entry = $this->build_entry(
+                    $modulesource,
+                    format_string($cm->name, true, ['context' => $cm->context]),
+                    $origin,
+                    $modes[$modulesource->get_id()],
+                    $cm
+                );
                 $entry['sectionId'] = $usessections ? $section['id'] : null;
                 $entries[] = $entry;
                 $sectionhasentries = true;
@@ -443,7 +431,7 @@ class source_selection_service {
      * @param string $origin The formatted name of the course or system the source belongs to.
      * @param string[] $modes The selection modes of the source, see {@see get_selectable_modes()}.
      * @param ?\core_course\cm_info $cm The course module of a module source, null for other sources.
-     * @return array The entry in the format described in {@see get_available_sources_for_context()}.
+     * @return array The entry in the format described in {@see get_grouped_sources_for_context()}.
      */
     private function build_entry(
         source $source,
@@ -484,11 +472,11 @@ class source_selection_service {
     /**
      * Resolve currently selected foreign sources to show in the "external sources" section.
      *
-     * @param int[] $selectedsourceids
-     * @param \context_course $coursecontext
+     * @param int[] $selectedsourceids Ids of the sources selected in the context.
+     * @param \context_course $coursecontext The context of the current course.
      * @param array $localsources The entries of the sources already listed as global documents or sources of the course.
-     * @param int $userid
-     * @return array
+     * @param int $userid User ID.
+     * @return array The entries of the selected sources from other courses, sorted by name.
      */
     private function get_selected_external_sources(
         array $selectedsourceids,
@@ -522,8 +510,13 @@ class source_selection_service {
             $cm = $selectedsource->get_sourcetype() === source::TYPE_MODULE
                 ? get_fast_modinfo($courseidbycmid[$cmid])->get_cm($cmid)
                 : null;
-            $externalsources[] = $this->build_entry($selectedsource, (string)$selectedsource->get_name(),
-                $originlabels[$selectedsource->get_id()], $modes[$selectedsource->get_id()], $cm);
+            $externalsources[] = $this->build_entry(
+                $selectedsource,
+                (string)$selectedsource->get_name(),
+                $originlabels[$selectedsource->get_id()],
+                $modes[$selectedsource->get_id()],
+                $cm
+            );
         }
 
         usort($externalsources, static fn(array $a, array $b): int => strcmp((string)$a['name'], (string)$b['name']));
@@ -653,30 +646,6 @@ class source_selection_service {
             $labels[$sourceid] = format_string($fullnames[$coursecontext->instanceid], true, ['context' => $coursecontext]);
         }
         return $labels;
-    }
-
-    /**
-     * Return the context ids on the path from the system context down to the given context.
-     *
-     * @param \context $context The context to resolve the path for.
-     * @return int[] The context ids including the given context and all its ancestors.
-     */
-    public function get_context_path_ids(\context $context): array {
-        $ids = $context->get_parent_context_ids(true);
-        return array_values(array_map('intval', $ids));
-    }
-
-    /**
-     * Return only the IDs of selectable local_ai_content_sources records for a context.
-     *
-     * Convenience wrapper around {@see get_available_sources_for_context()}.
-     *
-     * @param int $contextid Any Moodle context ID.
-     * @return int[] Array of local_ai_content_sources record IDs.
-     */
-    public function get_available_sourceids_for_context(int $contextid): array {
-        $records = $this->get_available_sources_for_context($contextid);
-        return array_column($records, 'id');
     }
 
     /**
