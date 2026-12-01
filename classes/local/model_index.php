@@ -182,11 +182,27 @@ class model_index {
      * @return bool True if at least one index of the source is searchable.
      */
     public static function is_source_indexed(int $sourceid): bool {
+        return self::get_indexed_sourceids([$sourceid]) !== [];
+    }
+
+    /**
+     * Return the sources having searchable vectors of at least one embedding model.
+     *
+     * @param int[] $sourceids Ids of the sources.
+     * @return int[] The ids of the given sources with at least one searchable index.
+     */
+    public static function get_indexed_sourceids(array $sourceids): array {
         global $DB;
 
-        [$insql, $params] = $DB->get_in_or_equal(self::SEARCHABLE_STATUSES, SQL_PARAMS_NAMED, 'status');
-        return $DB->record_exists_select('local_ai_content_index', "sourceid = :sourceid AND status {$insql}",
-            ['sourceid' => $sourceid] + $params);
+        $sourceids = array_values(array_unique(array_filter(array_map('intval', $sourceids))));
+        if (empty($sourceids)) {
+            return [];
+        }
+        [$sourcesql, $params] = $DB->get_in_or_equal($sourceids, SQL_PARAMS_NAMED, 'source');
+        [$statussql, $statusparams] = $DB->get_in_or_equal(self::SEARCHABLE_STATUSES, SQL_PARAMS_NAMED, 'status');
+        $indexed = $DB->get_fieldset_select('local_ai_content_index', 'DISTINCT sourceid',
+            "sourceid {$sourcesql} AND status {$statussql}", $params + $statusparams);
+        return array_map('intval', $indexed);
     }
 
     /**

@@ -212,18 +212,18 @@ EOF;
         }
 
         // Load the selected source records, keeping only the ones selectable with their selection mode.
+        $sources = source::get_records_by_ids($sourceids);
+        $selectablemodes = $this->selectionservice->get_selectable_modes_for_sources($sources);
         $sources = array_filter(
-            source::get_records_by_ids($sourceids),
-            fn(source $source): bool => in_array($modes[$source->get_id()],
-                $this->selectionservice->get_selectable_modes($source), true)
+            $sources,
+            fn(source $source): bool => in_array($modes[$source->get_id()], $selectablemodes[$source->get_id()], true)
         );
         if (empty($sources)) {
             return new rag_result('');
         }
 
         // Security: restrict the selection to the sources the requesting user is actually allowed to retrieve from.
-        $accessiblesourceids = $this->sourceaccess->filter_accessible_sourceids(array_keys($sources));
-        $sources = array_intersect_key($sources, array_flip($accessiblesourceids));
+        $sources = $this->sourceaccess->filter_accessible_sources($sources);
         if (empty($sources)) {
             return new rag_result('');
         }

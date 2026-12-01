@@ -201,6 +201,52 @@ final class index_service_test extends \advanced_testcase {
     }
 
     /**
+     * Starting the indexing of several sources queues one indexing task and index per source.
+     */
+    public function test_start_sources_queues_every_source(): void {
+        global $DB;
+
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $this->mock_current_model('model-a');
+        $sources = [$this->create_indexed_source([]), $this->create_indexed_source(['model-a'])];
+        $this->mock_vecstore();
+
+        $states = \core\di::get(index_service::class)->start_sources($sources);
+
+        $sourceids = array_map(static fn(source $source): int => $source->get_id(), $sources);
+        $this->assertSame($sourceids, array_keys($states));
+        foreach (model_index::get_for_sources($sourceids) as $indexes) {
+            $this->assertSame(['model-a'], array_keys($indexes));
+            $this->assertSame(model_index::STATUS_QUEUED, $indexes['model-a']->get_status());
+        }
+        $this->assertSame(2, $DB->count_records('task_adhoc',
+            ['classname' => '\\' . \local_ai_content\task\index_source_adhoc::class]));
+    }
+
+    /**
+     * Stopping the indexing of several sources deletes their vectors with one request per vector store.
+     */
+    public function test_stop_sources_deletes_vectors_with_one_request(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $this->mock_current_model('model-a');
+        $sources = [$this->create_indexed_source(['model-a']), $this->create_indexed_source(['model-a', 'model-b'])];
+        $vecstore = $this->mock_vecstore();
+        $vecstore->expects($this->once())->method('delete_embeddings')
+            ->with(null, $sources[0]->get_id(), $sources[1]->get_id())
+            ->willReturn(vecstore_response::create_from_result());
+
+        \core\di::get(index_service::class)->stop_sources($sources);
+
+        $sourceids = array_map(static fn(source $source): int => $source->get_id(), $sources);
+        $this->assertSame([], model_index::get_for_sources($sourceids));
+        foreach ($sourceids as $sourceid) {
+            $this->assertNull(source::get_record(['id' => $sourceid])->get_vecstoreid());
+        }
+    }
+
+    /**
      * A changed source is re-indexed with the model of the current user, the outdated indexes of other models are deleted.
      */
     public function test_reindex_changed_source_deletes_other_models(): void {

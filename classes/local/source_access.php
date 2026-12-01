@@ -36,27 +36,30 @@ namespace local_ai_content\local;
  */
 class source_access {
     /**
-     * Filters a list of source ids down to those the given user is allowed to retrieve from for RAG.
+     * Filters sources down to those the given user is allowed to retrieve from for RAG.
      *
-     * @param int[] $sourceids the source record ids to check
+     * The data needed for the checks (courses of the course modules, contexts) is loaded for all sources at once.
+     *
+     * @param source[] $sources the sources to check
      * @param ?int $userid the user to check access for, or null for the current user
-     * @return int[] the subset of source ids the user may retrieve from
+     * @return source[] the sources the user may retrieve from, with their keys preserved
      */
-    public function filter_accessible_sourceids(array $sourceids, ?int $userid = null): array {
+    public function filter_accessible_sources(array $sources, ?int $userid = null): array {
         global $USER;
-        $sourceids = array_values(array_unique(array_filter(array_map('intval', $sourceids))));
-        if (empty($sourceids)) {
-            return [];
-        }
+
         $userid = $userid ?? (int) $USER->id;
-        $sources = source::get_records_by_ids($sourceids);
-        $accessible = [];
+        $courseidbycmid = source::get_module_courseids($sources);
+        $contextids = [];
         foreach ($sources as $source) {
-            if ($this->can_access_source($source, $userid)) {
-                $accessible[] = $source->get_id();
+            if ($source->get_sourcetype() !== source::TYPE_MODULE) {
+                $contextids[] = $source->get_contextid();
             }
         }
-        return $accessible;
+        \context_helper::preload_contexts_by_id(array_unique($contextids));
+
+        return array_filter($sources, fn(source $source): bool => $source->get_sourcetype() === source::TYPE_MODULE
+            ? $this->user_can_access_module_source($source, $courseidbycmid[$source->get_cmid()] ?? null, $userid)
+            : $this->user_can_access_context_source($source, $userid));
     }
 
     /**
@@ -67,13 +70,7 @@ class source_access {
      * @return bool true if the user may retrieve from the source
      */
     public function can_access_source(source $source, ?int $userid = null): bool {
-        global $USER;
-
-        $userid = $userid ?? (int) $USER->id;
-        if ($source->get_sourcetype() === source::TYPE_MODULE) {
-            return $this->user_can_access_module_source($source, $userid);
-        }
-        return $this->user_can_access_context_source($source, $userid);
+        return $this->filter_accessible_sources([$source], $userid) !== [];
     }
 
     /**
@@ -83,16 +80,15 @@ class source_access {
      * course/section visibility) and, where the module defines a view capability, the user must hold it.
      *
      * @param source $source the module source to check
+     * @param ?int $courseid the course of the course module, null if the course module does not exist
      * @param int $userid the user to check access for
      * @return bool true if the user may retrieve from the module source
      */
-    protected function user_can_access_module_source(source $source, int $userid): bool {
-        $cmid = $source->get_cmid();
-        $cmrecord = get_coursemodule_from_id('', $cmid, 0, false, IGNORE_MISSING);
-        if (!$cmrecord) {
+    protected function user_can_access_module_source(source $source, ?int $courseid, int $userid): bool {
+        if ($courseid === null) {
             return false;
         }
-        $cminfo = get_fast_modinfo($cmrecord->course, $userid)->get_cm($cmid);
+        $cminfo = get_fast_modinfo($courseid, $userid)->get_cm($source->get_cmid());
         // uservisible respects course/section visibility and availability restrictions for this user.
         if (!$cminfo->uservisible) {
             return false;

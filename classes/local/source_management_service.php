@@ -84,7 +84,7 @@ class source_management_service {
     /**
      * Share module and document sources with AI or stop sharing them, creating the sources of modules without one.
      *
-     * Either all or none of the sources are changed, see {@see self::set_source_enabled()}.
+     * Either all or none of the sources are changed, see {@see self::set_enabled()}.
      *
      * @param \context_course $coursecontext The context of the course whose sources are managed.
      * @param int[] $cmids The ids of the course modules.
@@ -94,26 +94,19 @@ class source_management_service {
     public function set_sources_enabled(\context_course $coursecontext, array $cmids, array $documentids, bool $enabled): void {
         global $DB;
 
-        $documents = array_map(
-            fn(int $documentid): source => $this->load_managed_document($coursecontext, $documentid),
-            array_unique($documentids),
-        );
+        $documents = $this->load_managed_documents($coursecontext, $documentids);
         $indexingavailable = $enabled && $this->indexservice->is_indexing_available($coursecontext->id);
 
         $transaction = $DB->start_delegated_transaction();
-        foreach (array_unique($cmids) as $cmid) {
-            $this->set_source_enabled($this->get_or_create_module_source($coursecontext, $cmid), $enabled, $indexingavailable);
-        }
-        foreach ($documents as $document) {
-            $this->set_source_enabled($document, $enabled, $indexingavailable);
-        }
+        $modulesources = $this->get_or_create_module_sources($coursecontext, $cmids);
+        $this->set_enabled(array_merge($modulesources, $documents), $enabled, $indexingavailable);
         $transaction->allow_commit();
     }
 
     /**
      * Create a document source in the course or, with the required capability, as global document.
      *
-     * New documents are shared with AI right away, see {@see self::set_source_enabled()}.
+     * New documents are shared with AI right away, see {@see self::set_enabled()}.
      *
      * @param \context_course $coursecontext The context of the course whose sources are managed.
      * @param string $scope One of the SCOPE_* constants.
@@ -137,8 +130,8 @@ class source_management_service {
         $documentsource->set_content($content);
         $documentsource->set_enabled(false);
         $documentsource->store();
-        $this->set_source_enabled(
-            $documentsource,
+        $this->set_enabled(
+            [$documentsource],
             true,
             $this->indexservice->is_indexing_available($coursecontext->id),
         );
@@ -325,29 +318,31 @@ class source_management_service {
     }
 
     /**
-     * Share a source with AI or stop sharing it.
+     * Share sources with AI or stop sharing them.
      *
-     * Sharing a source allows AI features to read its content. If the current user can index sources, the source is indexed
-     * right away so that it can also be searched (RAG). Otherwise it is only shared and can be indexed later. Stopping to
-     * share a source also removes its index.
+     * Sharing a source allows AI features to read its content. If the current user can index sources, the sources are
+     * indexed right away so that they can also be searched (RAG). Otherwise they are only shared and can be indexed later.
+     * Stopping to share a source also removes its index. Sources already in the requested state are not changed.
      *
-     * @param source $source The module or document source.
-     * @param bool $enabled Whether the source is shared with AI.
+     * @param source[] $sources The module or document sources.
+     * @param bool $enabled Whether the sources are shared with AI.
      * @param bool $indexingavailable Whether the current user can index sources in the managed course.
      */
-    private function set_source_enabled(source $source, bool $enabled, bool $indexingavailable): void {
-        if ($enabled === $source->get_enabled()) {
-            return;
+    private function set_enabled(array $sources, bool $enabled, bool $indexingavailable): void {
+        $changed = array_filter($sources, static fn(source $source): bool => $source->get_enabled() !== $enabled);
+        foreach ($changed as $source) {
+            $source->set_enabled($enabled);
         }
+
+        // Starting and stopping the indexing store the sources.
         if (!$enabled) {
-            $this->indexservice->stop($source);
-        }
-
-        $source->set_enabled($enabled);
-        $source->store();
-
-        if ($enabled && $indexingavailable) {
-            $this->indexservice->start($source);
+            $this->indexservice->stop_sources($changed);
+        } else if ($indexingavailable) {
+            $this->indexservice->start_sources($changed);
+        } else {
+            foreach ($changed as $source) {
+                $source->store();
+            }
         }
     }
 
@@ -360,12 +355,29 @@ class source_management_service {
      * @throws \invalid_parameter_exception If there is no document source with this id.
      */
     private function load_managed_document(\context_course $coursecontext, int $sourceid): source {
-        $source = source::get_record(['id' => $sourceid]);
-        if ($source === null || $source->get_sourcetype() !== source::TYPE_DOCUMENT) {
-            throw new \invalid_parameter_exception('Document source not found.');
+        return $this->load_managed_documents($coursecontext, [$sourceid])[0];
+    }
+
+    /**
+     * Load document sources and require the permission to manage them from the course.
+     *
+     * @param \context_course $coursecontext The context of the course whose sources are managed.
+     * @param int[] $sourceids The document source ids.
+     * @return source[] The document sources, one per distinct id.
+     * @throws \invalid_parameter_exception If there is no document source with one of the ids.
+     */
+    private function load_managed_documents(\context_course $coursecontext, array $sourceids): array {
+        $sources = source::get_records_by_ids($sourceids);
+        $documents = [];
+        foreach (array_unique($sourceids) as $sourceid) {
+            $source = $sources[$sourceid] ?? null;
+            if ($source === null || $source->get_sourcetype() !== source::TYPE_DOCUMENT) {
+                throw new \invalid_parameter_exception('Document source not found.');
+            }
+            $this->accessguard->require_document_manage_access($coursecontext, $source);
+            $documents[] = $source;
         }
-        $this->accessguard->require_document_manage_access($coursecontext, $source);
-        return $source;
+        return $documents;
     }
 
     /**
@@ -390,29 +402,40 @@ class source_management_service {
     }
 
     /**
-     * Find the source of a course module of the course or create it (disabled).
+     * Find the sources of course modules of the course or create them (disabled).
      *
-     * The name of an existing source is updated to the current name of the course module.
+     * The names of existing sources are updated to the current names of the course modules.
      *
-     * @param \context_course $coursecontext The context of the course the module belongs to.
-     * @param int $cmid The course module id.
-     * @return source The module source.
+     * @param \context_course $coursecontext The context of the course the modules belong to.
+     * @param int[] $cmids The course module ids.
+     * @return source[] The module sources, one per distinct course module id.
+     * @throws \moodle_exception If a course module does not belong to the course.
      */
-    private function get_or_create_module_source(\context_course $coursecontext, int $cmid): source {
-        $cm = get_coursemodule_from_id('', $cmid, $coursecontext->instanceid, false, MUST_EXIST);
-        $modulesource = source::get_record(['cmid' => $cmid, 'sourcetype' => source::TYPE_MODULE]);
-
-        if ($modulesource === null) {
-            $modulesource = new source();
-            $modulesource->set_sourcetype(source::TYPE_MODULE);
-            $modulesource->set_cmid($cmid);
-            $modulesource->set_enabled(false);
+    private function get_or_create_module_sources(\context_course $coursecontext, array $cmids): array {
+        $modinfo = get_fast_modinfo($coursecontext->instanceid);
+        $sourcebycmid = [];
+        foreach (source::get_records_by_cmids($cmids) as $modulesource) {
+            if ($modulesource->get_sourcetype() === source::TYPE_MODULE) {
+                $sourcebycmid[$modulesource->get_cmid()] = $modulesource;
+            }
         }
-        $modulesource->set_contextid($coursecontext->id);
-        $modulesource->set_name((string) $cm->name);
-        $modulesource->store();
 
-        return $modulesource;
+        $modulesources = [];
+        foreach (array_unique($cmids) as $cmid) {
+            $cm = $modinfo->get_cm($cmid);
+            $modulesource = $sourcebycmid[$cmid] ?? null;
+            if ($modulesource === null) {
+                $modulesource = new source();
+                $modulesource->set_sourcetype(source::TYPE_MODULE);
+                $modulesource->set_cmid($cmid);
+                $modulesource->set_enabled(false);
+            }
+            $modulesource->set_contextid($coursecontext->id);
+            $modulesource->set_name((string) $cm->name);
+            $modulesource->store();
+            $modulesources[] = $modulesource;
+        }
+        return $modulesources;
     }
 
     /**

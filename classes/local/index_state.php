@@ -118,7 +118,10 @@ class index_state {
         }
 
         $failed = $summarizing->get_status() === model_index::STATUS_FAILED;
-        $progress = self::get_progress($summarizing->get_taskid());
+        // The progress is only shown while indexing, reading it for every polled source would cost one query each.
+        $progress = $summarizing->is_active()
+            ? self::get_progress($summarizing->get_taskid())
+            : ['percent' => 0.0, 'message' => ''];
         return new self(
             $source->get_id(),
             $summarizing->get_status(),

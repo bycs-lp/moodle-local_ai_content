@@ -131,23 +131,23 @@ class index_service {
         if (count($sources) !== count(array_unique($sourceids))) {
             throw new \invalid_parameter_exception('Source not found.');
         }
+        \context_helper::preload_contexts_by_id(
+            array_unique(array_map(static fn(source $source): int => $source->get_contextid(), $sources))
+        );
         foreach ($sources as $source) {
             $this->accessguard->require_manage_access_for_source($source);
         }
 
         $transaction = $DB->start_delegated_transaction();
-        $states = array_map(fn(source $source): index_state => $this->start($source), array_values($sources));
+        $states = $this->start_sources($sources);
         $transaction->allow_commit();
-        return $states;
+        return array_values($states);
     }
 
     /**
      * Queue an indexing task for one source with the embedding model of the current user.
      *
-     * The vectors of a source are always stored in the current primary vector store. A source not bound to it yet (not
-     * indexed so far or indexed in a former primary vector store) is bound to it: its vectors in the former vector store are
-     * deleted and the indexes of all embedding models are reset, so only the index of the current user is created again.
-     * Otherwise the indexes of other embedding models are kept.
+     * See {@see self::start_sources()}.
      *
      * @param source $source The source to index.
      * @return index_state The resulting state.
@@ -155,10 +155,32 @@ class index_service {
      * @throws \moodle_exception If the current user has no embedding model or the tenant has no primary vector store.
      */
     public function start(source $source): index_state {
+        return $this->start_sources([$source])[$source->get_id()];
+    }
+
+    /**
+     * Queue an indexing task for each of the given sources with the embedding model of the current user.
+     *
+     * The vectors of a source are always stored in the current primary vector store. A source not bound to it yet (not
+     * indexed so far or indexed in a former primary vector store) is bound to it: its vectors in the former vector store are
+     * deleted and the indexes of all embedding models are reset, so only the index of the current user is created again.
+     * Otherwise the indexes of other embedding models are kept. The sources are stored.
+     *
+     * @param source[] $sources The sources to index.
+     * @return index_state[] The resulting states indexed by source id.
+     * @throws \invalid_parameter_exception If a source is disabled.
+     * @throws \moodle_exception If the current user has no embedding model or the tenant has no primary vector store.
+     */
+    public function start_sources(array $sources): array {
         global $DB, $USER;
 
-        if (!$source->get_enabled()) {
-            throw new \invalid_parameter_exception('Source must be enabled before indexing can be started.');
+        foreach ($sources as $source) {
+            if (!$source->get_enabled()) {
+                throw new \invalid_parameter_exception('Source must be enabled before indexing can be started.');
+            }
+        }
+        if (empty($sources)) {
+            return [];
         }
         $model = $this->modelresolver->get_current_model();
         if ($model === null) {
@@ -166,57 +188,92 @@ class index_service {
         }
         $primaryid = $this->vecstorefactory->get_primary_instance()->get_id();
 
-        // The task must not see the index before it is bound to the task.
+        // The tasks must not see the indexes before they are bound to their task.
         $transaction = $DB->start_delegated_transaction();
-        $formervecstoreid = $source->get_vecstoreid();
-        if ($formervecstoreid !== $primaryid) {
-            if ($formervecstoreid !== null) {
-                // Deleted by a task, so an unreachable former vector store does not block the indexing.
-                \core\task\manager::queue_adhoc_task(delete_vectors_adhoc::instance($formervecstoreid, [$source->get_id()]));
-                $DB->delete_records('local_ai_content_index', ['sourceid' => $source->get_id()]);
+        $indexes = model_index::get_for_sources(array_map(static fn(source $source): int => $source->get_id(), $sources));
+        foreach ($sources as $source) {
+            $index = $indexes[$source->get_id()][$model] ?? null;
+            $formervecstoreid = $source->get_vecstoreid();
+            if ($formervecstoreid !== $primaryid) {
+                if ($formervecstoreid !== null) {
+                    // Deleted by a task, so an unreachable former vector store does not block the indexing.
+                    \core\task\manager::queue_adhoc_task(delete_vectors_adhoc::instance($formervecstoreid, [$source->get_id()]));
+                    $DB->delete_records('local_ai_content_index', ['sourceid' => $source->get_id()]);
+                    $index = null;
+                }
+                $source->set_vecstoreid($primaryid);
             }
-            $source->set_vecstoreid($primaryid);
+            $source->store();
+
+            $task = new index_source_adhoc();
+            $task->set_custom_data(['sourceid' => $source->get_id(), 'embeddingmodel' => $model]);
+            $task->set_userid((int) $USER->id);
+            $taskid = \core\task\manager::queue_adhoc_task($task);
+            $task->set_id($taskid);
+            $task->initialise_stored_progress();
+
+            $index ??= model_index::create($source->get_id(), $model);
+            $index->set_status(model_index::STATUS_QUEUED);
+            $index->set_taskid($taskid);
+            $index->set_error(null);
+            $index->set_debuginfo(null);
+            $index->set_usermodified((int) $USER->id);
+            $index->store();
         }
-        $source->store();
-
-        $task = new index_source_adhoc();
-        $task->set_custom_data(['sourceid' => $source->get_id(), 'embeddingmodel' => $model]);
-        $task->set_userid((int) $USER->id);
-        $taskid = \core\task\manager::queue_adhoc_task($task);
-        $task->set_id($taskid);
-        $task->initialise_stored_progress();
-
-        $index = model_index::get($source->get_id(), $model) ?? model_index::create($source->get_id(), $model);
-        $index->set_status(model_index::STATUS_QUEUED);
-        $index->set_taskid($taskid);
-        $index->set_error(null);
-        $index->set_debuginfo(null);
-        $index->set_usermodified((int) $USER->id);
-        $index->store();
         $transaction->allow_commit();
 
-        return $this->get_state($source);
+        return $this->get_states($sources);
     }
 
     /**
      * Remove all vectors of one source from its vector store and reset its indexing state.
      *
-     * Deleting the indexes makes any queued indexing task for this source a no-op. The source is unbound from its
-     * vector store, so indexing it again uses the then primary vector store.
+     * See {@see self::stop_sources()}.
      *
      * @param source $source The source to stop indexing for.
      * @return index_state The resulting state.
      */
     public function stop(source $source): index_state {
+        return $this->stop_sources([$source])[$source->get_id()];
+    }
+
+    /**
+     * Remove all vectors of the given sources from their vector stores and reset their indexing states.
+     *
+     * The vectors are deleted with one request per vector store (in chunks). Deleting the indexes makes any queued indexing
+     * task for these sources a no-op. The sources are unbound from their vector store and stored, so indexing them again
+     * uses the then primary vector store.
+     *
+     * @param source[] $sources The sources to stop indexing for.
+     * @return index_state[] The resulting states indexed by source id.
+     */
+    public function stop_sources(array $sources): array {
         global $DB;
 
-        $this->delete_embeddings($source, null);
-        $DB->delete_records('local_ai_content_index', ['sourceid' => $source->get_id()]);
+        if (empty($sources)) {
+            return [];
+        }
+        $sourceidsbyvecstore = [];
+        foreach ($sources as $source) {
+            if ($source->get_vecstoreid()) {
+                $sourceidsbyvecstore[$source->get_vecstoreid()][] = $source->get_id();
+            }
+        }
+        foreach ($sourceidsbyvecstore as $vecstoreid => $sourceids) {
+            $vecstore = $this->vecstorefactory->get_vecstore_by_id($vecstoreid);
+            foreach (array_chunk($sourceids, self::DELETE_CHUNK_SIZE) as $chunk) {
+                $this->delete_from_vecstore($vecstore, $chunk);
+            }
+        }
+        $DB->delete_records_list('local_ai_content_index', 'sourceid',
+            array_map(static fn(source $source): int => $source->get_id(), $sources));
 
-        $source->set_vecstoreid(null);
-        $source->store();
+        foreach ($sources as $source) {
+            $source->set_vecstoreid(null);
+            $source->store();
+        }
 
-        return $this->get_state($source);
+        return $this->get_states($sources);
     }
 
     /**

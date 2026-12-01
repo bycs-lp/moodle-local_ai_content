@@ -228,6 +228,28 @@ class source {
     }
 
     /**
+     * Resolve the courses of the course modules of module sources with one query.
+     *
+     * @param self[] $sources Sources of any type, only module sources are resolved.
+     * @return array<int, int> The course ids indexed by course module id, course modules which do not exist are omitted.
+     */
+    public static function get_module_courseids(array $sources): array {
+        global $DB;
+
+        $cmids = [];
+        foreach ($sources as $source) {
+            if ($source->get_sourcetype() === self::TYPE_MODULE) {
+                $cmids[] = $source->get_cmid();
+            }
+        }
+        if (empty($cmids)) {
+            return [];
+        }
+        [$insql, $params] = $DB->get_in_or_equal(array_unique($cmids), SQL_PARAMS_NAMED, 'cm');
+        return array_map('intval', $DB->get_records_select_menu('course_modules', "id {$insql}", $params, '', 'id, course'));
+    }
+
+    /**
      * Build wrapper object from DB record.
      *
      * @param \stdClass $record Database record.

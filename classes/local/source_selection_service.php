@@ -288,15 +288,17 @@ class source_selection_service {
      * @return array[] The source entries.
      */
     private function get_course_document_sources(\context_course $coursecontext, string $origin, int $userid): array {
+        $documents = array_filter(
+            source::get_records_by_contextids([$coursecontext->id]),
+            static fn(source $source): bool => $source->get_sourcetype() !== source::TYPE_MODULE
+        );
+        $modes = $this->get_selectable_modes_for_sources($documents);
+        $selectable = array_filter($documents, static fn(source $source): bool => $modes[$source->get_id()] !== []);
+
         $coursedocuments = [];
-        foreach (source::get_records_by_contextids([$coursecontext->id]) as $documentsource) {
-            if ($documentsource->get_sourcetype() === source::TYPE_MODULE || !$this->is_selectable($documentsource)) {
-                continue;
-            }
-            if (!$this->sourceaccess->can_access_source($documentsource, $userid)) {
-                continue;
-            }
-            $coursedocuments[] = $this->build_entry($documentsource, (string)$documentsource->get_name(), $origin);
+        foreach ($this->sourceaccess->filter_accessible_sources($selectable, $userid) as $documentsource) {
+            $coursedocuments[] = $this->build_entry($documentsource, (string)$documentsource->get_name(), $origin,
+                $modes[$documentsource->get_id()]);
         }
 
         usort($coursedocuments, static fn(array $a, array $b): int => strcmp((string)$a['name'], (string)$b['name']));
@@ -355,12 +357,17 @@ class source_selection_service {
         }
 
         $result = [];
-        $sources = source::get_records_by_contextids([$systemcontext->id]);
+        $sources = array_filter(
+            source::get_records_by_contextids([$systemcontext->id]),
+            static fn(source $source): bool => $source->get_sourcetype() !== source::TYPE_MODULE
+        );
+        $modes = $this->get_selectable_modes_for_sources($sources);
         foreach ($sources as $pathsource) {
-            if ($pathsource->get_sourcetype() === source::TYPE_MODULE || !$this->is_selectable($pathsource)) {
+            if ($modes[$pathsource->get_id()] === []) {
                 continue;
             }
-            $result[] = $this->build_entry($pathsource, (string)$pathsource->get_name(), get_string('coresystem'));
+            $result[] = $this->build_entry($pathsource, (string)$pathsource->get_name(), get_string('coresystem'),
+                $modes[$pathsource->get_id()]);
         }
 
         usort($result, static fn(array $a, array $b): int => strcmp((string)$a['name'], (string)$b['name']));
@@ -402,6 +409,7 @@ class source_selection_service {
         foreach (source::get_records_by_cmids(array_keys($cms)) as $modulesource) {
             $sourcebycmid[$modulesource->get_cmid()] = $modulesource;
         }
+        $modes = $this->get_selectable_modes_for_sources($sourcebycmid);
 
         $structure = $this->coursestructure->get_sections($modinfo);
         $usessections = $structure['usessections'];
@@ -411,11 +419,11 @@ class source_selection_service {
             $sectionhasentries = false;
             foreach ($section['cms'] as $cm) {
                 $modulesource = $sourcebycmid[$cm->id] ?? null;
-                if (!$cm->uservisible || $modulesource === null || !$this->is_selectable($modulesource)) {
+                if (!$cm->uservisible || $modulesource === null || $modes[$modulesource->get_id()] === []) {
                     continue;
                 }
                 $entry = $this->build_entry($modulesource, format_string($cm->name, true, ['context' => $cm->context]), $origin,
-                    $cm);
+                    $modes[$modulesource->get_id()], $cm);
                 $entry['sectionId'] = $usessections ? $section['id'] : null;
                 $entries[] = $entry;
                 $sectionhasentries = true;
@@ -433,10 +441,17 @@ class source_selection_service {
      * @param source $source The source.
      * @param string $name The formatted display name.
      * @param string $origin The formatted name of the course or system the source belongs to.
+     * @param string[] $modes The selection modes of the source, see {@see get_selectable_modes()}.
      * @param ?\core_course\cm_info $cm The course module of a module source, null for other sources.
      * @return array The entry in the format described in {@see get_available_sources_for_context()}.
      */
-    private function build_entry(source $source, string $name, string $origin, ?\core_course\cm_info $cm = null): array {
+    private function build_entry(
+        source $source,
+        string $name,
+        string $origin,
+        array $modes,
+        ?\core_course\cm_info $cm = null,
+    ): array {
         $typename = match ($source->get_sourcetype()) {
             source::TYPE_MODULE => $cm !== null ? $this->get_module_type_name($cm->modname) : '',
             source::TYPE_DOCUMENT => get_string('sourcetype_document', 'local_ai_content'),
@@ -450,7 +465,7 @@ class source_selection_service {
             'typeName' => $typename,
             'iconUrl' => $cm !== null ? $cm->get_icon_url()->out(false) : '',
             'origin' => $origin,
-            'modes' => $this->get_selectable_modes($source),
+            'modes' => $modes,
             'contentLength' => $source->get_contentlength(),
             'sectionId' => null,
         ];
@@ -486,43 +501,33 @@ class source_selection_service {
             $localids[(int)$localsource['id']] = true;
         }
 
+        $candidates = array_diff_key(source::get_records_by_ids($selectedsourceids), $localids);
+        $modes = $this->get_selectable_modes_for_sources($candidates);
+        $selectable = array_filter($candidates, static fn(source $source): bool => $modes[$source->get_id()] !== []);
+        $accessible = $this->sourceaccess->filter_accessible_sources($selectable, $userid);
+
+        $courseidbycmid = source::get_module_courseids($accessible);
+        \context_helper::preload_contexts_by_id(
+            array_unique(array_map(static fn(source $source): int => $source->get_contextid(), $accessible))
+        );
+        $originlabels = $this->get_origin_labels($accessible);
+
         $externalsources = [];
-        $sources = source::get_records_by_ids($selectedsourceids);
-        foreach ($sources as $selectedsource) {
-            $sourceid = (int)$selectedsource->get_id();
-            if (isset($localids[$sourceid])) {
+        foreach ($accessible as $selectedsource) {
+            if (!$this->is_external_to_course($selectedsource, $coursecontext, $courseidbycmid)) {
                 continue;
             }
-            if (!$this->is_selectable($selectedsource)) {
-                continue;
-            }
-            if (!$this->sourceaccess->can_access_source($selectedsource, $userid)) {
-                continue;
-            }
-            if (!$this->is_external_to_course($selectedsource, $coursecontext)) {
-                continue;
-            }
+            $cmid = $selectedsource->get_cmid();
+            // Accessible module sources have a course module.
+            $cm = $selectedsource->get_sourcetype() === source::TYPE_MODULE
+                ? get_fast_modinfo($courseidbycmid[$cmid])->get_cm($cmid)
+                : null;
             $externalsources[] = $this->build_entry($selectedsource, (string)$selectedsource->get_name(),
-                $this->resolve_source_origin_label($selectedsource), $this->get_module_cm($selectedsource));
+                $originlabels[$selectedsource->get_id()], $modes[$selectedsource->get_id()], $cm);
         }
 
         usort($externalsources, static fn(array $a, array $b): int => strcmp((string)$a['name'], (string)$b['name']));
         return $externalsources;
-    }
-
-    /**
-     * Return the course module of a module source of another course.
-     *
-     * @param source $source The source.
-     * @return ?\core_course\cm_info The course module, null for other source types.
-     */
-    private function get_module_cm(source $source): ?\core_course\cm_info {
-        if ($source->get_sourcetype() !== source::TYPE_MODULE) {
-            return null;
-        }
-        // The source has been checked to be accessible, so its course module exists.
-        $cm = get_coursemodule_from_id('', $source->get_cmid(), 0, false, MUST_EXIST);
-        return get_fast_modinfo($cm->course)->get_cm($cm->id);
     }
 
     /**
@@ -537,15 +542,37 @@ class source_selection_service {
      * @return string[] The selection modes (source_selection_store::MODE_*), empty if the source cannot be selected.
      */
     public function get_selectable_modes(source $source): array {
-        if (!$source->get_enabled()) {
-            return [];
+        return $this->get_selectable_modes_for_sources([$source])[$source->get_id()];
+    }
+
+    /**
+     * Return the selection modes several sources can be selected with, see {@see get_selectable_modes()}.
+     *
+     * Whether the sources are indexed is read with one query for all sources.
+     *
+     * @param source[] $sources The sources.
+     * @return array<int, string[]> The selection modes indexed by source id, empty for sources which cannot be selected.
+     */
+    public function get_selectable_modes_for_sources(array $sources): array {
+        $indexablesourceids = [];
+        foreach ($sources as $source) {
+            if ($source->get_enabled() && $source->get_sourcetype() !== source::TYPE_EXTERNAL) {
+                $indexablesourceids[] = $source->get_id();
+            }
         }
-        if ($source->get_sourcetype() === source::TYPE_EXTERNAL) {
-            return [source_selection_store::MODE_SEARCH];
-        }
-        $modes = [source_selection_store::MODE_FULL];
-        if (model_index::is_source_indexed($source->get_id())) {
-            $modes[] = source_selection_store::MODE_SEARCH;
+        $indexed = array_flip(model_index::get_indexed_sourceids($indexablesourceids));
+
+        $modes = [];
+        foreach ($sources as $source) {
+            if (!$source->get_enabled()) {
+                $modes[$source->get_id()] = [];
+            } else if ($source->get_sourcetype() === source::TYPE_EXTERNAL) {
+                $modes[$source->get_id()] = [source_selection_store::MODE_SEARCH];
+            } else if (isset($indexed[$source->get_id()])) {
+                $modes[$source->get_id()] = [source_selection_store::MODE_FULL, source_selection_store::MODE_SEARCH];
+            } else {
+                $modes[$source->get_id()] = [source_selection_store::MODE_FULL];
+            }
         }
         return $modes;
     }
@@ -561,24 +588,22 @@ class source_selection_service {
     }
 
     /**
-     * Whether a source belongs to another course than the active one.
+     * Whether an accessible source belongs to another course than the active one.
      *
-     * @param source $source
-     * @param \context_course $coursecontext
-     * @return bool
+     * @param source $source The source, accessible for the current user.
+     * @param \context_course $coursecontext The context of the active course.
+     * @param array<int, int> $courseidbycmid The courses of the course modules of module sources, see
+     *  {@see source::get_module_courseids()}.
+     * @return bool True if the source belongs to another course.
      */
-    private function is_external_to_course(source $source, \context_course $coursecontext): bool {
+    private function is_external_to_course(source $source, \context_course $coursecontext, array $courseidbycmid): bool {
         if ($source->get_sourcetype() === source::TYPE_MODULE) {
-            $cm = get_coursemodule_from_id('', $source->get_cmid(), 0, false, IGNORE_MISSING);
-            if (!$cm) {
-                return false;
-            }
-            return (int)$cm->course !== (int)$coursecontext->instanceid;
+            // Accessible module sources have a course module.
+            return $courseidbycmid[$source->get_cmid()] !== (int)$coursecontext->instanceid;
         }
 
-        try {
-            $sourcecontext = \context_helper::instance_by_id($source->get_contextid());
-        } catch (\moodle_exception $e) {
+        $sourcecontext = \context_helper::instance_by_id($source->get_contextid(), IGNORE_MISSING);
+        if ($sourcecontext === false) {
             return false;
         }
         $sourcecoursecontext = $sourcecontext->get_course_context(false);
@@ -589,29 +614,45 @@ class source_selection_service {
     }
 
     /**
-     * Build human-readable origin label for a source.
+     * Build the human-readable origin labels of sources: the name of the course or system they belong to.
      *
-     * @param source $source
-     * @return string
+     * The names of the courses are read with one query for all sources.
+     *
+     * @param source[] $sources The sources.
+     * @return array<int, string> The formatted labels indexed by source id, empty for sources belonging to neither a course
+     *  nor the system.
      */
-    private function resolve_source_origin_label(source $source): string {
-        try {
-            $sourcecontext = \context_helper::instance_by_id($source->get_contextid());
-        } catch (\moodle_exception $e) {
-            return '';
+    private function get_origin_labels(array $sources): array {
+        global $DB;
+
+        $labels = [];
+        $coursecontexts = [];
+        foreach ($sources as $source) {
+            $labels[$source->get_id()] = '';
+            $sourcecontext = \context_helper::instance_by_id($source->get_contextid(), IGNORE_MISSING);
+            if ($sourcecontext === false) {
+                continue;
+            }
+            if ($sourcecontext->contextlevel === CONTEXT_SYSTEM) {
+                $labels[$source->get_id()] = get_string('coresystem');
+                continue;
+            }
+            $coursecontext = $sourcecontext->get_course_context(false);
+            if ($coursecontext !== false) {
+                $coursecontexts[$source->get_id()] = $coursecontext;
+            }
+        }
+        if (empty($coursecontexts)) {
+            return $labels;
         }
 
-        if ($sourcecontext->contextlevel === CONTEXT_SYSTEM) {
-            return get_string('coresystem');
+        $courseids = array_unique(array_map(static fn(\context $context): int => (int)$context->instanceid, $coursecontexts));
+        [$insql, $params] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED, 'course');
+        $fullnames = $DB->get_records_select_menu('course', "id {$insql}", $params, '', 'id, fullname');
+        foreach ($coursecontexts as $sourceid => $coursecontext) {
+            $labels[$sourceid] = format_string($fullnames[$coursecontext->instanceid], true, ['context' => $coursecontext]);
         }
-
-        $coursecontext = $sourcecontext->get_course_context(false);
-        if ($coursecontext === false) {
-            return '';
-        }
-
-        $course = get_course($coursecontext->instanceid);
-        return format_string($course->fullname, true, ['context' => $coursecontext]);
+        return $labels;
     }
 
     /**
@@ -668,16 +709,20 @@ class source_selection_service {
         $requestedids = $sourceids === '' ? [] : explode(',', $sourceids);
         $fullids = $fullsourceids === '' ? [] : array_flip(array_map('intval', explode(',', $fullsourceids)));
         $sources = source::get_records_by_ids($requestedids);
+        $selectablemodes = $this->get_selectable_modes_for_sources($sources);
+
+        $requestedmodes = [];
+        foreach ($sources as $sourceid => $source) {
+            $requestedmodes[$sourceid] = isset($fullids[$sourceid])
+                ? source_selection_store::MODE_FULL
+                : source_selection_store::MODE_SEARCH;
+        }
+        $selectable = array_filter($sources, static fn(source $source): bool =>
+            in_array($requestedmodes[$source->get_id()], $selectablemodes[$source->get_id()], true));
 
         $modes = [];
-        foreach ($sources as $sourceid => $source) {
-            $mode = isset($fullids[$sourceid]) ? source_selection_store::MODE_FULL : source_selection_store::MODE_SEARCH;
-            if (!in_array($mode, $this->get_selectable_modes($source), true)) {
-                continue;
-            }
-            if ($this->sourceaccess->can_access_source($source, (int)$USER->id)) {
-                $modes[$sourceid] = $mode;
-            }
+        foreach ($this->sourceaccess->filter_accessible_sources($selectable, (int)$USER->id) as $sourceid => $source) {
+            $modes[$sourceid] = $requestedmodes[$sourceid];
         }
 
         $this->selectionstore->set_selection_for_context($contextid, $modes);
