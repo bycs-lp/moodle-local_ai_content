@@ -58,10 +58,6 @@ export type SelectedCourse = {
 type Props = {
     /** The context of the source selection. */
     contextId: number;
-    /** Whether all courses of the site are searched, see source_selection_service::can_search_all_courses(). */
-    searchAll: boolean;
-    /** The minimum length of the search term if all courses are searched. */
-    minSearchLength: number;
     /** Called with the selected course, null if the selection is cleared. */
     onChange: (course: SelectedCourse | null) => void;
 };
@@ -72,7 +68,7 @@ type Props = {
  * @param props Component props.
  * @returns The search field.
  */
-export function CourseAutocomplete({contextId, searchAll, minSearchLength, onChange}: Props) {
+export function CourseAutocomplete({contextId, onChange}: Props) {
     const containerReference = useRef<HTMLDivElement>(null);
     // The handler is registered once, so it reads the current callback.
     const onChangeReference = useRef(onChange);
@@ -84,8 +80,6 @@ export function CourseAutocomplete({contextId, searchAll, minSearchLength, onCha
         const select = document.createElement('select');
         select.id = id;
         select.dataset.contextid = String(contextId);
-        select.dataset.searchall = searchAll ? '1' : '0';
-        select.dataset.minsearchlength = String(minSearchLength);
         container.append(select);
 
         let cancelled = false;
@@ -121,7 +115,7 @@ export function CourseAutocomplete({contextId, searchAll, minSearchLength, onCha
             // Removes the select element together with the elements core/form-autocomplete added.
             container.replaceChildren();
         };
-    }, [id, contextId, searchAll, minSearchLength]);
+    }, [id, contextId]);
 
     return (
         <div className='mb-3'>

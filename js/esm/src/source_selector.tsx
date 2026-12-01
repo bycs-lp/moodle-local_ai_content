@@ -541,8 +541,6 @@ function SourceSelectorContent({contextId, defaultMode = 'search'}: Props) {
     const [externalSources, setExternalSources] = useState<SourceOption[]>([]);
     const [selection, setSelection] = useState<Selection>(new Map());
     const [canSelect, setCanSelect] = useState<boolean>(false);
-    const [canSearchAllCourses, setCanSearchAllCourses] = useState<boolean>(false);
-    const [minCourseSearchLength, setMinCourseSearchLength] = useState<number>(0);
     const [warnChars, setWarnChars] = useState<number>(0);
     const [totalWarnChars, setTotalWarnChars] = useState<number>(0);
 
@@ -606,8 +604,6 @@ function SourceSelectorContent({contextId, defaultMode = 'search'}: Props) {
                     loaded.fullSourceIds.includes(id) ? 'full' : 'search',
                 ])));
                 setCanSelect(loaded.canSelect);
-                setCanSearchAllCourses(loaded.canSearchAllCourses);
-                setMinCourseSearchLength(loaded.minCourseSearchLength);
                 setWarnChars(loaded.fullContentWarnChars);
                 setTotalWarnChars(loaded.fullContentTotalWarnChars);
                 setLoading(false);
@@ -863,8 +859,6 @@ function SourceSelectorContent({contextId, defaultMode = 'search'}: Props) {
 
             <CourseAutocomplete
                 contextId={contextId}
-                searchAll={canSearchAllCourses}
-                minSearchLength={minCourseSearchLength}
                 onChange={setSelectedCourse}
             />
             <StringButton

@@ -72,10 +72,6 @@ export type ContextSourceSelection = {
     fullSourceIds: number[];
     /** Whether the current user may change the selection of the context. */
     canSelect: boolean;
-    /** Whether the course search of the import view searches all courses instead of the courses the user is enrolled in. */
-    canSearchAllCourses: boolean;
-    /** The minimum length of the search term if all courses are searched. */
-    minCourseSearchLength: number;
     /** Number of characters of a complete content above which a warning is shown, 0 for no warning. */
     fullContentWarnChars: number;
     /** Number of characters of all complete contents above which a warning is shown, 0 for no warning. */
@@ -95,8 +91,6 @@ type ContextSourceSelectionResponse = {
     selectedSourceIds: string;
     fullSourceIds: string;
     canSelect: boolean;
-    canSearchAllCourses: boolean;
-    minCourseSearchLength: number;
     fullContentWarnChars: number;
     fullContentTotalWarnChars: number;
 };
@@ -168,8 +162,6 @@ export const loadSourceSelection = async (contextId: number, reload = false): Pr
                 selectedSourceIds: parseSourceIds(item.selectedSourceIds),
                 fullSourceIds: parseSourceIds(item.fullSourceIds),
                 canSelect: item.canSelect,
-                canSearchAllCourses: item.canSearchAllCourses,
-                minCourseSearchLength: item.minCourseSearchLength,
                 fullContentWarnChars: item.fullContentWarnChars,
                 fullContentTotalWarnChars: item.fullContentTotalWarnChars,
             };

@@ -17,8 +17,7 @@
  * Ajax handler of core/form-autocomplete searching the courses to add sources from.
  *
  * Used through the AMD module local_ai_content/course_search, as core/form-autocomplete loads its ajax handler with
- * RequireJS. The select element carries the context id (data-contextid), whether all courses are searched
- * (data-searchall) and the minimum length of the search term in that case (data-minsearchlength).
+ * RequireJS. The select element carries the context id (data-contextid).
  *
  * @module     local_ai_content/source_selector/course_search
  * @copyright  2026 ISB Bayern
@@ -53,8 +52,8 @@ type ImportableCoursesResponse = {
 /**
  * Search the courses matching the query.
  *
- * The callback gets the courses, or a notice shown instead of suggestions if there are no or too many matching courses,
- * the courses could not be loaded or the search term is too short to search all courses.
+ * The callback gets the courses, or a notice shown instead of suggestions if there are no or too many matching courses
+ * or the courses could not be loaded.
  *
  * @param selector The selector of the select element.
  * @param query The search term.
@@ -67,14 +66,7 @@ export const transport = async (
 ): Promise<void> => {
     const select = document.querySelector<HTMLSelectElement>(selector)!;
     const search = query.trim();
-    const minLength = Number(select.dataset.minsearchlength);
     try {
-        // Without a search term every course of the site would be checked.
-        if (select.dataset.searchall === '1' && search.length < minLength) {
-            callback(await getString('selector_coursesearch_minlength', COMPONENT, minLength));
-            return;
-        }
-
         const response = await Fetch.performGet(
             COMPONENT,
             `contexts/${select.dataset.contextid}/source-selections/importable-courses`,

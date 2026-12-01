@@ -26,8 +26,14 @@ namespace local_ai_content\local;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class source_selection_service {
-    /** @var int Minimum length of the search term when searching all courses of the site. */
-    public const MIN_COURSE_SEARCH_LENGTH = 3;
+    /**
+     * @var int Maximum number of importable courses listed at once.
+     *
+     * Also the maximum page size of the importable courses route, deliberately above the maximum page size of 100 of the
+     * REST style guide: users who teach or train are often enrolled in more than 100 courses and still want to pick them
+     * from a list, so the course autocomplete loads one page with all of them. With more courses the user has to search.
+     */
+    public const MAX_LISTED_COURSES = 1000;
 
     /**
      * Constructor.
@@ -148,23 +154,23 @@ class source_selection_service {
      *
      * @return bool True if all courses are searched, false if only the courses the user is enrolled in.
      */
-    public function can_search_all_courses(): bool {
+    private function can_search_all_courses(): bool {
         return has_capability('moodle/course:view', \context_system::instance());
     }
 
     /**
      * Search the courses from which the current user can add external sources.
      *
-     * Users searching all courses (see {@see self::can_search_all_courses()}) have to enter at least
-     * {@see self::MIN_COURSE_SEARCH_LENGTH} characters, otherwise every course of the site would be checked.
+     * Users who may view all courses (see {@see self::can_search_all_courses()}) search all courses of the site, all other
+     * users the courses they are enrolled in. If all courses are searched and more than {@see self::MAX_LISTED_COURSES}
+     * match, no courses but only their number is returned, so the user has to refine the search.
      *
      * @param int $contextid Any Moodle context ID, its course is not returned.
-     * @param string $search The search term, empty for all courses the user is enrolled in.
+     * @param string $search The search term, empty for all courses.
      * @param int $page The page, starting at 1.
      * @param int $pagesize The number of courses per page.
      * @return array{courses: array<int, array{id:int,name:string,shortName:string}>, total: int} The courses of the page,
      *     sorted by name, and the number of all matching courses.
-     * @throws \invalid_parameter_exception If all courses are searched with a too short search term.
      */
     public function search_importable_courses(int $contextid, string $search, int $page, int $pagesize): array {
         $context = \context_helper::instance_by_id($contextid);
@@ -175,8 +181,13 @@ class source_selection_service {
 
         $search = trim($search);
         $searchall = $this->can_search_all_courses();
-        if ($searchall && \core_text::strlen($search) < self::MIN_COURSE_SEARCH_LENGTH) {
-            throw new \invalid_parameter_exception('The search term is too short to search all courses.');
+        if ($searchall) {
+            // search_courses() checks every matching course in PHP, far too expensive for all courses of a large site.
+            // Users who may view all courses see almost every matching course, so the matches are counted in SQL first.
+            $matching = $this->count_matching_courses($search);
+            if ($matching > self::MAX_LISTED_COURSES) {
+                return ['courses' => [], 'total' => $matching];
+            }
         }
 
         $criteria = ['search' => $search, 'limittoenrolled' => !$searchall];
@@ -208,6 +219,29 @@ class source_selection_service {
             'courses' => array_slice($courses, ($page - 1) * $pagesize, $pagesize),
             'total' => $total,
         ];
+    }
+
+    /**
+     * Count the courses of the site matching the search term in one query, without checking any capability.
+     *
+     * Matches the search term like {@see get_courses_search()}: every word has to occur in the summary, the full name,
+     * the ID number or the short name. Its +/- operators are not supported, so the number may differ for such terms.
+     *
+     * @param string $search The search term, empty for all courses.
+     * @return int The number of matching courses, without the site course.
+     */
+    private function count_matching_courses(string $search): int {
+        global $DB;
+
+        $concat = $DB->sql_concat("COALESCE(c.summary, '')", "' '", 'c.fullname', "' '", 'c.idnumber', "' '", 'c.shortname');
+        $conditions = ['c.id <> :siteid'];
+        $params = ['siteid' => SITEID];
+        foreach (preg_split('/\s+/', $search, -1, PREG_SPLIT_NO_EMPTY) as $index => $term) {
+            $conditions[] = $DB->sql_like($concat, ":term{$index}", false);
+            $params["term{$index}"] = '%' . $DB->sql_like_escape($term) . '%';
+        }
+
+        return $DB->count_records_sql('SELECT COUNT(1) FROM {course} c WHERE ' . implode(' AND ', $conditions), $params);
     }
 
     /**

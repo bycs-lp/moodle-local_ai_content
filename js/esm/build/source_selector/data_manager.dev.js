@@ -45,8 +45,6 @@ const loadSourceSelection = /* @__PURE__ */ __name(async (contextId, reload = fa
       selectedSourceIds: parseSourceIds(item.selectedSourceIds),
       fullSourceIds: parseSourceIds(item.fullSourceIds),
       canSelect: item.canSelect,
-      canSearchAllCourses: item.canSearchAllCourses,
-      minCourseSearchLength: item.minCourseSearchLength,
       fullContentWarnChars: item.fullContentWarnChars,
       fullContentTotalWarnChars: item.fullContentTotalWarnChars
     };

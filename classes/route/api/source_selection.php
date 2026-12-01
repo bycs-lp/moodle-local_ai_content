@@ -47,15 +47,6 @@ class source_selection {
     private const DEFAULT_COURSE_PAGESIZE = 25;
 
     /**
-     * @var int Maximum number of courses per page of the importable courses.
-     *
-     * Deliberately deviates from the maximum page size of 100 of the REST style guide: users who teach or train often
-     * are enrolled in more than 100 courses and still want to pick them from a list, so the course autocomplete loads
-     * one page with all of them. With more courses the user has to search. The limit still bounds the response size.
-     */
-    private const MAX_COURSE_PAGESIZE = 1000;
-
-    /**
      * Constructor.
      *
      * @param source_selection_service $selectionservice Service providing the source selection logic.
@@ -109,9 +100,6 @@ class source_selection {
         return new payload_response(
             payload: $groupedsources + $selection + [
                 'canSelect' => has_capability('local/ai_content:selectsources', $context),
-                // The course search of the import view needs a search term if all courses are searched.
-                'canSearchAllCourses' => $this->selectionservice->can_search_all_courses(),
-                'minCourseSearchLength' => source_selection_service::MIN_COURSE_SEARCH_LENGTH,
                 // Config values, the frontend warns about complete contents above these lengths.
                 'fullContentWarnChars' => (int) get_config('local_ai_content', 'fullcontentwarnchars'),
                 'fullContentTotalWarnChars' => (int) get_config('local_ai_content', 'fullcontenttotalwarnchars'),
@@ -134,9 +122,9 @@ class source_selection {
         method: ['GET'],
         title: 'Search source-selection importable courses',
         description: 'Returns the courses from which the user may attach external sources, sorted by name. Users who may '
-            . 'view all courses search all courses of the site and have to enter at least '
-            . source_selection_service::MIN_COURSE_SEARCH_LENGTH . ' characters, all other users get the courses they '
-            . 'are enrolled in.',
+            . 'view all courses search all courses of the site, all other users the courses they are enrolled in. If all '
+            . 'courses are searched and more than ' . source_selection_service::MAX_LISTED_COURSES . ' match, no items '
+            . 'but only their number is returned.',
         pathtypes: [
             new \core\router\schema\parameters\path_parameter(
                 name: 'contextId',
@@ -160,7 +148,7 @@ class source_selection {
             new query_parameter(
                 name: 'pagesize',
                 type: param::INT,
-                description: 'The number of courses per page, at most ' . self::MAX_COURSE_PAGESIZE . '.',
+                description: 'The number of courses per page, at most ' . source_selection_service::MAX_LISTED_COURSES . '.',
                 default: self::DEFAULT_COURSE_PAGESIZE,
             ),
         ],
@@ -183,7 +171,8 @@ class source_selection {
 
         $params = $request->getQueryParams();
         $page = max(1, (int) $params['page']);
-        $pagesize = min(max(1, (int) $params['pagesize']), self::MAX_COURSE_PAGESIZE);
+        // The maximum page size deliberately exceeds the 100 of the REST style guide, see MAX_LISTED_COURSES.
+        $pagesize = min(max(1, (int) $params['pagesize']), source_selection_service::MAX_LISTED_COURSES);
         $result = $this->selectionservice->search_importable_courses($contextId, (string) $params['search'], $page, $pagesize);
 
         return new payload_response(

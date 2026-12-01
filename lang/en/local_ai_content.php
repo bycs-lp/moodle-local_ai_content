@@ -157,7 +157,6 @@ $string['selector_course'] = 'Course';
 $string['selector_courseactivities'] = 'Activities of this course';
 $string['selector_coursedocuments'] = 'Course documents';
 $string['selector_coursesearch'] = 'Search courses';
-$string['selector_coursesearch_minlength'] = 'Too many courses to show. Enter at least {$a} characters to search all courses.';
 $string['selector_coursesearch_nocourse'] = 'No course selected';
 $string['selector_coursesearch_toomany'] = 'Too many courses ({$a}) to show. Refine your search.';
 $string['selector_externalsources'] = 'Sources from other courses';

@@ -16,7 +16,7 @@ import { useEffect, useRef } from "react";
 import { COMPONENT, pluginString } from "../strings";
 import { requireAsync } from "@moodle/lms/core/amd";
 import MoodleString from "@moodle/lms/core/String";
-function CourseAutocomplete({ contextId, searchAll, minSearchLength, onChange }) {
+function CourseAutocomplete({ contextId, onChange }) {
   const containerReference = useRef(null);
   const onChangeReference = useRef(onChange);
   onChangeReference.current = onChange;
@@ -26,8 +26,6 @@ function CourseAutocomplete({ contextId, searchAll, minSearchLength, onChange })
     const select = document.createElement("select");
     select.id = id;
     select.dataset.contextid = String(contextId);
-    select.dataset.searchall = searchAll ? "1" : "0";
-    select.dataset.minsearchlength = String(minSearchLength);
     container.append(select);
     let cancelled = false;
     void (async () => {
@@ -56,25 +54,25 @@ function CourseAutocomplete({ contextId, searchAll, minSearchLength, onChange })
       cancelled = true;
       container.replaceChildren();
     };
-  }, [id, contextId, searchAll, minSearchLength]);
+  }, [id, contextId]);
   return /* @__PURE__ */ jsxDEV("div", { className: "mb-3", children: [
     /* @__PURE__ */ jsxDEV("label", { className: "form-label", htmlFor: id, children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_course", component: COMPONENT }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_selector/course_autocomplete.tsx",
-      lineNumber: 129,
+      lineNumber: 123,
       columnNumber: 17
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_selector/course_autocomplete.tsx",
-      lineNumber: 128,
+      lineNumber: 122,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV("div", { ref: containerReference }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_selector/course_autocomplete.tsx",
-      lineNumber: 132,
+      lineNumber: 126,
       columnNumber: 13
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/source_selector/course_autocomplete.tsx",
-    lineNumber: 127,
+    lineNumber: 121,
     columnNumber: 9
   }, this);
 }
