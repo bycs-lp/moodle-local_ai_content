@@ -6,7 +6,7 @@ Living project documentation for RAG (retrieval augmented generation) across the
 | File | Content |
 |---|---|
 | [architecture.md](architecture.md) | Components, data model, flows, endpoints, dependencies |
-| [usage.md](usage.md) | Setup and usage per role, developer tools |
+| [usage.md](usage.md) | Setup and usage per role, developer notes |
 | [concept-multi-model-index.md](concept-multi-model-index.md) | Concept: parallel indexes per embedding model (implemented) |
 
 ## Status

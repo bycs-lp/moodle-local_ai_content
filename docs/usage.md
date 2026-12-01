@@ -41,13 +41,6 @@
 2. Every chat request uses the selected sources; the source list with links is shown below the answer. Follow-up messages
    are searched together with the conversation (see 1.6), so they find the sources of the topic they refer to.
 
-## 4. Developer tools (not for production)
-| Tool | Purpose |
-|---|---|
-| `local/ai_manager/test_embedding.php` | Test an embedding request (temporary) |
-| `local/ai_content/cli/chatrequest.php` | Chat request with fixed sourceids |
-| `local/ai_content/cli/wipevectors.php` | Wipe the collection of the primary vecstore |
-| `local/ai_content/cli/test.php`, `cli/tmp_querycount.php` | Ad-hoc tests, query counting (temporary) |
-
+## 4. Developer notes
 PHPUnit integration tests of the vecstores only run with a reachable database: `QDRANT_TEST_ENDPOINT` (default `http://qdrant:6333`),
 `PGVECTOR_TEST_DSN` (default `postgresql://vectors:vectors@pgvector:5432/vectors`); otherwise they are skipped.
