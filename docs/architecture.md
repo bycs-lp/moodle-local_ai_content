@@ -60,11 +60,12 @@ local_ai_manager (infrastructure): embedding purpose/tool, vecstore subplugins (
 | `insert_embeddings(model, vector_record[])` | Creates the model collection if missing; replace: first deletes the vectors of the affected `documentid`s in this collection, then stores |
 | `query(model, vector, topk, filters)` | Similarity search in the model collection (empty if missing); filters: scalar = equality, array = IN |
 | `query_collection(collection, vector, topk, filters)` | Similarity search in a collection by backend name (external sources) |
-| `delete_embeddings(?model, int ...documentids)` / `drop_collection(model)` / `get_all(collection)` | Delete vectors (`null` = all models) / drop a model collection / read all vectors (debugging) |
+| `delete_embeddings(?model, int ...documentids)` / `drop_collection(model)` | Delete vectors (`null` = all models) / drop a model collection |
 | `vecstore_factory` | Load/create instances, `get_primary_vecstore()`, `set_primary()`, `delete_instance()` (dispatches hooks) |
 
 - Responses: `local\vecstore_response` (code, errormessage, debuginfo, optional `vecstore_query_response` with `vector_record[]`).
-  Search matches carry their score (`vector_record::get_score()`, cosine similarity), `null` for other reads (`get_all()`).
+  Search matches carry their score (`vector_record::get_score()`, cosine similarity), `null` for other reads (`get_document()`).
+  Neither search matches nor documents carry their vectors (`get_vector()` is empty), only the backend needs them.
 - **Similarity metric: cosine only.** All backends measure similarity as cosine similarity, there is no metric setting
   (Postgres: operator `<=>`, score `1 - distance`; Qdrant: collections created with `Cosine`, score = similarity).
   Cosine similarity of the query vector a and a chunk vector b is cos θ = (a·b) / (‖a‖·‖b‖): only the direction of the

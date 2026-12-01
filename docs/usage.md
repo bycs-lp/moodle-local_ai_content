@@ -46,7 +46,7 @@
 |---|---|
 | `local/ai_manager/test_embedding.php` | Test an embedding request (temporary) |
 | `local/ai_content/cli/chatrequest.php` | Chat request with fixed sourceids |
-| `local/ai_content/cli/showvectors.php` / `wipevectors.php` | Show vectors of the primary vecstore / wipe the collection |
+| `local/ai_content/cli/wipevectors.php` | Wipe the collection of the primary vecstore |
 | `local/ai_content/cli/test.php`, `cli/tmp_querycount.php` | Ad-hoc tests, query counting (temporary) |
 
 PHPUnit integration tests of the vecstores only run with a reachable database: `QDRANT_TEST_ENDPOINT` (default `http://qdrant:6333`),
