@@ -74,7 +74,7 @@ local_ai_manager (infrastructure): embedding purpose/tool, vecstore subplugins (
   - Common embedding models return normalised vectors (length 1). Then dot product = cos θ and
     euclidean distance² = 2 − 2·cos θ, so all three metrics give exactly the same ranking. A choice adds no value.
   - Cosine has a fixed scale (−1 to 1) independent of the vector length, so a minimum similarity
-    (`local_ai_content/ragminsimilarity`) can be defined at all. Dot product and euclidean distance depend on the vector
+    (`model::get_minsimilarity()`, see 2.2) can be defined at all. Dot product and euclidean distance depend on the vector
     length as soon as a model does not normalise.
   - One metric makes the scores of all vector stores comparable, so matches of several stores can be ranked globally.
     Mixed metrics would need a re-ranking in PHP.
@@ -97,14 +97,22 @@ local_ai_manager (infrastructure): embedding purpose/tool, vecstore subplugins (
 - Tool `aitool_openaiembedding`: OpenAI/Azure `/v1/embeddings`, returns `data[0].embedding`.
 - Models: flag `embedding` in `db/models.json` and `local_ai_manager_model`, `model::supports_embedding()`.
   New: `text-embedding-3-small`, `-3-large`, `-ada-002`, `BAAI/bge-m3` (telli).
+- Minimum similarity per embedding model: field `minsimilarity` in `db/models.json` and `local_ai_manager_model`
+  (`model::get_minsimilarity()`, editable in the model management, null = no filtering). The scale of the cosine similarity
+  depends on the model, so a global value does not work. Empirical values (measured 2026-12-01 with real and generated
+  course content, German and English questions related and unrelated to the sources): `text-embedding-3-small` relevant
+  matches ≥ 0.52 (English question on German content: 0.38), unrelated ≤ 0.49 (mostly ≤ 0.36) → 0.40 (also used for
+  `-3-large` and `-ada-002`, not measured); `bge-m3` relevant ≥ 0.52 (also cross-lingual: 0.58), unrelated ≤ 0.46 → 0.48.
+  Vague prompts ("summarise", "create quiz questions") reach 0.47–0.58 with both models and cannot be told apart by the
+  score.
 - Call: `(new manager(embedding))->perform_request(text, component, contextid)` → `json_decode(get_content())`.
 
 ### 2.3 Adding context to AI requests (hook `hook\additional_prompt_context`)
 - Generic option `sourceids` (PARAM_SEQUENCE) for all purposes (`base_purpose`), only evaluated by hook listeners.
 - Generic retrieval options `minsimilarity` (PARAM_FLOAT) and `maxretrievedchars` (PARAM_INT) for all purposes, also only
-  evaluated by hook listeners. local_ai_content uses them instead of its admin settings `ragminsimilarity` /
-  `ragmaxretrievedchars` (pure defaults, no upper limit): plugin developers can set them per request, e.g. a higher length for a
-  model with a large context window. block_ai_chat does not send them.
+  evaluated by hook listeners. local_ai_content uses them instead of the minimum similarity of the embedding model (see 2.2)
+  and its admin setting `ragmaxretrievedchars` (pure defaults, no upper limit): plugin developers can set them per request,
+  e.g. a higher length for a model with a large context window. block_ai_chat does not send them.
   **`maxretrievedchars` only limits the content retrieved from the selected sources** (the chunk texts of the excerpts),
   not the whole context of the request: the user prompt, the conversation history, the system message, the RAG
   pre-prompt, the excerpt tags and contexts added by other listeners come on top. The total size sent to the model is
@@ -232,7 +240,8 @@ All services are obtained via DI with constructor injection, no static utilities
    filter. Each query returns up to max(30, maximum length / 1000) candidates (`CANDIDATES_PER_QUERY`, chunk size), so
    a large maximum length can be filled. Without usable sources the request continues without RAG.
 4. Rank (`rank_matches()`): drop matches below the minimum cosine similarity (request option `minsimilarity`, otherwise
-   setting `ragminsimilarity`, default 0.3, 0 = off) and sort the matches of all queries globally by score (comparable,
+   the minimum similarity of the embedding model, see 2.2; no filtering if the model has none) and sort the matches of all
+   queries globally by score (comparable,
    see 2.1). Take them in this order until the next chunk would exceed the maximum length (request option
    `maxretrievedchars`, otherwise setting `ragmaxretrievedchars`, default 10000 characters of chunk text, see 2.3); the selection stops
    there, shorter less relevant chunks are not taken instead. Wrap every chunk into an excerpt block and join them;

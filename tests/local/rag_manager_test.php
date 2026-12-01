@@ -72,10 +72,10 @@ final class rag_manager_test extends \advanced_testcase {
      * Call the protected ranking of the matches.
      *
      * @param vector_record[] $matches The matches of all queries.
-     * @param float $minsimilarity The minimum cosine similarity a match must have.
+     * @param ?float $minsimilarity The minimum cosine similarity a match must have, null to keep all matches.
      * @return string[] The contents of the ranked matches.
      */
-    private function rank_matches(array $matches, float $minsimilarity): array {
+    private function rank_matches(array $matches, ?float $minsimilarity): array {
         $method = new \ReflectionMethod(rag_manager::class, 'rank_matches');
         $matches = $method->invoke(\core\di::get(rag_manager::class), $matches, $minsimilarity);
         return array_map(fn(vector_record $match): string => $match->get_content(), $matches);
@@ -105,6 +105,19 @@ final class rag_manager_test extends \advanced_testcase {
         ], 0.3);
 
         $this->assertSame(['b1', 'a1', 'b2'], $ranked);
+    }
+
+    /**
+     * Without a minimum similarity (embedding model without known value) all matches are kept.
+     */
+    public function test_rank_matches_without_minsimilarity(): void {
+        $ranked = $this->rank_matches([
+            $this->match('a1', 0.5),
+            $this->match('a2', -0.2),
+            $this->match('b1', 0.9),
+        ], null);
+
+        $this->assertSame(['b1', 'a1', 'a2'], $ranked);
     }
 }
 

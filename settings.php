@@ -60,14 +60,7 @@ if ($hassiteconfig) {
         get_string('extractionprompt_default', 'local_ai_content')
     ));
 
-    // Minimum similarity and maximum length of the content retrieved for RAG.
-    $settings->add(new admin_setting_configtext(
-        'local_ai_content/ragminsimilarity',
-        get_string('ragminsimilarity', 'local_ai_content'),
-        get_string('ragminsimilarity_desc', 'local_ai_content'),
-        '0.3',
-        PARAM_FLOAT
-    ));
+    // Maximum length of the content retrieved for RAG. The minimum similarity is a property of the embedding model.
     $settings->add(new admin_setting_configtext(
         'local_ai_content/ragmaxretrievedchars',
         get_string('ragmaxretrievedchars', 'local_ai_content'),

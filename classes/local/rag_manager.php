@@ -18,6 +18,7 @@ namespace local_ai_content\local;
 
 use local_ai_manager\base_vecstore;
 use local_ai_manager\hook\additional_prompt_context;
+use local_ai_manager\local\model;
 use local_ai_manager\local\requestoptions\conversationcontext;
 use local_ai_manager\local\vecstore_factory;
 use local_ai_manager\local\vecstore_response;
@@ -128,8 +129,9 @@ EOF;
      * the other ones are searched for the excerpts relevant for the request (RAG). The RAG result (sources used and
      * unavailable sources) is added as result data, so the calling component can show it next to the response. The result
      * data does not contain the retrieved or complete contents, they are only part of the prompt context (see
-     * {@see rag_result::to_array()}). The general request options 'minsimilarity' and 'maxretrievedchars' override the
-     * admin settings for this request.
+     * {@see rag_result::to_array()}). The general request option 'minsimilarity' overrides the minimum similarity of the
+     * embedding model (see {@see model::get_minsimilarity()}), 'maxretrievedchars' overrides the admin setting for this
+     * request.
      *
      * @param additional_prompt_context $hook The hook of the AI request.
      * @throws \moodle_exception if the selected sources cannot be searched
@@ -144,7 +146,8 @@ EOF;
             return;
         }
 
-        // The retrieval options are optional, without them the admin settings apply.
+        // The retrieval options are optional, without them the minimum similarity of the embedding model and the admin
+        // setting apply.
         $ragresult = $this->get_rag_content(
             $hook->prompttext,
             $sourceids,
@@ -185,7 +188,8 @@ EOF;
      * @param string $component the component from which the (embedding) request is being performed
      * @param int $contextid the context id from which the (embedding) request is being performed and whose stored
      *  source selection applies
-     * @param ?float $minsimilarity the minimum cosine similarity of a chunk to the prompt, null for the admin setting
+     * @param ?float $minsimilarity the minimum cosine similarity of a chunk to the prompt, null for the minimum similarity of
+     *  the embedding model of the user (see {@see model::get_minsimilarity()})
      * @param ?int $maxchars the maximum number of characters of the included chunk texts, null for the admin setting. Only the
      *  retrieved chunk texts count, not the pre-prompt, the excerpt tags, the complete contents or the rest of the prompt.
      * @param array $conversationcontext the conversation history of the request (format of the option
@@ -237,7 +241,7 @@ EOF;
             array_diff_key($sources, $fullsources),
             $component,
             $contextid,
-            $minsimilarity ?? (float) get_config('local_ai_content', 'ragminsimilarity'),
+            $minsimilarity,
             $maxchars ?? (int) get_config('local_ai_content', 'ragmaxretrievedchars'),
             $conversationcontext
         );
@@ -292,7 +296,8 @@ EOF;
      * @param source[] $sources the sources to search, indexed by record id
      * @param string $component the component from which the (embedding) request is being performed
      * @param int $contextid the context id from which the (embedding) request is being performed
-     * @param float $minsimilarity the minimum cosine similarity of a chunk to the prompt
+     * @param ?float $minsimilarity the minimum cosine similarity of a chunk to the prompt, null for the minimum similarity of
+     *  the embedding model
      * @param int $maxchars the maximum number of characters of the included chunk texts
      * @param array $conversationcontext the conversation history of the request, see {@see get_rag_content()}
      * @return array{0: string, 1: source_reference[], 2: array[]} the tagged excerpts, the references of the sources used
@@ -304,7 +309,7 @@ EOF;
         array $sources,
         string $component,
         int $contextid,
-        float $minsimilarity,
+        ?float $minsimilarity,
         int $maxchars,
         array $conversationcontext
     ): array {
@@ -320,6 +325,9 @@ EOF;
         if (empty($sources)) {
             return ['', [], $unavailablesources];
         }
+        // The scale of the similarity depends on the embedding model, so its minimum similarity applies by default. The model
+        // of the user always exists in the model catalogue, as the AI tool resolves its name from there.
+        $minsimilarity ??= model::get_by_name($model)->get_minsimilarity();
 
         // Embed the search text using the embedding purpose. It is only built now, so no search query is generated for
         // requests without searchable sources.
@@ -436,11 +444,14 @@ EOF;
      * the scores of all queries are comparable. Matches below the minimum similarity are dropped.
      *
      * @param vector_record[] $matches the matches of all queries
-     * @param float $minsimilarity the minimum cosine similarity a match must have
+     * @param ?float $minsimilarity the minimum cosine similarity a match must have, null to keep all matches (embedding
+     *  model without known minimum similarity)
      * @return vector_record[] the remaining matches ordered by descending similarity
      */
-    protected function rank_matches(array $matches, float $minsimilarity): array {
-        $matches = array_filter($matches, fn(vector_record $match): bool => $match->get_score() >= $minsimilarity);
+    protected function rank_matches(array $matches, ?float $minsimilarity): array {
+        if ($minsimilarity !== null) {
+            $matches = array_filter($matches, fn(vector_record $match): bool => $match->get_score() >= $minsimilarity);
+        }
         usort($matches, fn(vector_record $a, vector_record $b): int => $b->get_score() <=> $a->get_score());
         return $matches;
     }
