@@ -38,11 +38,6 @@ class source_management_service {
 
     /**
      * Constructor.
-     *
-     * @param index_service $indexservice Service controlling the indexing of sources.
-     * @param source_content_reader $contentreader Reader of the indexable content of sources.
-     * @param access_guard $accessguard Enforces the access rules for the current user.
-     * @param course_structure $coursestructure Reader of the course structure.
      */
     public function __construct(
         /** @var index_service Service controlling the indexing of sources. */
@@ -451,4 +446,3 @@ class source_management_service {
         return $modname;
     }
 }
-

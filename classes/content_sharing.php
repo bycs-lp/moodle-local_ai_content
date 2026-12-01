@@ -36,8 +36,6 @@ use local_ai_content\local\source_content_reader;
 class content_sharing {
     /**
      * Constructor.
-     *
-     * @param source_content_reader $sourcecontentreader Reader of the content of sources.
      */
     public function __construct(
         /** @var source_content_reader Reader of the content of sources. */
@@ -54,8 +52,10 @@ class content_sharing {
     public function is_module_shared(int $cmid): bool {
         global $DB;
 
-        return $DB->record_exists('local_ai_content_sources',
-            ['cmid' => $cmid, 'sourcetype' => source::TYPE_MODULE, 'enabled' => 1]);
+        return $DB->record_exists(
+            'local_ai_content_sources',
+            ['cmid' => $cmid, 'sourcetype' => source::TYPE_MODULE, 'enabled' => 1]
+        );
     }
 
     /**

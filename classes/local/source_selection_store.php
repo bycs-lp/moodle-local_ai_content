@@ -39,8 +39,6 @@ class source_selection_store {
 
     /**
      * Constructor.
-     *
-     * @param \core\clock $clock Clock for the timestamps of the selection rows.
      */
     public function __construct(
         /** @var \core\clock Clock for the timestamps of the selection rows. */
@@ -72,8 +70,13 @@ class source_selection_store {
             return [];
         }
         [$insql, $inparams] = $DB->get_in_or_equal($contextids, SQL_PARAMS_NAMED);
-        $records = $DB->get_records_select('local_ai_content_selection', 'contextid ' . $insql, $inparams, '',
-            'DISTINCT sourceid');
+        $records = $DB->get_records_select(
+            'local_ai_content_selection',
+            'contextid ' . $insql,
+            $inparams,
+            '',
+            'DISTINCT sourceid'
+        );
         return array_values(array_map(static fn($record): int => (int) $record->sourceid, $records));
     }
 
@@ -170,4 +173,3 @@ class source_selection_store {
         return $deleted;
     }
 }
-

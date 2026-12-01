@@ -70,4 +70,3 @@ final class source_content_reader_test extends \advanced_testcase {
         $this->assertNull($reader->get_extractor_class('forum'));
     }
 }
-

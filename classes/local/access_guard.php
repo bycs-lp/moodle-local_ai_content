@@ -163,4 +163,3 @@ class access_guard {
         $this->require_capability(self::CAP_MANAGESOURCES, $context);
     }
 }
-

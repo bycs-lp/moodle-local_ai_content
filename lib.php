@@ -78,4 +78,3 @@ function local_ai_content_extend_navigation_course(
 
     $navigation->add_node($node);
 }
-

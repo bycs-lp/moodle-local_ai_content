@@ -72,9 +72,6 @@ class document_extractor {
 
     /**
      * Constructor.
-     *
-     * @param ai_backend $backend The configured AI backend for the ITT requests.
-     * @param \core\clock $clock Clock for the cache timestamps.
      */
     public function __construct(
         /** @var ai_backend The configured AI backend for the ITT requests. */

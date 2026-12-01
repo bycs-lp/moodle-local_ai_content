@@ -199,4 +199,3 @@ class source_content_reader {
         return $extractor->is_cm_supported($cm) ? $extractor : null;
     }
 }
-

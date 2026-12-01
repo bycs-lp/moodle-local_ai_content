@@ -50,13 +50,6 @@ class index_service {
 
     /**
      * Constructor.
-     *
-     * @param access_guard $accessguard Enforces the access rules for the current user.
-     * @param embedding_model_resolver $modelresolver Resolver of the embedding model of the current user.
-     * @param source_content_reader $contentreader Reader of the indexable content of sources.
-     * @param vecstore_factory $vecstorefactory Factory of the vector store drivers.
-     * @param \core\clock $clock Clock for the modification timestamps.
-     * @param source_selection_store $selectionstore Store of the source selections of contexts.
      */
     public function __construct(
         /** @var access_guard Enforces the access rules for the current user. */
@@ -265,8 +258,11 @@ class index_service {
                 $this->delete_from_vecstore($vecstore, $chunk);
             }
         }
-        $DB->delete_records_list('local_ai_content_index', 'sourceid',
-            array_map(static fn(source $source): int => $source->get_id(), $sources));
+        $DB->delete_records_list(
+            'local_ai_content_index',
+            'sourceid',
+            array_map(static fn(source $source): int => $source->get_id(), $sources)
+        );
 
         foreach ($sources as $source) {
             $source->set_vecstoreid(null);
@@ -450,8 +446,13 @@ class index_service {
             [rag_manager::PAYLOAD_CHUNK => range(max(1, $first - 1), $first + $pagesize - 1)],
         );
         if ($response->get_code() !== 200) {
-            throw new \moodle_exception('error_readembeddingsfailed', 'local_ai_content', '',
-                $response->get_errormessage(), $response->get_debuginfo());
+            throw new \moodle_exception(
+                'error_readembeddingsfailed',
+                'local_ai_content',
+                '',
+                $response->get_errormessage(),
+                $response->get_debuginfo()
+            );
         }
 
         $chunks = [];
@@ -503,10 +504,16 @@ class index_service {
 
         $params = ['vecstoreid' => $vecstoreid, 'external' => source::TYPE_EXTERNAL];
         return [
-            'sources' => $DB->count_records_select('local_ai_content_sources',
-                'vecstoreid = :vecstoreid AND sourcetype <> :external', $params),
-            'externalsources' => $DB->count_records_select('local_ai_content_sources',
-                'vecstoreid = :vecstoreid AND sourcetype = :external', $params),
+            'sources' => $DB->count_records_select(
+                'local_ai_content_sources',
+                'vecstoreid = :vecstoreid AND sourcetype <> :external',
+                $params
+            ),
+            'externalsources' => $DB->count_records_select(
+                'local_ai_content_sources',
+                'vecstoreid = :vecstoreid AND sourcetype = :external',
+                $params
+            ),
         ];
     }
 
@@ -543,8 +550,11 @@ class index_service {
 
         $now = $this->clock->time();
         // Deleting the indexes makes queued indexing tasks no-ops.
-        $DB->delete_records_select('local_ai_content_index',
-            "sourceid IN (SELECT id FROM {local_ai_content_sources} WHERE {$select})", $params);
+        $DB->delete_records_select(
+            'local_ai_content_index',
+            "sourceid IN (SELECT id FROM {local_ai_content_sources} WHERE {$select})",
+            $params
+        );
         $DB->execute(
             "UPDATE {local_ai_content_sources}
                 SET vecstoreid = NULL, timemodified = :now
@@ -689,8 +699,13 @@ class index_service {
         }
         $response = $vecstore->delete_embeddings($model, ...$sourceids);
         if ($response->get_code() !== 200) {
-            throw new \moodle_exception('error_deleteembeddingsfailed', 'local_ai_content', '',
-                $response->get_errormessage(), $response->get_debuginfo());
+            throw new \moodle_exception(
+                'error_deleteembeddingsfailed',
+                'local_ai_content',
+                '',
+                $response->get_errormessage(),
+                $response->get_debuginfo()
+            );
         }
     }
 }

@@ -62,4 +62,3 @@ final class source_access_test extends \advanced_testcase {
         $this->assertFalse(\core\di::get(source_access::class)->can_access_source($sources['hiddenmodule'], (int) $user->id));
     }
 }
-

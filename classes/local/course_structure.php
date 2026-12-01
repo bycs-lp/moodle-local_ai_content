@@ -68,4 +68,3 @@ class course_structure {
         return $cms;
     }
 }
-

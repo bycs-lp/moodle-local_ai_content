@@ -38,4 +38,3 @@ class cleanup_source_selections extends \core\task\scheduled_task {
         mtrace("Deleted {$deleted} source selections of deleted contexts.");
     }
 }
-

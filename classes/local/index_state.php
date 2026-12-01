@@ -49,38 +49,27 @@ class index_state {
 
     /**
      * Constructor.
-     *
-     * @param int $sourceid Source record id, 0 when no source record exists yet.
-     * @param string $status Summarized status, one of the model_index::STATUS_* values or self::STATUS_IDLE.
-     * @param bool $hasindex Whether the source has an index of any embedding model, i.e. indexing is switched on.
-     * @param float $percent Progress of the indexing task of the summarizing index in percent.
-     * @param string $message Progress or error message of the summarizing index.
-     * @param string $debuginfo Technical failure details, empty unless developer debugging is enabled.
-     * @param int $lastindexed Timestamp of the last successful indexing run of any embedding model.
-     * @param array $models States of the single embedding models, see {@see self::build_model_state()}.
-     * @param ?string $currentmodel Embedding model of the current user, null if the user has none.
-     * @param bool $canindexcurrentmodel Whether the source can additionally be indexed with the model of the current user.
      */
     private function __construct(
-        /** @var int Source record id. */
+        /** @var int Source record id, 0 when no source record exists yet. */
         private readonly int $sourceid,
-        /** @var string Summarized status. */
+        /** @var string Summarized status, one of the model_index::STATUS_* values or self::STATUS_IDLE. */
         private readonly string $status,
-        /** @var bool Whether the source has an index of any embedding model. */
+        /** @var bool Whether the source has an index of any embedding model, i.e. indexing is switched on. */
         private readonly bool $hasindex,
-        /** @var float Task progress in percent. */
+        /** @var float Progress of the indexing task of the summarizing index in percent. */
         private readonly float $percent,
-        /** @var string Task progress or error message. */
+        /** @var string Progress or error message of the summarizing index. */
         private readonly string $message,
-        /** @var string Technical failure details. */
+        /** @var string Technical failure details, empty unless developer debugging is enabled. */
         private readonly string $debuginfo,
-        /** @var int Last successful indexing timestamp. */
+        /** @var int Timestamp of the last successful indexing run of any embedding model. */
         private readonly int $lastindexed,
-        /** @var array States of the single embedding models. */
+        /** @var array States of the single embedding models, see {@see self::build_model_state()}. */
         private readonly array $models,
-        /** @var ?string Embedding model of the current user. */
+        /** @var ?string Embedding model of the current user, null if the user has none. */
         private readonly ?string $currentmodel,
-        /** @var bool Whether the source can be indexed with the model of the current user. */
+        /** @var bool Whether the source can additionally be indexed with the model of the current user. */
         private readonly bool $canindexcurrentmodel,
     ) {
     }
@@ -113,8 +102,18 @@ class index_state {
                 || in_array($currentindex->get_status(), [model_index::STATUS_FAILED, model_index::STATUS_OUTDATED], true));
 
         if ($summarizing === null) {
-            return new self($source->get_id(), self::STATUS_IDLE, false, 0.0, '', '', 0, [],
-                $currentmodel, $canindexcurrentmodel);
+            return new self(
+                $source->get_id(),
+                self::STATUS_IDLE,
+                false,
+                0.0,
+                '',
+                '',
+                0,
+                [],
+                $currentmodel,
+                $canindexcurrentmodel
+            );
         }
 
         $failed = $summarizing->get_status() === model_index::STATUS_FAILED;

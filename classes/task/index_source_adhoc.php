@@ -61,8 +61,12 @@ class index_source_adhoc extends \core\task\adhoc_task {
 
             // The AI tool of the user may have been changed since the task has been queued.
             if (\core\di::get(embedding_model_resolver::class)->get_current_model() !== $index->get_embeddingmodel()) {
-                throw new \moodle_exception('indexingerror_modelchanged', 'local_ai_content', '',
-                    $index->get_embeddingmodel());
+                throw new \moodle_exception(
+                    'indexingerror_modelchanged',
+                    'local_ai_content',
+                    '',
+                    $index->get_embeddingmodel()
+                );
             }
 
             \core\di::get(indexer_manager::class)->index_single_source($source, $index, new \local_ai_manager\manager('embedding'));
@@ -110,7 +114,7 @@ class index_source_adhoc extends \core\task\adhoc_task {
      * Reduce an error message to what fits into the core stored progress schema.
      *
      * @param string $message The full error message.
-     * @return string
+     * @return string The message shortened to the maximum progress message length.
      */
     private static function shorten_for_progress(string $message): string {
         $message = trim(preg_replace('/\s+/u', ' ', $message));

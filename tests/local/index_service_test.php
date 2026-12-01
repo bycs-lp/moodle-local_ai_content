@@ -220,8 +220,10 @@ final class index_service_test extends \advanced_testcase {
             $this->assertSame(['model-a'], array_keys($indexes));
             $this->assertSame(model_index::STATUS_QUEUED, $indexes['model-a']->get_status());
         }
-        $this->assertSame(2, $DB->count_records('task_adhoc',
-            ['classname' => '\\' . \local_ai_content\task\index_source_adhoc::class]));
+        $this->assertSame(2, $DB->count_records(
+            'task_adhoc',
+            ['classname' => '\\' . \local_ai_content\task\index_source_adhoc::class]
+        ));
     }
 
     /**
@@ -357,7 +359,9 @@ final class index_service_test extends \advanced_testcase {
 
         // An outdated index is not checked again.
         \core\event\course_module_updated::create_from_cm($cm)->trigger();
-        $this->assertSame(0, $DB->count_records('task_adhoc',
-            ['classname' => '\\' . \local_ai_content\task\check_source_changes_adhoc::class]));
+        $this->assertSame(0, $DB->count_records(
+            'task_adhoc',
+            ['classname' => '\\' . \local_ai_content\task\check_source_changes_adhoc::class]
+        ));
     }
 }

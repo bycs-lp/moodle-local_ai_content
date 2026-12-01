@@ -58,12 +58,16 @@ class hook_callbacks {
     public static function vecstore_usage(vecstore_usage $hook): void {
         $usage = \core\di::get(index_service::class)->get_vecstore_usage($hook->instance->get_id());
         if ($usage['sources'] > 0) {
-            $hook->add_usage_description('local_ai_content',
-                get_string('vecstoreusage_sources', 'local_ai_content', $usage['sources']));
+            $hook->add_usage_description(
+                'local_ai_content',
+                get_string('vecstoreusage_sources', 'local_ai_content', $usage['sources'])
+            );
         }
         if ($usage['externalsources'] > 0) {
-            $hook->add_usage_description('local_ai_content',
-                get_string('vecstoreusage_externalsources', 'local_ai_content', $usage['externalsources']));
+            $hook->add_usage_description(
+                'local_ai_content',
+                get_string('vecstoreusage_externalsources', 'local_ai_content', $usage['externalsources'])
+            );
         }
     }
 
@@ -112,15 +116,22 @@ class hook_callbacks {
         $sources->set_ui(new \backup_setting_ui_checkbox($sources, get_string('rootsettingsources', 'local_ai_content')));
         if (
             (int) $task->get_target() !== \backup::TARGET_NEW_COURSE
-            && !has_capability('local/ai_content:managesources', \context_course::instance($task->get_courseid()),
-                $task->get_userid())
+            && !has_capability(
+                'local/ai_content:managesources',
+                \context_course::instance($task->get_courseid()),
+                $task->get_userid()
+            )
         ) {
             $sources->set_value(false);
             $sources->set_status(\base_setting::LOCKED_BY_PERMISSION);
         }
         $task->add_setting($sources);
 
-        $task->add_setting(new \restore_generic_setting(restore_source_service::SETTING_COURSEREFERENCES,
-            \base_setting::IS_BOOLEAN, true, \base_setting::HIDDEN));
+        $task->add_setting(new \restore_generic_setting(
+            restore_source_service::SETTING_COURSEREFERENCES,
+            \base_setting::IS_BOOLEAN,
+            true,
+            \base_setting::HIDDEN
+        ));
     }
 }

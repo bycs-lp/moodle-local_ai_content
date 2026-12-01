@@ -39,16 +39,20 @@ final class observer_test extends \advanced_testcase {
 
         $eventnames = array_column($observers, 'eventname');
         $this->assertSame(array_unique($eventnames), $eventnames);
-        foreach ([
+        foreach (
+            [
             \core\event\course_module_updated::class,
             \mod_book\event\chapter_updated::class,
             \mod_lesson\event\page_moved::class,
             \mod_folder\event\folder_updated::class,
-        ] as $eventclass) {
+            ] as $eventclass
+        ) {
             $this->assertContains('\\' . $eventclass, $eventnames);
         }
-        $this->assertSame(['\\' . observer::class . '::module_content_changed'],
-            array_values(array_unique(array_column($observers, 'callback'))));
+        $this->assertSame(
+            ['\\' . observer::class . '::module_content_changed'],
+            array_values(array_unique(array_column($observers, 'callback')))
+        );
     }
 
     /**
@@ -132,8 +136,10 @@ final class observer_test extends \advanced_testcase {
         $this->assertTrue($DB->record_exists('local_ai_content_sources', ['id' => $otherdocument->get_id()]));
         $this->assertTrue($DB->record_exists('local_ai_content_sources', ['id' => $globaldocument->get_id()]));
         $this->assertSame([], $store->get_modes_for_context($coursecontext->id));
-        $this->assertSame([$otherdocument->get_id() => source_selection_store::MODE_FULL],
-            $store->get_modes_for_context($othercoursecontext->id));
+        $this->assertSame(
+            [$otherdocument->get_id() => source_selection_store::MODE_FULL],
+            $store->get_modes_for_context($othercoursecontext->id)
+        );
         $tasks = $DB->get_records('task_adhoc', ['classname' => '\\' . delete_vectors_adhoc::class]);
         $this->assertCount(1, $tasks);
         $this->assertSame([$document->get_id()], json_decode(reset($tasks)->customdata)->sourceids);
@@ -158,4 +164,3 @@ final class observer_test extends \advanced_testcase {
         $this->assertFalse($DB->record_exists('local_ai_content_sources', ['contextid' => $coursecontext->id]));
     }
 }
-

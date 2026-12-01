@@ -89,5 +89,3 @@ final class source_test extends \advanced_testcase {
         $this->assertSame(2000, source::get_record(['id' => $source->get_id()])->get_timecreated());
     }
 }
-
-

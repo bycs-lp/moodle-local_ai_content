@@ -64,5 +64,3 @@ final class cm_content_resource_test extends \advanced_testcase {
         $this->assertNotSame($filehash, $contentextractor->get_content_hash($cm));
     }
 }
-
-

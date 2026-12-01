@@ -112,15 +112,24 @@ class provider implements
     #[\Override]
     public static function get_users_in_context(userlist $userlist): void {
         $params = ['contextid' => $userlist->get_context()->id];
-        $userlist->add_from_sql('usermodified',
-            "SELECT s.usermodified FROM {local_ai_content_sources} s WHERE s.contextid = :contextid", $params);
-        $userlist->add_from_sql('usermodified',
+        $userlist->add_from_sql(
+            'usermodified',
+            "SELECT s.usermodified FROM {local_ai_content_sources} s WHERE s.contextid = :contextid",
+            $params
+        );
+        $userlist->add_from_sql(
+            'usermodified',
             "SELECT i.usermodified
                FROM {local_ai_content_index} i
                JOIN {local_ai_content_sources} s ON s.id = i.sourceid
-              WHERE s.contextid = :contextid", $params);
-        $userlist->add_from_sql('usermodified',
-            "SELECT sel.usermodified FROM {local_ai_content_selection} sel WHERE sel.contextid = :contextid", $params);
+              WHERE s.contextid = :contextid",
+            $params
+        );
+        $userlist->add_from_sql(
+            'usermodified',
+            "SELECT sel.usermodified FROM {local_ai_content_selection} sel WHERE sel.contextid = :contextid",
+            $params
+        );
     }
 
     /**
@@ -238,8 +247,13 @@ class provider implements
             $params += $userparams;
         }
         $DB->set_field_select('local_ai_content_sources', 'usermodified', 0, "contextid = :contextid{$usersql}", $params);
-        $DB->set_field_select('local_ai_content_index', 'usermodified', 0,
-            "sourceid IN (SELECT id FROM {local_ai_content_sources} WHERE contextid = :contextid){$usersql}", $params);
+        $DB->set_field_select(
+            'local_ai_content_index',
+            'usermodified',
+            0,
+            "sourceid IN (SELECT id FROM {local_ai_content_sources} WHERE contextid = :contextid){$usersql}",
+            $params
+        );
         $DB->set_field_select('local_ai_content_selection', 'usermodified', 0, "contextid = :contextid{$usersql}", $params);
     }
 }

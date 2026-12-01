@@ -83,4 +83,3 @@ final class scopes_test extends route_testcase {
         $this->assert_route_required_scopes([$expected], [$classname, $methodname]);
     }
 }
-

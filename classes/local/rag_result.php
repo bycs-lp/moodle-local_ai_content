@@ -55,8 +55,12 @@ class rag_result {
      *  name (string) and reason (one of the UNAVAILABLE_* constants).
      * @param string $includedtext Complete contents of the sources selected with their full content.
      */
-    public function __construct(string $retrievedtext, array $sources = [], array $unavailablesources = [],
-            string $includedtext = '') {
+    public function __construct(
+        string $retrievedtext,
+        array $sources = [],
+        array $unavailablesources = [],
+        string $includedtext = ''
+    ) {
         $this->retrievedtext = $retrievedtext;
         $this->sources = $sources;
         $this->unavailablesources = $unavailablesources;
@@ -66,7 +70,7 @@ class rag_result {
     /**
      * Get the retrieved text.
      *
-     * @return string
+     * @return string The retrieved excerpts as added to the prompt, empty if nothing has been retrieved.
      */
     public function get_retrieved_text(): string {
         return $this->retrievedtext;
@@ -84,7 +88,7 @@ class rag_result {
     /**
      * Get source references.
      *
-     * @return source_reference[]
+     * @return source_reference[] The sources the retrieved excerpts and included contents belong to.
      */
     public function get_sources(): array {
         return $this->sources;
@@ -93,7 +97,7 @@ class rag_result {
     /**
      * Whether any source references exist.
      *
-     * @return bool
+     * @return bool True if at least one source has been used.
      */
     public function has_sources(): bool {
         return !empty($this->sources);

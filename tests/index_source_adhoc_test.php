@@ -209,4 +209,3 @@ final class index_source_adhoc_test extends \advanced_testcase {
         $this->assertStringContainsString('#0 ', (string) $reloaded->get_debuginfo());
     }
 }
-

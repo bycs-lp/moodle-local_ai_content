@@ -29,4 +29,3 @@ namespace local_ai_content\route\scope\source;
 #[\core\router\scope\description_attribute('source_read_scope_desc', 'local_ai_content')]
 class read extends abstract_scope {
 }
-

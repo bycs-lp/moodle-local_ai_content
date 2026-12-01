@@ -122,8 +122,14 @@ final class backup_restore_test extends \advanced_testcase {
         // Turn off file logging, otherwise the backup directory cannot be deleted.
         $CFG->backup_file_logger_level = backup::LOG_NONE;
         // MODE_IMPORT keeps the backup unzipped in the temp directory.
-        $bc = new backup_controller(backup::TYPE_1COURSE, $courseid, backup::FORMAT_MOODLE, backup::INTERACTIVE_NO,
-            backup::MODE_IMPORT, $USER->id);
+        $bc = new backup_controller(
+            backup::TYPE_1COURSE,
+            $courseid,
+            backup::FORMAT_MOODLE,
+            backup::INTERACTIVE_NO,
+            backup::MODE_IMPORT,
+            $USER->id
+        );
         $bc->get_plan()->get_setting('users')->set_status(backup_setting::NOT_LOCKED);
         $bc->get_plan()->get_setting('users')->set_value(false);
         if ($configure !== null) {
@@ -144,8 +150,12 @@ final class backup_restore_test extends \advanced_testcase {
      * @param array $settings Restore settings to set, indexed by name.
      * @return int The id of the target course.
      */
-    private function restore_backup(string $backupid, int $target = backup::TARGET_NEW_COURSE, ?int $courseid = null,
-            array $settings = []): int {
+    private function restore_backup(
+        string $backupid,
+        int $target = backup::TARGET_NEW_COURSE,
+        ?int $courseid = null,
+        array $settings = []
+    ): int {
         global $USER;
 
         if ($courseid === null) {
@@ -169,8 +179,11 @@ final class backup_restore_test extends \advanced_testcase {
     private function make_backup_foreign(string $backupid): void {
         $file = make_backup_temp_directory($backupid) . '/moodle_backup.xml';
         $xml = file_get_contents($file);
-        $xml = preg_replace('~<original_site_identifier_hash>[^<]*</original_site_identifier_hash>~',
-            '<original_site_identifier_hash>' . md5('othersite') . '</original_site_identifier_hash>', $xml);
+        $xml = preg_replace(
+            '~<original_site_identifier_hash>[^<]*</original_site_identifier_hash>~',
+            '<original_site_identifier_hash>' . md5('othersite') . '</original_site_identifier_hash>',
+            $xml
+        );
         file_put_contents($file, $xml);
     }
 
@@ -274,11 +287,15 @@ final class backup_restore_test extends \advanced_testcase {
             $modulesource->get_id() => self::SEARCH,
             $globalid => self::FULL,
         ]), $this->get_modes($coursecontext->id));
-        $this->assertSame([$modulesource->get_id() => self::FULL],
-            $this->get_modes($this->get_only_block_context($coursecontext->id)->id));
+        $this->assertSame(
+            [$modulesource->get_id() => self::FULL],
+            $this->get_modes($this->get_only_block_context($coursecontext->id)->id)
+        );
         $this->assertSame([$document->get_id() => self::SEARCH], $this->get_modes($cm->context->id));
-        $this->assertSame(self::sorted([$modulesource->get_id() => self::SEARCH, $globalid => self::FULL]),
-            $this->get_modes($this->get_only_block_context($cm->context->id)->id));
+        $this->assertSame(
+            self::sorted([$modulesource->get_id() => self::SEARCH, $globalid => self::FULL]),
+            $this->get_modes($this->get_only_block_context($cm->context->id)->id)
+        );
     }
 
     /**
@@ -300,8 +317,10 @@ final class backup_restore_test extends \advanced_testcase {
             $sources['Document']->get_id() => self::FULL,
             $sources['Page']->get_id() => self::SEARCH,
         ]), $this->get_modes(\context_course::instance($newcourseid)->id));
-        $this->assertSame([$sources['Page']->get_id() => self::SEARCH],
-            $this->get_modes($this->get_only_block_context($cm->context->id)->id));
+        $this->assertSame(
+            [$sources['Page']->get_id() => self::SEARCH],
+            $this->get_modes($this->get_only_block_context($cm->context->id)->id)
+        );
         // The user of the other site is replaced by the restoring user.
         $this->assertSame((int) get_admin()->id, $sources['Document']->get_usermodified());
     }
@@ -335,22 +354,32 @@ final class backup_restore_test extends \advanced_testcase {
         $target = $this->getDataGenerator()->create_course();
         $targetcontext = \context_course::instance($target->id);
 
-        $this->restore_backup($this->backup_course($data['course']->id), backup::TARGET_EXISTING_ADDING, (int) $target->id,
-            ['overwrite_conf' => true]);
+        $this->restore_backup(
+            $this->backup_course($data['course']->id),
+            backup::TARGET_EXISTING_ADDING,
+            (int) $target->id,
+            ['overwrite_conf' => true]
+        );
         $firstdocument = $this->get_sources_by_name($target->id)['Document'];
         $firstselection = $this->get_modes($targetcontext->id);
         $firstblockcontext = $this->get_only_block_context($targetcontext->id);
         $firstblockselection = $this->get_modes($firstblockcontext->id);
         $this->assertNotEmpty($firstblockselection);
 
-        $this->restore_backup($this->backup_course($data['course']->id), backup::TARGET_EXISTING_ADDING, (int) $target->id,
-            ['overwrite_conf' => true]);
+        $this->restore_backup(
+            $this->backup_course($data['course']->id),
+            backup::TARGET_EXISTING_ADDING,
+            (int) $target->id,
+            ['overwrite_conf' => true]
+        );
 
         $sources = source::get_records_by_contextids([$targetcontext->id]);
         $documents = array_filter($sources, static fn(source $s): bool => $s->get_sourcetype() === source::TYPE_DOCUMENT);
         $modulesources = array_filter($sources, static fn(source $s): bool => $s->get_sourcetype() === source::TYPE_MODULE);
-        $this->assertSame([$firstdocument->get_id()], array_values(array_map(static fn(source $s): int => $s->get_id(),
-            $documents)));
+        $this->assertSame([$firstdocument->get_id()], array_values(array_map(
+            static fn(source $s): int => $s->get_id(),
+            $documents
+        )));
         $this->assertCount(2, $modulesources);
         $this->assertSame($firstselection, $this->get_modes($targetcontext->id));
         // The block has been reused by core, its selection is kept.
@@ -360,10 +389,16 @@ final class backup_restore_test extends \advanced_testcase {
         // A document edited in the target course is copied again.
         $firstdocument->set_content('Edited');
         $firstdocument->store();
-        $this->restore_backup($this->backup_course($data['course']->id), backup::TARGET_EXISTING_ADDING, (int) $target->id,
-            ['overwrite_conf' => true]);
-        $documents = array_filter(source::get_records_by_contextids([$targetcontext->id]),
-            static fn(source $s): bool => $s->get_sourcetype() === source::TYPE_DOCUMENT);
+        $this->restore_backup(
+            $this->backup_course($data['course']->id),
+            backup::TARGET_EXISTING_ADDING,
+            (int) $target->id,
+            ['overwrite_conf' => true]
+        );
+        $documents = array_filter(
+            source::get_records_by_contextids([$targetcontext->id]),
+            static fn(source $s): bool => $s->get_sourcetype() === source::TYPE_DOCUMENT
+        );
         $this->assertCount(2, $documents);
     }
 
@@ -397,8 +432,12 @@ final class backup_restore_test extends \advanced_testcase {
         $coursecontext = \context_course::instance($data['course']->id);
         $backupid = $this->backup_course($data['course']->id);
 
-        $this->restore_backup($backupid, backup::TARGET_EXISTING_DELETING, (int) $data['course']->id,
-            ['overwrite_conf' => true]);
+        $this->restore_backup(
+            $backupid,
+            backup::TARGET_EXISTING_DELETING,
+            (int) $data['course']->id,
+            ['overwrite_conf' => true]
+        );
 
         $sources = $this->get_sources_by_name($data['course']->id);
         $this->assertSame(['Document', 'Page'], array_keys($sources));
@@ -428,8 +467,10 @@ final class backup_restore_test extends \advanced_testcase {
         $this->assertSame(\context_course::instance($course->id)->id, $copy->get_contextid());
         $this->assertFalse(model_index::is_source_indexed($copy->get_id()));
         $this->assertSame([$data['document']->get_id() => self::SEARCH], $this->get_modes($newcm->context->id));
-        $this->assertSame(self::sorted([$copy->get_id() => self::SEARCH, $data['globaldocument']->get_id() => self::FULL]),
-            $this->get_modes($this->get_only_block_context($newcm->context->id)->id));
+        $this->assertSame(
+            self::sorted([$copy->get_id() => self::SEARCH, $data['globaldocument']->get_id() => self::FULL]),
+            $this->get_modes($this->get_only_block_context($newcm->context->id)->id)
+        );
     }
 
     /**
@@ -441,13 +482,17 @@ final class backup_restore_test extends \advanced_testcase {
         $data = $this->create_course_with_sources();
         $cmid = $data['page']->cmid;
 
-        $newcourseid = $this->restore_backup($this->backup_course($data['course']->id,
-            static fn(\backup_plan $plan) => $plan->get_setting('page_' . $cmid . '_included')->set_value(false)));
+        $newcourseid = $this->restore_backup($this->backup_course(
+            $data['course']->id,
+            static fn(\backup_plan $plan) => $plan->get_setting('page_' . $cmid . '_included')->set_value(false)
+        ));
 
         $sources = $this->get_sources_by_name($newcourseid);
         $this->assertSame(['Document'], array_keys($sources));
-        $this->assertSame([$data['modulesource']->get_id() => self::FULL],
-            $this->get_modes($this->get_only_block_context(\context_course::instance($newcourseid)->id)->id));
+        $this->assertSame(
+            [$data['modulesource']->get_id() => self::FULL],
+            $this->get_modes($this->get_only_block_context(\context_course::instance($newcourseid)->id)->id)
+        );
     }
 
     /**
@@ -474,8 +519,10 @@ final class backup_restore_test extends \advanced_testcase {
         $this->assertTrue($restored->get_enabled());
         $this->assertFalse(model_index::is_source_indexed($restored->get_id()));
         $this->assertSame([$data['document']->get_id() => self::SEARCH], $this->get_modes($cm->context->id));
-        $this->assertSame(self::sorted([$restored->get_id() => self::SEARCH, $data['globaldocument']->get_id() => self::FULL]),
-            $this->get_modes($this->get_only_block_context($cm->context->id)->id));
+        $this->assertSame(
+            self::sorted([$restored->get_id() => self::SEARCH, $data['globaldocument']->get_id() => self::FULL]),
+            $this->get_modes($this->get_only_block_context($cm->context->id)->id)
+        );
         $this->assertFalse($DB->record_exists('local_ai_content_selection', ['sourceid' => $data['modulesource']->get_id()]));
     }
 
@@ -515,8 +562,14 @@ final class backup_restore_test extends \advanced_testcase {
         $backupid = $this->backup_course($data['course']->id);
         $target = $this->getDataGenerator()->create_course();
 
-        $rc = new restore_controller($backupid, $target->id, backup::INTERACTIVE_NO, backup::MODE_GENERAL, $USER->id,
-            backup::TARGET_EXISTING_ADDING);
+        $rc = new restore_controller(
+            $backupid,
+            $target->id,
+            backup::INTERACTIVE_NO,
+            backup::MODE_GENERAL,
+            $USER->id,
+            backup::TARGET_EXISTING_ADDING
+        );
         $sources = $rc->get_plan()->get_setting(restore_source_service::SETTING_SOURCES);
         $coursereferences = $rc->get_plan()->get_setting(restore_source_service::SETTING_COURSEREFERENCES);
         // Boolean settings store their value as integer.
@@ -530,8 +583,14 @@ final class backup_restore_test extends \advanced_testcase {
         $teacher = $this->getDataGenerator()->create_and_enrol($target, 'editingteacher');
         $roleid = $DB->get_field('role', 'id', ['shortname' => 'editingteacher']);
         assign_capability('local/ai_content:managesources', CAP_PROHIBIT, $roleid, \context_course::instance($target->id));
-        $rc = new restore_controller($backupid, $target->id, backup::INTERACTIVE_NO, backup::MODE_GENERAL, $teacher->id,
-            backup::TARGET_EXISTING_ADDING);
+        $rc = new restore_controller(
+            $backupid,
+            $target->id,
+            backup::INTERACTIVE_NO,
+            backup::MODE_GENERAL,
+            $teacher->id,
+            backup::TARGET_EXISTING_ADDING
+        );
         $sources = $rc->get_plan()->get_setting(restore_source_service::SETTING_SOURCES);
         $this->assertSame(0, $sources->get_value());
         $this->assertSame(\base_setting::LOCKED_BY_PERMISSION, $sources->get_status());
@@ -566,8 +625,10 @@ final class backup_restore_test extends \advanced_testcase {
         $this->setAdminUser();
         $data = $this->create_course_with_sources();
         $cmid = $data['page']->cmid;
-        $backupid = $this->backup_course($data['course']->id,
-            static fn(\backup_plan $plan) => $plan->get_setting('page_' . $cmid . '_included')->set_value(false));
+        $backupid = $this->backup_course(
+            $data['course']->id,
+            static fn(\backup_plan $plan) => $plan->get_setting('page_' . $cmid . '_included')->set_value(false)
+        );
 
         $newcourseid = $this->restore_backup($backupid, settings: [restore_source_service::SETTING_COURSEREFERENCES => false]);
 
@@ -581,19 +642,3 @@ final class backup_restore_test extends \advanced_testcase {
         $this->assertSame([], $this->get_modes($this->get_only_block_context($coursecontext->id)->id));
     }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-

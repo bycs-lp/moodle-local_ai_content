@@ -40,10 +40,6 @@ class indexer_manager {
 
     /**
      * Constructor.
-     *
-     * @param source_content_reader $contentreader Reader of the indexable content of sources.
-     * @param vecstore_factory $vecstorefactory Factory of the vector store drivers.
-     * @param \core\clock $clock Clock for the indexing timestamp.
      */
     public function __construct(
         /** @var source_content_reader Reader of the indexable content of sources. */
@@ -169,8 +165,13 @@ class indexer_manager {
 
         $response = $vecstore->insert_embeddings($index->get_embeddingmodel(), $vectorrecords);
         if ($response->get_code() !== 200) {
-            throw new \moodle_exception('error_storeembeddingsfailed', 'local_ai_content', '',
-                $response->get_errormessage(), $response->get_debuginfo());
+            throw new \moodle_exception(
+                'error_storeembeddingsfailed',
+                'local_ai_content',
+                '',
+                $response->get_errormessage(),
+                $response->get_debuginfo()
+            );
         }
 
         // Persist indexing metadata on the index record. The content hash is compared with the hash of the current content
@@ -188,10 +189,12 @@ class indexer_manager {
      *
      * @param \local_ai_manager\local\prompt_response $vectorrequest Failed prompt response.
      * @param string[] $batch Submitted chunks.
-     * @return bool
+     * @return bool True if the request should be retried with fewer or shorter chunks.
      */
-    protected static function should_retry_with_smaller_batch(\local_ai_manager\local\prompt_response $vectorrequest,
-            array $batch): bool {
+    protected static function should_retry_with_smaller_batch(
+        \local_ai_manager\local\prompt_response $vectorrequest,
+        array $batch
+    ): bool {
         if ($vectorrequest->get_code() !== 400) {
             return false;
         }

@@ -70,5 +70,3 @@ final class cm_content_page_test extends \advanced_testcase {
         $this->assertSame("Only content\n", (new cm_content_page())->extract($cm));
     }
 }
-
-

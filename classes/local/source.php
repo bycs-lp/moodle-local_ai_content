@@ -168,7 +168,7 @@ class source {
      * Retrieve source instances by cmid list.
      *
      * @param int[] $cmids Course module ids.
-     * @return self[]
+     * @return self[] The module sources of the course modules.
      */
     public static function get_records_by_cmids(array $cmids): array {
         global $DB;
@@ -189,7 +189,7 @@ class source {
      * Retrieve source instances attached to any of the given context ids.
      *
      * @param int[] $contextids Moodle context ids.
-     * @return self[]
+     * @return self[] The sources of the contexts.
      */
     public static function get_records_by_contextids(array $contextids): array {
         global $DB;
@@ -253,7 +253,7 @@ class source {
      * Build wrapper object from DB record.
      *
      * @param \stdClass $record Database record.
-     * @return self
+     * @return self The source of the record.
      */
     public static function from_record(\stdClass $record): self {
         $source = new self();
@@ -287,47 +287,83 @@ class source {
         $this->timemodified = (int)$record->timemodified;
     }
 
-    /** @return int */
+    /**
+     * Return the record id.
+     *
+     * @return int Record id, 0 if not stored yet.
+     */
     public function get_id(): int {
         return $this->id;
     }
 
-    /** @return ?int */
+    /**
+     * Return the course module of a module source.
+     *
+     * @return ?int Course module id, null for other source types.
+     */
     public function get_cmid(): ?int {
         return $this->cmid;
     }
 
-    /** @param ?int $cmid */
+    /**
+     * Set the course module of a module source.
+     *
+     * @param ?int $cmid Course module id, null for other source types.
+     */
     public function set_cmid(?int $cmid): void {
         $this->cmid = $cmid;
     }
 
-    /** @return int */
+    /**
+     * Return the context the source belongs to.
+     *
+     * @return int Context id.
+     */
     public function get_contextid(): int {
         return $this->contextid;
     }
 
-    /** @param int $contextid */
+    /**
+     * Set the context the source belongs to.
+     *
+     * @param int $contextid Context id.
+     */
     public function set_contextid(int $contextid): void {
         $this->contextid = $contextid;
     }
 
-    /** @return string */
+    /**
+     * Return the type of the source.
+     *
+     * @return string One of the TYPE_* constants.
+     */
     public function get_sourcetype(): string {
         return $this->sourcetype;
     }
 
-    /** @param string $sourcetype */
+    /**
+     * Set the type of the source.
+     *
+     * @param string $sourcetype One of the TYPE_* constants.
+     */
     public function set_sourcetype(string $sourcetype): void {
         $this->sourcetype = $sourcetype;
     }
 
-    /** @return bool */
+    /**
+     * Return whether the source is shared with AI.
+     *
+     * @return bool True if the content is readable by AI features, indexable and selectable.
+     */
     public function get_enabled(): bool {
         return $this->enabled;
     }
 
-    /** @param bool $enabled */
+    /**
+     * Set whether the source is shared with AI.
+     *
+     * @param bool $enabled True to share the source with AI.
+     */
     public function set_enabled(bool $enabled): void {
         $this->enabled = $enabled;
     }
@@ -421,82 +457,146 @@ class source {
         }
     }
 
-    /** @return ?string */
+    /**
+     * Return the display name of the source.
+     *
+     * @return ?string Display name, null if not set.
+     */
     public function get_name(): ?string {
         return $this->name;
     }
 
-    /** @param ?string $name */
+    /**
+     * Set the display name of the source.
+     *
+     * @param ?string $name Display name, null if not set.
+     */
     public function set_name(?string $name): void {
         $this->name = $name;
     }
 
-    /** @return ?string */
+    /**
+     * Return the description of the source.
+     *
+     * @return ?string Description, null if not set.
+     */
     public function get_description(): ?string {
         return $this->description;
     }
 
-    /** @param ?string $description */
+    /**
+     * Set the description of the source.
+     *
+     * @param ?string $description Description, null if not set.
+     */
     public function set_description(?string $description): void {
         $this->description = $description;
     }
 
-    /** @return ?string */
+    /**
+     * Return the plain text content of a document source.
+     *
+     * @return ?string Content, null for other source types.
+     */
     public function get_content(): ?string {
         return $this->content;
     }
 
-    /** @param ?string $content */
+    /**
+     * Set the plain text content of a document source.
+     *
+     * @param ?string $content Content, null for other source types.
+     */
     public function set_content(?string $content): void {
         $this->content = $content;
     }
 
-    /** @return ?string */
+    /**
+     * Return the filter identifying the vectors of an external source.
+     *
+     * @return ?string JSON filter, null for other source types.
+     */
     public function get_externalfilter(): ?string {
         return $this->externalfilter;
     }
 
-    /** @param ?string $externalfilter */
+    /**
+     * Set the filter identifying the vectors of an external source.
+     *
+     * @param ?string $externalfilter JSON filter, null for other source types.
+     */
     public function set_externalfilter(?string $externalfilter): void {
         $this->externalfilter = $externalfilter;
     }
 
-    /** @return ?string */
+    /**
+     * Return the backend collection holding the vectors of an external source.
+     *
+     * @return ?string Collection name, null for other source types.
+     */
     public function get_externalcollection(): ?string {
         return $this->externalcollection;
     }
 
-    /** @param ?string $externalcollection */
+    /**
+     * Set the backend collection holding the vectors of an external source.
+     *
+     * @param ?string $externalcollection Collection name, null for other source types.
+     */
     public function set_externalcollection(?string $externalcollection): void {
         $this->externalcollection = $externalcollection;
     }
 
-    /** @return ?string */
+    /**
+     * Return the embedding model which created the vectors of an external source.
+     *
+     * @return ?string Model name, null for other source types.
+     */
     public function get_externalmodel(): ?string {
         return $this->externalmodel;
     }
 
-    /** @param ?string $externalmodel */
+    /**
+     * Set the embedding model which created the vectors of an external source.
+     *
+     * @param ?string $externalmodel Model name, null for other source types.
+     */
     public function set_externalmodel(?string $externalmodel): void {
         $this->externalmodel = $externalmodel;
     }
 
-    /** @return ?int */
+    /**
+     * Return the vector store instance holding the vectors of the source.
+     *
+     * @return ?int Vector store instance id (local_ai_manager_vecstore.id), null if not bound to an instance.
+     */
     public function get_vecstoreid(): ?int {
         return $this->vecstoreid;
     }
 
-    /** @param ?int $vecstoreid */
+    /**
+     * Set the vector store instance holding the vectors of the source.
+     *
+     * @param ?int $vecstoreid Vector store instance id (local_ai_manager_vecstore.id), null if not bound to an instance.
+     */
     public function set_vecstoreid(?int $vecstoreid): void {
         $this->vecstoreid = $vecstoreid;
     }
 
-    /** @return ?source_citation */
+    /**
+     * Return the stored citation of the source, see {@see get_effective_citation()} for the displayed one.
+     *
+     * @return ?source_citation Stored citation, null if not set.
+     */
     public function get_citation(): ?source_citation {
         return $this->citation;
     }
 
-    /** @param ?source_citation $citation */
+    /**
+     * Set the stored citation of the source.
+     *
+     * @param ?source_citation $citation Citation, null to remove it.
+     */
     public function set_citation(?source_citation $citation): void {
         $this->citation = $citation;
     }

@@ -27,4 +27,3 @@ namespace local_ai_content\route\scope\source;
 #[\core\router\scope\identifier_attribute('source')]
 abstract class abstract_scope extends \core\router\scope\abstract_scope {
 }
-

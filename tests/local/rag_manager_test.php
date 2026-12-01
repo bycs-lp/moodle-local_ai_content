@@ -120,4 +120,3 @@ final class rag_manager_test extends \advanced_testcase {
         $this->assertSame(['b1', 'a1', 'a2'], $ranked);
     }
 }
-

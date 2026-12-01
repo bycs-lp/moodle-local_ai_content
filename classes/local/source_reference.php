@@ -44,7 +44,7 @@ class source_reference {
     /**
      * Get source record id.
      *
-     * @return int
+     * @return int The id of the referenced source.
      */
     public function get_sourceid(): int {
         return $this->sourceid;
@@ -53,7 +53,7 @@ class source_reference {
     /**
      * Get source title.
      *
-     * @return string
+     * @return string The human-readable title.
      */
     public function get_title(): string {
         return $this->title;
@@ -62,7 +62,7 @@ class source_reference {
     /**
      * Get source URL.
      *
-     * @return string
+     * @return string The link to the source, empty if the source has no link.
      */
     public function get_url(): string {
         return $this->url;
@@ -71,7 +71,7 @@ class source_reference {
     /**
      * Get source locator.
      *
-     * @return string
+     * @return string The locator (e.g. page/section), empty if not known.
      */
     public function get_locator(): string {
         return $this->locator;
@@ -80,7 +80,7 @@ class source_reference {
     /**
      * Whether the complete content of the source has been used instead of excerpts.
      *
-     * @return bool
+     * @return bool True if the complete content has been used.
      */
     public function is_complete(): bool {
         return $this->complete;
@@ -89,7 +89,7 @@ class source_reference {
     /**
      * Export to API-safe array.
      *
-     * @return array
+     * @return array The reference with the camelCase keys sourceId, title, url, locator and complete.
      */
     public function to_array(): array {
         return [

@@ -70,8 +70,14 @@ class cm_content_resource extends cm_content_extractor {
      * @return ?\stored_file The main file, null if the resource has no file.
      */
     private function get_main_file(\core_course\cm_info $cm): ?\stored_file {
-        $files = get_file_storage()->get_area_files($cm->context->id, 'mod_resource', 'content', 0,
-            'sortorder DESC, id ASC', false);
+        $files = get_file_storage()->get_area_files(
+            $cm->context->id,
+            'mod_resource',
+            'content',
+            0,
+            'sortorder DESC, id ASC',
+            false
+        );
         return reset($files) ?: null;
     }
 }

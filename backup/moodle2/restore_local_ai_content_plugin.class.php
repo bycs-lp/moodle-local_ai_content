@@ -147,8 +147,14 @@ class restore_local_ai_content_plugin extends restore_local_plugin {
                     $mappedids[$oldsourceid] = (int) $newsourceid;
                 }
             }
-            $service->restore_selection((int) $newcontextid, $modes, $mappedids, $this->task->is_samesite(), $coursereferences,
-                $this->task->get_userid());
+            $service->restore_selection(
+                (int) $newcontextid,
+                $modes,
+                $mappedids,
+                $this->task->is_samesite(),
+                $coursereferences,
+                $this->task->get_userid()
+            );
         }
     }
 
@@ -164,8 +170,11 @@ class restore_local_ai_content_plugin extends restore_local_plugin {
     private function is_enabled(): bool {
         if ($this->enabled === null) {
             $this->enabled = $this->get_setting_value(restore_source_service::SETTING_SOURCES)
-                && has_capability('local/ai_content:managesources', context_course::instance($this->task->get_courseid()),
-                    $this->task->get_userid());
+                && has_capability(
+                    'local/ai_content:managesources',
+                    context_course::instance($this->task->get_courseid()),
+                    $this->task->get_userid()
+                );
         }
         return $this->enabled;
     }
@@ -195,8 +204,3 @@ class restore_local_ai_content_plugin extends restore_local_plugin {
         );
     }
 }
-
-
-
-
-

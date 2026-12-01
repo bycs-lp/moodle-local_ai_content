@@ -188,8 +188,11 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         $otheruser = $this->getDataGenerator()->create_user();
         $data = $this->create_user_data($user, $otheruser);
 
-        provider::delete_data_for_user(new approved_contextlist($user, 'local_ai_content',
-            [$data['coursecontext']->id, $data['othercontext']->id]));
+        provider::delete_data_for_user(new approved_contextlist(
+            $user,
+            'local_ai_content',
+            [$data['coursecontext']->id, $data['othercontext']->id]
+        ));
 
         $this->assert_usermodified($data['coursecontext'], 0);
         $this->assert_usermodified($data['othercontext'], (int) $otheruser->id);
@@ -207,8 +210,11 @@ final class provider_test extends \core_privacy\tests\provider_testcase {
         provider::delete_data_for_users(new approved_userlist($data['othercontext'], 'local_ai_content', [$user->id]));
         $this->assert_usermodified($data['othercontext'], (int) $otheruser->id);
 
-        provider::delete_data_for_users(new approved_userlist($data['othercontext'], 'local_ai_content',
-            [$user->id, $otheruser->id]));
+        provider::delete_data_for_users(new approved_userlist(
+            $data['othercontext'],
+            'local_ai_content',
+            [$user->id, $otheruser->id]
+        ));
         $this->assert_usermodified($data['othercontext'], 0);
         $this->assert_usermodified($data['coursecontext'], (int) $user->id);
     }

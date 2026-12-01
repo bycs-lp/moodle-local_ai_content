@@ -64,8 +64,13 @@ final class restore_source_service_test extends \advanced_testcase {
         $coursecontext = \context_course::instance($course->id);
         $service = \core\di::get(restore_source_service::class);
 
-        $sourceid = $service->restore_document('restore1', $coursecontext->id, self::source_data(['enabled' => 0]),
-            (int) $user->id, false);
+        $sourceid = $service->restore_document(
+            'restore1',
+            $coursecontext->id,
+            self::source_data(['enabled' => 0]),
+            (int) $user->id,
+            false
+        );
 
         $source = source::get_record(['id' => $sourceid]);
         $this->assertSame($coursecontext->id, $source->get_contextid());
@@ -101,8 +106,13 @@ final class restore_source_service_test extends \advanced_testcase {
 
         $first = $service->restore_document('restore1', $coursecontext->id, self::source_data(), 2, true);
         $second = $service->restore_document('restore1', $coursecontext->id, self::source_data(), 2, true);
-        $changed = $service->restore_document('restore1', $coursecontext->id, self::source_data(['content' => 'New']), 2,
-            true);
+        $changed = $service->restore_document(
+            'restore1',
+            $coursecontext->id,
+            self::source_data(['content' => 'New']),
+            2,
+            true
+        );
         $notreused = $service->restore_document('restore2', $coursecontext->id, self::source_data(), 2, false);
 
         $this->assertSame($existing->get_id(), $first);
@@ -124,8 +134,12 @@ final class restore_source_service_test extends \advanced_testcase {
         $coursecontext = \context_course::instance($course->id);
         $service = \core\di::get(restore_source_service::class);
 
-        $sourceid = $service->restore_module_source($coursecontext->id, (int) $page->cmid,
-            self::source_data(['name' => 'Page', 'content' => null, 'contentlength' => 42]), 2);
+        $sourceid = $service->restore_module_source(
+            $coursecontext->id,
+            (int) $page->cmid,
+            self::source_data(['name' => 'Page', 'content' => null, 'contentlength' => 42]),
+            2
+        );
 
         $source = source::get_record(['id' => $sourceid]);
         $this->assertSame(source::TYPE_MODULE, $source->get_sourcetype());
@@ -192,8 +206,14 @@ final class restore_source_service_test extends \advanced_testcase {
             $modes[$reference->get_id()] = source_selection_store::MODE_FULL;
         }
 
-        \core\di::get(restore_source_service::class)->restore_selection($coursecontext->id, $modes,
-            [100 => $copy->get_id(), 101 => $invalidcopy->get_id()], $samesite, $coursereferences, (int) $teacher->id);
+        \core\di::get(restore_source_service::class)->restore_selection(
+            $coursecontext->id,
+            $modes,
+            [100 => $copy->get_id(), 101 => $invalidcopy->get_id()],
+            $samesite,
+            $coursereferences,
+            (int) $teacher->id
+        );
 
         $expectedmodes = [$copy->get_id() => source_selection_store::MODE_SEARCH];
         foreach ($expected as $key) {
@@ -220,11 +240,19 @@ final class restore_source_service_test extends \advanced_testcase {
         $store = \core\di::get(source_selection_store::class);
         $store->set_selection_for_context($coursecontext->id, [$existing->get_id() => source_selection_store::MODE_FULL]);
 
-        \core\di::get(restore_source_service::class)->restore_selection($coursecontext->id,
-            [100 => source_selection_store::MODE_FULL], [100 => $copy->get_id()], true, true, get_admin()->id);
+        \core\di::get(restore_source_service::class)->restore_selection(
+            $coursecontext->id,
+            [100 => source_selection_store::MODE_FULL],
+            [100 => $copy->get_id()],
+            true,
+            true,
+            get_admin()->id
+        );
 
-        $this->assertSame([$existing->get_id() => source_selection_store::MODE_FULL],
-            $store->get_modes_for_context($coursecontext->id));
+        $this->assertSame(
+            [$existing->get_id() => source_selection_store::MODE_FULL],
+            $store->get_modes_for_context($coursecontext->id)
+        );
     }
 
     /**
@@ -266,11 +294,13 @@ final class restore_source_service_test extends \advanced_testcase {
             'restorer' => (int) $this->getDataGenerator()->create_user()->id,
         ];
 
-        $userid = \core\di::get(restore_source_service::class)->resolve_usermodified($users['original'],
-            $mapped ? $users['mapped'] : null, $samesite, $users['restorer']);
+        $userid = \core\di::get(restore_source_service::class)->resolve_usermodified(
+            $users['original'],
+            $mapped ? $users['mapped'] : null,
+            $samesite,
+            $users['restorer']
+        );
 
         $this->assertSame($users[$expected], $userid);
     }
 }
-
-

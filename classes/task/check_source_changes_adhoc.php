@@ -52,4 +52,3 @@ class check_source_changes_adhoc extends \core\task\adhoc_task {
         \core\di::get(index_service::class)->check_source_changes((int) $this->get_custom_data()->sourceid);
     }
 }
-

@@ -48,12 +48,11 @@ class source_selection {
 
     /**
      * Constructor.
-     *
-     * @param source_selection_service $selectionservice Service providing the source selection logic.
-     * @param access_guard $accessguard Enforces the access rules for the current user.
      */
     public function __construct(
+        /** @var source_selection_service Service providing the source selection logic. */
         private readonly source_selection_service $selectionservice,
+        /** @var access_guard Enforces the access rules for the current user. */
         private readonly access_guard $accessguard,
     ) {
     }
@@ -61,10 +60,10 @@ class source_selection {
     /**
      * Retrieve selectable source records and the current selection for a context.
      *
-     * @param ServerRequestInterface $request
-     * @param ResponseInterface $response
-     * @param int $contextid The Moodle context ID.
-     * @return payload_response
+     * @param ServerRequestInterface $request The request.
+     * @param ResponseInterface $response The response.
+     * @param int $contextId The Moodle context ID.
+     * @return payload_response The selectable sources and the selection.
      */
     #[route(
         path: '/contexts/{contextId}/source-selections',
@@ -112,10 +111,10 @@ class source_selection {
     /**
      * Search the courses from which sources can be added to the selection.
      *
-     * @param ServerRequestInterface $request
-     * @param ResponseInterface $response
+     * @param ServerRequestInterface $request The request.
+     * @param ResponseInterface $response The response.
      * @param int $contextId The Moodle context ID.
-     * @return payload_response
+     * @return payload_response The courses of the page and the pagination.
      */
     #[route(
         path: '/contexts/{contextId}/source-selections/importable-courses',
@@ -192,11 +191,10 @@ class source_selection {
     /**
      * Retrieve available sources for one selected foreign course.
      *
-     * @param ServerRequestInterface $request
-     * @param ResponseInterface $response
+     * @param ServerRequestInterface $request The request, query parameter sourceCourseId is the foreign course.
+     * @param ResponseInterface $response The response.
      * @param int $contextId The Moodle context ID.
-     * @param int $sourceCourseId The source course ID.
-     * @return payload_response
+     * @return payload_response The selectable sources of the foreign course.
      */
     #[route(
         path: '/contexts/{contextId}/source-selections/importable-sources',
@@ -248,10 +246,10 @@ class source_selection {
     /**
      * Save the selected source IDs for a context.
      *
-     * @param ServerRequestInterface $request
-     * @param ResponseInterface $response
-     * @param int $contextid The Moodle context ID.
-     * @return payload_response
+     * @param ServerRequestInterface $request The request.
+     * @param ResponseInterface $response The response.
+     * @param int $contextId The Moodle context ID.
+     * @return payload_response The stored selection.
      */
     #[route(
         path: '/contexts/{contextId}/source-selections',

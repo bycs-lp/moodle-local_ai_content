@@ -53,8 +53,10 @@ final class cleanup_source_selections_test extends \advanced_testcase {
         ];
 
         $othercourse = $this->getDataGenerator()->create_course();
-        $otherblock = $this->getDataGenerator()->create_block('ai_chat',
-            ['parentcontextid' => \context_course::instance($othercourse->id)->id]);
+        $otherblock = $this->getDataGenerator()->create_block(
+            'ai_chat',
+            ['parentcontextid' => \context_course::instance($othercourse->id)->id]
+        );
         $keptcontextid = \context_block::instance($otherblock->id)->id;
 
         $store = \core\di::get(source_selection_store::class);
@@ -73,4 +75,3 @@ final class cleanup_source_selections_test extends \advanced_testcase {
         $this->assertSame([$sourceid], $store->get_sourceids_for_context($keptcontextid));
     }
 }
-

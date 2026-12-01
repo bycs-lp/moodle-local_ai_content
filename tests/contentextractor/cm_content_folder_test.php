@@ -62,5 +62,3 @@ final class cm_content_folder_test extends \advanced_testcase {
         $this->assertNotSame($addedhash, $contentextractor->get_content_hash($cm));
     }
 }
-
-

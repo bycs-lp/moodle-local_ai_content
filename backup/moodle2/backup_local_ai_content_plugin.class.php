@@ -111,4 +111,3 @@ class backup_local_ai_content_plugin extends backup_local_plugin {
         );
     }
 }
-

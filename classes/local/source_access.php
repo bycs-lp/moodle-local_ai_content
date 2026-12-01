@@ -89,7 +89,7 @@ class source_access {
             return false;
         }
         $cminfo = get_fast_modinfo($courseid, $userid)->get_cm($source->get_cmid());
-        // uservisible respects course/section visibility and availability restrictions for this user.
+        // The uservisible flag respects course/section visibility and availability restrictions for this user.
         if (!$cminfo->uservisible) {
             return false;
         }

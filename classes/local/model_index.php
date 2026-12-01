@@ -200,8 +200,12 @@ class model_index {
         }
         [$sourcesql, $params] = $DB->get_in_or_equal($sourceids, SQL_PARAMS_NAMED, 'source');
         [$statussql, $statusparams] = $DB->get_in_or_equal(self::SEARCHABLE_STATUSES, SQL_PARAMS_NAMED, 'status');
-        $indexed = $DB->get_fieldset_select('local_ai_content_index', 'DISTINCT sourceid',
-            "sourceid {$sourcesql} AND status {$statussql}", $params + $statusparams);
+        $indexed = $DB->get_fieldset_select(
+            'local_ai_content_index',
+            'DISTINCT sourceid',
+            "sourceid {$sourcesql} AND status {$statussql}",
+            $params + $statusparams
+        );
         return array_map('intval', $indexed);
     }
 
@@ -255,84 +259,147 @@ class model_index {
         return in_array($this->status, self::SEARCHABLE_STATUSES, true);
     }
 
-    /** @return int Record id, 0 if not stored yet. */
+    /**
+     * Return the record id.
+     *
+     * @return int Record id, 0 if not stored yet.
+     */
     public function get_id(): int {
         return $this->id;
     }
 
-    /** @return int Id of the indexed source. */
+    /**
+     * Return the id of the indexed source.
+     *
+     * @return int Id of the indexed source.
+     */
     public function get_sourceid(): int {
         return $this->sourceid;
     }
 
-    /** @return string Name of the embedding model. */
+    /**
+     * Return the embedding model of the index.
+     *
+     * @return string Name of the embedding model.
+     */
     public function get_embeddingmodel(): string {
         return $this->embeddingmodel;
     }
 
-    /** @return string One of the STATUS_* constants. */
+    /**
+     * Return the status of the index.
+     *
+     * @return string One of the STATUS_* constants.
+     */
     public function get_status(): string {
         return $this->status;
     }
 
-    /** @param string $status One of the STATUS_* constants. */
+    /**
+     * Set the status of the index.
+     *
+     * @param string $status One of the STATUS_* constants.
+     */
     public function set_status(string $status): void {
         $this->status = $status;
     }
 
-    /** @return ?int Last queued adhoc task id. */
+    /**
+     * Return the id of the last queued indexing task.
+     *
+     * @return ?int Last queued adhoc task id.
+     */
     public function get_taskid(): ?int {
         return $this->taskid;
     }
 
-    /** @param ?int $taskid Last queued adhoc task id. */
+    /**
+     * Set the id of the last queued indexing task.
+     *
+     * @param ?int $taskid Last queued adhoc task id.
+     */
     public function set_taskid(?int $taskid): void {
         $this->taskid = $taskid;
     }
 
-    /** @return ?string Error message of the last failed indexing run. */
+    /**
+     * Return the error message of the last failed indexing run.
+     *
+     * @return ?string Error message of the last failed indexing run.
+     */
     public function get_error(): ?string {
         return $this->error;
     }
 
-    /** @param ?string $error Error message of the last failed indexing run. */
+    /**
+     * Set the error message of the last failed indexing run.
+     *
+     * @param ?string $error Error message of the last failed indexing run.
+     */
     public function set_error(?string $error): void {
         $this->error = $error;
     }
 
-    /** @return ?string Technical details of the last failed indexing run. */
+    /**
+     * Return the technical details of the last failed indexing run.
+     *
+     * @return ?string Technical details of the last failed indexing run.
+     */
     public function get_debuginfo(): ?string {
         return $this->debuginfo;
     }
 
-    /** @param ?string $debuginfo Technical details of the last failed indexing run. */
+    /**
+     * Set the technical details of the last failed indexing run.
+     *
+     * @param ?string $debuginfo Technical details of the last failed indexing run.
+     */
     public function set_debuginfo(?string $debuginfo): void {
         $this->debuginfo = $debuginfo;
     }
 
-    /** @return ?string SHA-256 of the last indexed content. */
+    /**
+     * Return the content hash of the source at the time of the last indexing run.
+     *
+     * @return ?string Content hash of the source, null if never indexed.
+     */
     public function get_contenthash(): ?string {
         return $this->contenthash;
     }
 
-    /** @param ?string $contenthash SHA-256 of the last indexed content. */
+    /**
+     * Set the content hash of the source at the time of the indexing run.
+     *
+     * @param ?string $contenthash Content hash of the source.
+     */
     public function set_contenthash(?string $contenthash): void {
         $this->contenthash = $contenthash;
     }
 
-    /** @return int Timestamp of the last successful indexing run. */
+    /**
+     * Return the time of the last successful indexing run.
+     *
+     * @return int Timestamp of the last successful indexing run.
+     */
     public function get_lastindexed(): int {
         return $this->lastindexed;
     }
 
-    /** @param int $lastindexed Timestamp of the last successful indexing run. */
+    /**
+     * Set the time of the last successful indexing run.
+     *
+     * @param int $lastindexed Timestamp of the last successful indexing run.
+     */
     public function set_lastindexed(int $lastindexed): void {
         $this->lastindexed = $lastindexed;
     }
 
-    /** @param int $usermodified User who started the last indexing run. */
+    /**
+     * Set the user who started the last indexing run.
+     *
+     * @param int $usermodified User id.
+     */
     public function set_usermodified(int $usermodified): void {
         $this->usermodified = $usermodified;
     }
 }
-

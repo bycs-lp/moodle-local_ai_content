@@ -61,7 +61,3 @@ class cm_content_book extends cm_content_extractor {
         return $this->format_with_intro($cm, $chaptercontents);
     }
 }
-
-
-
-

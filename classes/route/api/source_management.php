@@ -44,9 +44,6 @@ class source_management {
     private const MAX_CHUNK_PAGESIZE = 100;
     /**
      * Constructor.
-     *
-     * @param access_guard $accessguard Enforces the access rules for the current user.
-     * @param source_management_service $managementservice Service behind the source management.
      */
     public function __construct(
         /** @var access_guard Enforces the access rules for the current user. */
@@ -59,10 +56,10 @@ class source_management {
     /**
      * Return module and document sources for management UI.
      *
-     * @param ServerRequestInterface $request
-     * @param ResponseInterface $response
-     * @param int $contextid The active context id.
-     * @return payload_response
+     * @param ServerRequestInterface $request The request.
+     * @param ResponseInterface $response The response.
+     * @param int $contextId The active context id.
+     * @return payload_response The sources of the context.
      */
     #[route(
         path: '/contexts/{contextId}/sources',
@@ -101,10 +98,10 @@ class source_management {
     /**
      * Share module and document sources with AI or stop sharing them.
      *
-     * @param ServerRequestInterface $request
-     * @param ResponseInterface $response
+     * @param ServerRequestInterface $request The request.
+     * @param ResponseInterface $response The response.
      * @param int $contextId The active context id.
-     * @return payload_response
+     * @return payload_response The updated sources of the context.
      */
     #[route(
         path: '/contexts/{contextId}/sources',
@@ -165,10 +162,10 @@ class source_management {
     /**
      * Create a document source.
      *
-     * @param ServerRequestInterface $request
-     * @param ResponseInterface $response
+     * @param ServerRequestInterface $request The request.
+     * @param ResponseInterface $response The response.
      * @param int $contextId The active context id.
-     * @return payload_response
+     * @return payload_response The created document.
      */
     #[route(
         path: '/contexts/{contextId}/document-sources',
@@ -229,11 +226,11 @@ class source_management {
     /**
      * Update one document source.
      *
-     * @param ServerRequestInterface $request
-     * @param ResponseInterface $response
+     * @param ServerRequestInterface $request The request.
+     * @param ResponseInterface $response The response.
      * @param int $contextId The active context id.
      * @param int $sourceId The document source id.
-     * @return payload_response
+     * @return payload_response The updated sources of the context.
      */
     #[route(
         path: '/contexts/{contextId}/document-sources/{sourceId}',
@@ -299,8 +296,8 @@ class source_management {
     /**
      * Delete one document source.
      *
-     * @param ServerRequestInterface $request
-     * @param ResponseInterface $response
+     * @param ServerRequestInterface $request The request.
+     * @param ResponseInterface $response The response.
      * @param int $contextId The active context id.
      * @param int $sourceId The document source id.
      * @return ResponseInterface The empty response.
@@ -343,11 +340,11 @@ class source_management {
     /**
      * Return one page of the chunks of a source as they are stored in the vector store.
      *
-     * @param ServerRequestInterface $request
-     * @param ResponseInterface $response
+     * @param ServerRequestInterface $request The request.
+     * @param ResponseInterface $response The response.
      * @param int $contextId The active context id.
      * @param int $sourceId The source id.
-     * @return payload_response
+     * @return payload_response The chunks of the page and the pagination.
      */
     #[route(
         path: '/contexts/{contextId}/sources/{sourceId}/indexed-chunks',
@@ -430,8 +427,8 @@ class source_management {
     /**
      * Normalize mixed bool-like payload values.
      *
-     * @param mixed $value
-     * @return bool
+     * @param mixed $value The payload value.
+     * @return bool The value as boolean.
      */
     private static function as_bool(mixed $value): bool {
         if (is_bool($value)) {
@@ -443,4 +440,3 @@ class source_management {
         return (int)clean_param((string)$value, PARAM_BOOL) === 1;
     }
 }
-

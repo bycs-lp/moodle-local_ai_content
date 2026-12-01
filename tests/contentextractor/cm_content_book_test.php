@@ -56,4 +56,3 @@ final class cm_content_book_test extends \advanced_testcase {
         $this->assertStringNotContainsString('Subchapter of hidden chapter', $content);
     }
 }
-

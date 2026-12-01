@@ -102,22 +102,21 @@ EOF;
 
     /**
      * Constructor.
-     *
-     * @param source_selection_service $selectionservice Service deciding which sources are selectable.
-     * @param embedding_model_resolver $modelresolver Resolver of the embedding model of the current user.
-     * @param source_selection_store $selectionstore Store of the source selections of contexts.
-     * @param source_access $sourceaccess Checks whether a user may retrieve from a source.
-     * @param vecstore_factory $vecstorefactory Factory of the vector store drivers.
-     * @param search_query_builder $searchquerybuilder Builder of the text embedded for the similarity search.
-     * @param source_content_reader $contentreader Reader of the complete content of sources selected with their full content.
      */
     public function __construct(
+        /** @var source_selection_service Service deciding which sources are selectable. */
         private readonly source_selection_service $selectionservice,
+        /** @var embedding_model_resolver Resolver of the embedding model of the current user. */
         private readonly embedding_model_resolver $modelresolver,
+        /** @var source_selection_store Store of the source selections of contexts. */
         private readonly source_selection_store $selectionstore,
+        /** @var source_access Checks whether a user may retrieve from a source. */
         private readonly source_access $sourceaccess,
+        /** @var vecstore_factory Factory of the vector store drivers. */
         private readonly vecstore_factory $vecstorefactory,
+        /** @var search_query_builder Builder of the text embedded for the similarity search. */
         private readonly search_query_builder $searchquerybuilder,
+        /** @var source_content_reader Reader of the complete content of sources selected with their full content. */
         private readonly source_content_reader $contentreader,
     ) {
     }
@@ -232,8 +231,10 @@ EOF;
             return new rag_result('');
         }
 
-        $fullsources = array_filter($sources,
-            fn(source $source): bool => $modes[$source->get_id()] === source_selection_store::MODE_FULL);
+        $fullsources = array_filter(
+            $sources,
+            fn(source $source): bool => $modes[$source->get_id()] === source_selection_store::MODE_FULL
+        );
         [$includedtext, $fullreferences, $unreadablesources] = $this->get_full_contents($fullsources);
 
         [$retrievedtext, $references, $unavailablesources] = $this->search_sources(
@@ -385,8 +386,12 @@ EOF;
             if (!empty($externalfilter)) {
                 $filters = json_decode($externalfilter, true, flags: JSON_THROW_ON_ERROR);
             }
-            $queryresponse = $vecstore->query_collection((string) $source->get_externalcollection(), $embedding,
-                $candidates, $filters);
+            $queryresponse = $vecstore->query_collection(
+                (string) $source->get_externalcollection(),
+                $embedding,
+                $candidates,
+                $filters
+            );
             $matches = array_merge($matches, $this->get_matches($queryresponse));
         }
 

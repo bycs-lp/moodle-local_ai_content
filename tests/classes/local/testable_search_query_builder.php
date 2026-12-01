@@ -32,8 +32,6 @@ class testable_search_query_builder extends search_query_builder {
 
     /**
      * Constructor.
-     *
-     * @param string $generatedquery The query returned by the fake AI request, empty to simulate a failed request.
      */
     public function __construct(
         /** @var string The query returned by the fake AI request, empty to simulate a failed request. */

@@ -38,4 +38,3 @@ $observers = [
     // \local_ai_content\cm_content_extractor::get_content_change_events().
     ...\local_ai_content\local\observer::get_content_change_observers(),
 ];
-

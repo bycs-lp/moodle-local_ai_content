@@ -46,9 +46,6 @@ use Psr\Http\Message\ServerRequestInterface;
 class source_index {
     /**
      * Constructor.
-     *
-     * @param index_service $indexservice The indexing service.
-     * @param access_guard $accessguard Enforces the access rules for the current user.
      */
     public function __construct(
         /** @var index_service The indexing service. */
@@ -63,7 +60,7 @@ class source_index {
      *
      * @param ServerRequestInterface $request The request.
      * @param ResponseInterface $response The response.
-     * @return payload_response
+     * @return payload_response The started indexes (HTTP 202).
      */
     #[route(
         path: '/source-indexes',
@@ -110,7 +107,7 @@ class source_index {
      * @param ServerRequestInterface $request The request.
      * @param ResponseInterface $response The response.
      * @param int $contextId The active context id.
-     * @return payload_response
+     * @return payload_response The index states of the sources.
      */
     #[route(
         path: '/contexts/{contextId}/index-states',
@@ -147,4 +144,3 @@ class source_index {
         );
     }
 }
-

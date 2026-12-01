@@ -219,10 +219,3 @@ final class indexer_manager_test extends \advanced_testcase {
         }
     }
 }
-
-
-
-
-
-
-

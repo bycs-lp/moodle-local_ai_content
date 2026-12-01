@@ -61,4 +61,3 @@ class cm_content_lesson extends cm_content_extractor {
         return $this->format_with_intro($cm, $pagescontents);
     }
 }
-

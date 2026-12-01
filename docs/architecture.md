@@ -61,7 +61,7 @@ local_ai_manager (infrastructure): embedding purpose/tool, vecstore subplugins (
 | `query(model, vector, topk, filters)` | Similarity search in the model collection (empty if missing); filters: scalar = equality, array = IN |
 | `query_collection(collection, vector, topk, filters)` | Similarity search in a collection by backend name (external sources) |
 | `delete_embeddings(?model, int ...documentids)` / `drop_collection(model)` | Delete vectors (`null` = all models) / drop a model collection |
-| `vecstore_factory` | Load/create instances, `get_primary_vecstore()`, `set_primary()`, `delete_instance()` (dispatches hooks) |
+| `vecstore_factory` | Load/create instances, `find_primary_instance()`, `set_primary()`, `delete_instance()` (dispatches hooks) |
 
 - Responses: `local\vecstore_response` (code, errormessage, debuginfo, optional `vecstore_query_response` with `vector_record[]`).
   Search matches carry their score (`vector_record::get_score()`, cosine similarity), `null` for other reads (`get_document()`).

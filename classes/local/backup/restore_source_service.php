@@ -50,10 +50,6 @@ class restore_source_service {
 
     /**
      * Constructor.
-     *
-     * @param source_access $sourceaccess Checks whether a user may retrieve from a source.
-     * @param source_selection_service $selectionservice Service deciding which sources can be selected.
-     * @param source_selection_store $selectionstore Store of the source selections of contexts.
      */
     public function __construct(
         /** @var source_access Checks whether a user may retrieve from a source. */
@@ -79,8 +75,13 @@ class restore_source_service {
      * @param bool $reuse Whether identical documents of the target course are reused.
      * @return int The id of the restored or reused document.
      */
-    public function restore_document(string $restoreid, int $coursecontextid, \stdClass $data, int $usermodified,
-            bool $reuse): int {
+    public function restore_document(
+        string $restoreid,
+        int $coursecontextid,
+        \stdClass $data,
+        int $usermodified,
+        bool $reuse
+    ): int {
         if ($reuse) {
             if (!isset($this->reusabledocuments[$restoreid])) {
                 $this->reusabledocuments[$restoreid] = $this->get_document_ids_by_hash($coursecontextid);
@@ -130,8 +131,14 @@ class restore_source_service {
      * @param bool $coursereferences Whether references to sources of courses are kept.
      * @param int $userid The restoring user.
      */
-    public function restore_selection(int $contextid, array $modes, array $mappedids, bool $samesite, bool $coursereferences,
-            int $userid): void {
+    public function restore_selection(
+        int $contextid,
+        array $modes,
+        array $mappedids,
+        bool $samesite,
+        bool $coursereferences,
+        int $userid
+    ): void {
         if (!empty($this->selectionstore->get_modes_for_context($contextid))) {
             return;
         }
@@ -237,8 +244,12 @@ class restore_source_service {
 
         $ids = [];
         foreach ($documents as $document) {
-            $hash = $this->get_definition_hash($document->get_name(), $document->get_description(), $document->get_content(),
-                $document->get_citation()?->to_json());
+            $hash = $this->get_definition_hash(
+                $document->get_name(),
+                $document->get_description(),
+                $document->get_content(),
+                $document->get_citation()?->to_json()
+            );
             $ids[$hash][] = $document->get_id();
         }
         return $ids;
@@ -256,12 +267,9 @@ class restore_source_service {
     private function get_definition_hash(?string $name, ?string $description, ?string $content, ?string $citation): string {
         // The citation is normalised, as an empty citation may be stored as null or empty string.
         $citation = source_citation::from_json($citation)?->to_json() ?? '';
-        return hash('sha256', json_encode([(string) $name, (string) $description, (string) $content, $citation],
-            JSON_THROW_ON_ERROR));
+        return hash('sha256', json_encode(
+            [(string) $name, (string) $description, (string) $content, $citation],
+            JSON_THROW_ON_ERROR
+        ));
     }
 }
-
-
-
-
-

@@ -208,7 +208,7 @@ abstract class cm_content_extractor {
      *
      * @param \core_course\cm_info $cm The course module info object.
      * @param string[] $parts HTML content parts of the module (empty parts are skipped).
-     * @return string
+     * @return string The plain text of the description and the parts.
      */
     protected function format_with_intro(\core_course\cm_info $cm, array $parts): string {
         $parts = array_filter(
@@ -222,7 +222,7 @@ abstract class cm_content_extractor {
      * Normalize extracted module content to plain text.
      *
      * @param string $content Extracted content.
-     * @return string
+     * @return string The plain text, empty if there is no content.
      */
     protected function format_extracted_cm_content(string $content): string {
         $content = trim($content);
@@ -248,7 +248,7 @@ abstract class cm_content_extractor {
      *
      * @param \stored_file $file The file to process.
      * @param int $contextid Context id used for AI availability checks.
-     * @return string
+     * @return string The extracted text, empty if the file contains nothing to extract.
      * @throws \moodle_exception If the extraction fails.
      */
     protected function extract_content_from_file(\stored_file $file, int $contextid): string {
@@ -258,8 +258,3 @@ abstract class cm_content_extractor {
         return $extractor->extract_text_from_file($file, $contextid, (int) $USER->id, 'local_ai_content');
     }
 }
-
-
-
-
-
