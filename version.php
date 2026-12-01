@@ -31,7 +31,6 @@ $plugin->supported = [503, 503];
 $plugin->release = '0.1.2';
 $plugin->component = 'local_ai_content';
 $plugin->maturity = MATURITY_BETA;
-// TODO MBS-10900 Set the minimum versions of the dependencies before the release.
 $plugin->dependencies = [
-    'local_ai_manager' => ANY_VERSION,
+    'local_ai_manager' => 2026113002,
 ];
