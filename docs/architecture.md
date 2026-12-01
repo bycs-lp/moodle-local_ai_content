@@ -165,7 +165,7 @@ All services are obtained via DI with constructor injection, no static utilities
 | Frontend | `js/esm/src/source_manager.tsx` + `source_manager/repository.ts` (management page, mounted with `html_writer::react_component()`), `js/esm/src/source_selector.tsx` + `source_selector/data_manager.ts` (selection), shared: `source_ui.tsx` (section toggle, selected count, source label), `modal.ts` (core modals with React body), `strings.tsx` (string preload), `amd/src/source_selector.js` (AMD shim for block_ai_chat) |
 
 ### 3.3 Indexing
-1. Teacher shares sources on `manage_sources.php` (`PATCH …/contexts/{contextId}/sources`, single or bulk) or
+1. A user managing the sources shares them on `manage_sources.php` (`PATCH …/contexts/{contextId}/sources`, single or bulk) or
    clicks "Make searchable"/"Index with my embedding model" (`POST /source-indexes`, single or bulk) → `index_service::start()`:
    bind primary vecstore, queue `index_source_adhoc` (as triggering user, with the user's embedding model), index of this
    model `queued`. Indexes of other models stay. A content change of a document source re-indexes it with the editing
@@ -246,7 +246,7 @@ All services are obtained via DI with constructor injection, no static utilities
    (`source`, effective citation title, falls back to the source name) and the location inside the source (`location`,
    built from the vector locator and the citation `locatortype`; character offsets are omitted). Citation fields that may
    contain personal data (author, publisher, date, license) as well as URLs, ids and any user data are deliberately never
-   sent. Note that the title is entered freely by teachers, so like the chunk text itself it may contain whatever they
+   sent. Note that the title is entered freely by the users managing the sources, so like the chunk text itself it may contain whatever they
    wrote.
    **Prompt injection:** `<excerpt` / `<retrieved_excerpts` (opening and closing) inside chunk text and attributes are
    neutralized (`<` → `‹`), so retrieved content cannot break out of its excerpt block.

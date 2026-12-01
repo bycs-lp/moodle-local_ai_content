@@ -20,7 +20,7 @@
    answers ("the second point"). The purpose has no request limit by default; a limit is not recommended, see the warning
    in the quota configuration.
 
-## 2. Teachers (local_ai_content)
+## 2. Users managing sources (local_ai_content)
 1. Course navigation → Manage sources (`/local/ai_content/manage_sources.php?courseid=…`).
 2. Activities: "active for AI access" creates the source, "index" queues the adhoc task (cron required). Status is polled.
    Indexing uses your embedding model and quota. The status shows each embedding model the source is indexed with; if

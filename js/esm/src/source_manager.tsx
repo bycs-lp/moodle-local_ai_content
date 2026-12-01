@@ -272,7 +272,7 @@ function SharingStatus({state, indexingAvailable, disabled, onIndex}: {
     const indexLabel = use(state.hasIndex && state.currentModel !== null
         ? pluginString('indexwithmymodel', state.currentModel)
         : pluginString('makesearchable'));
-    // Teachers only need to know whether the content is searchable; the embedding models only matter if the content is
+    // Users only need to know whether the content is searchable; the embedding models only matter if the content is
     // not searchable with their own model yet.
     const otherModels = state.canIndexCurrentModel
         ? state.models.filter(model => model.status === 'indexed').map(model => model.model)
