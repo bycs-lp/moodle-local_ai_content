@@ -3,23 +3,28 @@
 Utility and service plugin for AI-related content handling in Moodle.
 
 `local_ai_content` is designed as a reusable foundation for other plugins that
-need to process content for AI workflows. It provides shared service interfaces,
+need to process content for AI workflows. It provides shared services,
 centralized processing logic and common operational features (cache, logging,
 privacy handling), so consuming plugins do not need to reimplement the same
 infrastructure.
 
-At the moment, the plugin ships with one production-ready service:
-**text extraction from Moodle files**.
+The plugin currently provides:
+
+- **Text extraction from Moodle files**.
+- **AI sources (RAG, retrieval augmented generation)**: course activities and
+  text documents are shared with AI, indexed in a vector database of
+  `local_ai_manager` and added to AI requests (e.g. in `block_ai_chat`).
+
+Detailed project documentation of the RAG feature: [docs/README.md](docs/README.md).
 
 ## Positioning
 
-- **Service plugin for other plugins** - not a standalone end-user feature plugin.
+- **Service plugin for other plugins** - not a standalone end-user feature plugin
+  (except the source management page for teachers).
 - **AI content utility layer** - central place for content preprocessing
   capabilities used by AI-enabled Moodle plugins.
 
-## Currently available service
-
-### Text extraction service
+## Text extraction service
 
 The text extraction service reads textual content from different file types
 (plain text, images, PDFs, office documents) using a configurable AI backend
@@ -27,7 +32,7 @@ and Moodle document conversion capabilities where required.
 
 Key behavior:
 
-- **Unified extraction API** via `\local_ai_content\extractor`.
+- **Unified extraction API** via `\local_ai_content\document_extractor`.
 - **Pluggable backend selection** (`local_ai_manager` ITT purpose or Moodle core
   AI subsystem, based on plugin settings).
 - **Content-hash caching** to avoid repeated expensive extraction runs.
@@ -38,7 +43,7 @@ Key behavior:
 Consumer plugins resolve the service via DI and call the extractor:
 
 ```php
-$extractor = \core\di::get(\local_ai_content\extractor::class);
+$extractor = \core\di::get(\local_ai_content\document_extractor::class);
 $text = $extractor->extract_text_from_file($file, $contextid, $userid, 'your_component');
 ```
 
@@ -61,8 +66,25 @@ in logging/auditing.
   backend.
 
 Availability depends on backend capabilities and server converter setup. Use the
-admin test page or `extractor::get_supported_extensions()` to inspect the
+admin test page or `document_extractor::get_supported_extensions()` to inspect the
 current effective support.
+
+## AI sources (RAG)
+
+- **Source management** (course navigation -> *Manage AI sources*, capability
+  `local/ai_content:managesources`): share activities and course or global text
+  documents with AI and index them with the embedding model of the current user.
+- **Source selection** (e.g. via the sources button of `block_ai_chat`, capability
+  `local/ai_content:selectsources`): select the sources used in a context,
+  searched via RAG or added completely to the prompt.
+- **Retrieval**: the selected sources are added to AI requests of all purposes via
+  the hook `\local_ai_manager\hook\additional_prompt_context`; the sources used are
+  returned in the result data (`contextdata.ragresult`).
+- **Public API** for other plugins: `\local_ai_content\content_sharing`
+  (`is_module_shared()`, `get_module_content()`).
+
+Requires `local_ai_manager` with an embedding tool and a vector database
+configured (see [docs/usage.md](docs/usage.md)).
 
 ## Error contract (text extraction)
 
@@ -90,11 +112,21 @@ Site administration -> Plugins -> Local plugins -> **AI Content Manager**:
 
 - **AI backend** - backend used by extraction paths that require AI.
 - **Cache lifetime (days)** - retention for extracted text cache entries.
+- **Extraction prompt** - prompt for AI image-to-text requests.
+- **Minimum similarity / maximum length of retrieved content** - defaults for
+  the RAG retrieval.
+- **Warning lengths of complete contents** - when the source selection warns
+  about adding complete sources to AI requests.
+- **Chunks per embedding request** - batch size when indexing a source.
 - **Test text extraction** - upload and inspect extraction behavior.
 
-Capability for test page access:
+Capabilities:
 
-- `local/ai_content:testextraction`
+- `local/ai_content:testextraction` - test page access.
+- `local/ai_content:managesources` - manage sources.
+- `local/ai_content:selectsources` - select the sources of a context.
+- `local/ai_content:usesource` - use sources of a course.
+- `local/ai_content:useglobalsources` - use global sources.
 
 ## PDF rendering recommendation
 
@@ -122,9 +154,8 @@ in system `PATH`.
 ## Roadmap direction
 
 `local_ai_content` is intended to host additional reusable AI content services
-in the future (for example, normalization, chunking, metadata enrichment, or
-other preprocessing utilities), while keeping a stable service-plugin contract
-for consuming plugins.
+in the future (for example, normalization or metadata enrichment), while keeping
+a stable service-plugin contract for consuming plugins.
 
 ## License ##
 
