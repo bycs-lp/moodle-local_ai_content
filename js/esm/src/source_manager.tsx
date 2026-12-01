@@ -799,7 +799,8 @@ function SourceManagerContent({contextid}: Props) {
         }
 
         await runAction(async () => {
-            applyPayload(await deleteDocument(contextid, document.id));
+            await deleteDocument(contextid, document.id);
+            applyPayload(await getSources(contextid));
         });
     };
 

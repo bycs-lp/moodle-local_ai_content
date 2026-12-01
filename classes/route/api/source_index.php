@@ -79,7 +79,8 @@ class source_index {
             ),
         ),
         responses: [
-            new route_response(statuscode: 200, description: 'OK'),
+            // The indexing runs in adhoc tasks, so the request is only accepted.
+            new route_response(statuscode: 202, description: 'Accepted'),
         ],
     )]
     #[scopeset(new \local_ai_content\route\scope\source\read(), new \local_ai_content\route\scope\source\write())]
@@ -99,7 +100,7 @@ class source_index {
                 'items' => array_map(static fn(index_state $state): array => $state->to_array(), $states),
             ],
             request: $request,
-            response: $response,
+            response: $response->withStatus(202),
         );
     }
 

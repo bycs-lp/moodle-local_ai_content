@@ -220,9 +220,7 @@ class source_management {
         $createdresponse = $response->withStatus(201)->withHeader('Location', $location);
 
         return new payload_response(
-            payload: [
-                'item' => $this->managementservice->get_document_item($documentsource),
-            ],
+            payload: $this->managementservice->get_document_item($documentsource),
             request: $request,
             response: $createdresponse,
         );
@@ -305,7 +303,7 @@ class source_management {
      * @param ResponseInterface $response
      * @param int $contextId The active context id.
      * @param int $sourceId The document source id.
-     * @return payload_response
+     * @return ResponseInterface The empty response.
      */
     #[route(
         path: '/contexts/{contextId}/document-sources/{sourceId}',
@@ -325,10 +323,7 @@ class source_management {
             ),
         ],
         responses: [
-            new \core\router\schema\response\response(
-                statuscode: 200,
-                description: 'OK',
-            ),
+            new \core\router\response\empty_response(),
         ],
     )]
     #[scopeset(new \local_ai_content\route\scope\source\read(), new \local_ai_content\route\scope\source\write())]
@@ -337,16 +332,12 @@ class source_management {
         ResponseInterface $response,
         int $contextId,
         int $sourceId,
-    ): payload_response {
+    ): ResponseInterface {
         $coursecontext = $this->accessguard->require_manage_access(\context_helper::instance_by_id($contextId, MUST_EXIST));
 
         $this->managementservice->delete_document($coursecontext, $sourceId);
 
-        return new payload_response(
-            payload: $this->managementservice->get_overview($coursecontext),
-            request: $request,
-            response: $response,
-        );
+        return $response->withStatus(204);
     }
 
     /**

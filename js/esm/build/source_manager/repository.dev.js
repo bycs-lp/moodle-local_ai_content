@@ -26,7 +26,9 @@ const createDocument = /* @__PURE__ */ __name(async (contextId, scope, fields) =
   await request("POST", `contexts/${contextId}/document-sources`, { scope, ...fields });
 }, "createDocument");
 const updateDocument = /* @__PURE__ */ __name(async (contextId, sourceId, fields) => request("PATCH", `contexts/${contextId}/document-sources/${sourceId}`, fields), "updateDocument");
-const deleteDocument = /* @__PURE__ */ __name(async (contextId, sourceId) => request("DELETE", `contexts/${contextId}/document-sources/${sourceId}`), "deleteDocument");
+const deleteDocument = /* @__PURE__ */ __name(async (contextId, sourceId) => {
+  await Fetch.request(COMPONENT, `contexts/${contextId}/document-sources/${sourceId}`, { method: "DELETE" });
+}, "deleteDocument");
 export {
   createDocument,
   deleteDocument,

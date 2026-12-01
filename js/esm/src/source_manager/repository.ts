@@ -207,8 +207,9 @@ export const updateDocument = async (contextId: number, sourceId: number, fields
  *
  * @param contextId The context of the course.
  * @param sourceId The document source to delete.
- * @returns The sources after the change.
  */
-export const deleteDocument = async (contextId: number, sourceId: number): Promise<SourceOverview> =>
-    request('DELETE', `contexts/${contextId}/document-sources/${sourceId}`);
+export const deleteDocument = async (contextId: number, sourceId: number): Promise<void> => {
+    // The response has no content.
+    await Fetch.request(COMPONENT, `contexts/${contextId}/document-sources/${sourceId}`, {method: 'DELETE'});
+};
 
