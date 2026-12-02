@@ -87,6 +87,9 @@ class source {
     /** @var int Modified timestamp. */
     protected int $timemodified = 0;
 
+    /** @var ?string View URL of the course module of a module source, empty if it has none, null if not resolved yet. */
+    protected ?string $moduleurl = null;
+
     /**
      * Constructor.
      *
@@ -285,6 +288,7 @@ class source {
         $this->usermodified = (int)$record->usermodified;
         $this->timecreated = (int)$record->timecreated;
         $this->timemodified = (int)$record->timemodified;
+        $this->moduleurl = null;
     }
 
     /**
@@ -312,6 +316,7 @@ class source {
      */
     public function set_cmid(?int $cmid): void {
         $this->cmid = $cmid;
+        $this->moduleurl = null;
     }
 
     /**
@@ -608,6 +613,7 @@ class source {
      * source: an empty title falls back to the source name, and for internal module sources an empty URL is
      * derived from the related course module. External sources are expected to carry their own citation.
      * The derived values are only set on a copy, the stored citation of this source is never modified.
+     * To derive the URLs of many module sources with a single query, call {@see preload_module_urls()} beforehand.
      *
      * @return source_citation the effective citation (may still be empty if nothing could be derived)
      */
@@ -619,9 +625,11 @@ class source {
         }
 
         if ($citation->get_url() === '' && $this->sourcetype === self::TYPE_MODULE) {
-            $url = $this->derive_module_url($this->cmid);
-            if ($url !== '') {
-                $citation->set_url($url);
+            if ($this->moduleurl === null) {
+                self::preload_module_urls([$this]);
+            }
+            if ($this->moduleurl !== '') {
+                $citation->set_url($this->moduleurl);
             }
         }
 
@@ -629,16 +637,44 @@ class source {
     }
 
     /**
-     * Derives the view URL of a course module from its id.
+     * Resolves the view URLs of the course modules of module sources with a single query.
      *
-     * @param int $cmid The course module id.
-     * @return string The module view URL, or an empty string if it could not be derived.
+     * The URLs are kept in the sources and used by {@see get_effective_citation()}.
+     *
+     * @param self[] $sources Sources of any type, only module sources are resolved.
      */
-    protected function derive_module_url(int $cmid): string {
-        $cm = get_coursemodule_from_id('', $cmid, 0, false, IGNORE_MISSING);
-        if (!$cm) {
-            return '';
+    public static function preload_module_urls(array $sources): void {
+        global $DB;
+
+        $cmids = [];
+        foreach ($sources as $source) {
+            if ($source->sourcetype !== self::TYPE_MODULE) {
+                continue;
+            }
+            // A module source may lack its course module (e.g. inconsistent data after a restore), it then has no URL.
+            $source->moduleurl = '';
+            if ($source->cmid !== null) {
+                $cmids[$source->cmid] = $source->cmid;
+            }
         }
-        return (new \moodle_url('/mod/' . $cm->modname . '/view.php', ['id' => $cm->id]))->out(false);
+        if (empty($cmids)) {
+            return;
+        }
+
+        [$insql, $params] = $DB->get_in_or_equal(array_values($cmids), SQL_PARAMS_NAMED, 'cm');
+        $modnames = $DB->get_records_sql_menu(
+            "SELECT cm.id, m.name
+               FROM {course_modules} cm
+               JOIN {modules} m ON m.id = cm.module
+              WHERE cm.id {$insql}",
+            $params
+        );
+        foreach ($sources as $source) {
+            // Course modules which do not exist anymore are omitted by the query.
+            if ($source->sourcetype === self::TYPE_MODULE && isset($modnames[$source->cmid])) {
+                $source->moduleurl = (new \moodle_url('/mod/' . $modnames[$source->cmid] . '/view.php', ['id' => $source->cmid]))
+                    ->out(false);
+            }
+        }
     }
 }

@@ -88,4 +88,89 @@ final class source_test extends \advanced_testcase {
 
         $this->assertSame(2000, source::get_record(['id' => $source->get_id()])->get_timecreated());
     }
+
+    /**
+     * A module source without course module gets no derived URL.
+     */
+    public function test_get_effective_citation_without_cmid(): void {
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        /** @var \local_ai_content_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_ai_content');
+        $source = $generator->create_source([
+            'contextid' => \core\context\course::instance($course->id)->id,
+            'sourcetype' => source::TYPE_MODULE,
+            'name' => 'Module without cm',
+        ]);
+
+        $citation = $source->get_effective_citation();
+
+        $this->assertSame('Module without cm', $citation->get_title());
+        $this->assertSame('', $citation->get_url());
+    }
+
+    /**
+     * A module source derives the view URL of its course module without preloading.
+     */
+    public function test_get_effective_citation_derives_module_url(): void {
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        /** @var \local_ai_content_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_ai_content');
+        $source = $generator->create_source([
+            'contextid' => \core\context\module::instance($page->cmid)->id,
+            'sourcetype' => source::TYPE_MODULE,
+            'cmid' => (int) $page->cmid,
+        ]);
+
+        $this->assertSame(
+            (new \moodle_url('/mod/page/view.php', ['id' => $page->cmid]))->out(false),
+            $source->get_effective_citation()->get_url()
+        );
+    }
+
+    /**
+     * Preloading resolves the module URLs of many sources with one query, the citations then need no DB access.
+     */
+    public function test_preload_module_urls(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $assign = $this->getDataGenerator()->create_module('assign', ['course' => $course->id]);
+        $deleted = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        /** @var \local_ai_content_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_ai_content');
+        $coursecontextid = \core\context\course::instance($course->id)->id;
+        $created = [];
+        foreach ([$page, $assign, $deleted] as $module) {
+            $created[] = $generator->create_source([
+                'contextid' => \core\context\module::instance($module->cmid)->id,
+                'sourcetype' => source::TYPE_MODULE,
+                'cmid' => (int) $module->cmid,
+            ]);
+        }
+        $created[] = $generator->create_source(['contextid' => $coursecontextid, 'sourcetype' => source::TYPE_MODULE]);
+        $created[] = $generator->create_source(['contextid' => $coursecontextid, 'sourcetype' => source::TYPE_DOCUMENT]);
+        // Simulate inconsistent data: the course module of a source does not exist anymore.
+        $DB->delete_records('course_modules', ['id' => $deleted->cmid]);
+        $sources = source::get_records_by_ids(array_map(fn(source $source): int => $source->get_id(), $created));
+
+        $reads = $DB->perf_get_reads();
+        source::preload_module_urls($sources);
+        $this->assertSame(1, $DB->perf_get_reads() - $reads);
+
+        $reads = $DB->perf_get_reads();
+        $urls = array_map(fn(source $source): string => $source->get_effective_citation()->get_url(), $sources);
+        $this->assertSame(0, $DB->perf_get_reads() - $reads);
+        $this->assertSame((new \moodle_url('/mod/page/view.php', ['id' => $page->cmid]))->out(false), $urls[$created[0]->get_id()]);
+        $this->assertSame(
+            (new \moodle_url('/mod/assign/view.php', ['id' => $assign->cmid]))->out(false),
+            $urls[$created[1]->get_id()]
+        );
+        $this->assertSame('', $urls[$created[2]->get_id()]);
+        $this->assertSame('', $urls[$created[3]->get_id()]);
+        $this->assertSame('', $urls[$created[4]->get_id()]);
+    }
 }

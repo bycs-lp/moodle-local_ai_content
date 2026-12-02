@@ -230,6 +230,8 @@ EOF;
         if (empty($sources)) {
             return new rag_result('');
         }
+        // The citations of all sources are needed for the result, so their module URLs are resolved at once.
+        source::preload_module_urls($sources);
 
         $fullsources = array_filter(
             $sources,
@@ -607,7 +609,9 @@ EOF;
             }
         }
         if (!empty($missing)) {
-            $sourcesbyid += source::get_records_by_ids(array_values($missing));
+            $missingsources = source::get_records_by_ids(array_values($missing));
+            source::preload_module_urls($missingsources);
+            $sourcesbyid += $missingsources;
         }
         return $sourcesbyid;
     }
