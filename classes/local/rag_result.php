@@ -43,7 +43,7 @@ class rag_result {
     /** @var source_reference[] Sources ordered by relevance. */
     protected array $sources;
 
-    /** @var array[] Selected sources which could not be used, each with the keys sourceid, name and reason. */
+    /** @var unavailable_source[] Selected sources which could not be used. */
     protected array $unavailablesources;
 
     /**
@@ -51,8 +51,7 @@ class rag_result {
      *
      * @param string $retrievedtext Retrieved text chunks.
      * @param source_reference[] $sources Source references.
-     * @param array[] $unavailablesources Selected sources which could not be used, each with the keys sourceid (int),
-     *  name (string) and reason (one of the UNAVAILABLE_* constants).
+     * @param unavailable_source[] $unavailablesources Selected sources which could not be used.
      * @param string $includedtext Complete contents of the sources selected with their full content.
      */
     public function __construct(
@@ -106,7 +105,7 @@ class rag_result {
     /**
      * Get the selected sources which could not be used.
      *
-     * @return array[] Each with the keys sourceid, name and reason.
+     * @return unavailable_source[] The unavailable sources.
      */
     public function get_unavailable_sources(): array {
         return $this->unavailablesources;
@@ -126,17 +125,16 @@ class rag_result {
      * copy of possibly very long texts with every request.
      *
      * @return array{sources: array[], unavailableSources: array[]} the references of the sources used (see
-     *  {@see source_reference::to_array()}) and the selected sources which could not be used, each with the keys sourceId,
-     *  name and reason
+     *  {@see source_reference::to_array()}) and the selected sources which could not be used (see
+     *  {@see unavailable_source::to_array()})
      */
     public function to_array(): array {
         return [
             'sources' => array_map(static fn(source_reference $source): array => $source->to_array(), $this->sources),
-            'unavailableSources' => array_map(static fn(array $source): array => [
-                'sourceId' => $source['sourceid'],
-                'name' => $source['name'],
-                'reason' => $source['reason'],
-            ], $this->unavailablesources),
+            'unavailableSources' => array_map(
+                static fn(unavailable_source $source): array => $source->to_array(),
+                $this->unavailablesources
+            ),
         ];
     }
 }

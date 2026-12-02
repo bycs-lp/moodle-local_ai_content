@@ -97,7 +97,7 @@ class source_selection {
         $selection = $this->selectionservice->get_selection($contextId);
 
         return new payload_response(
-            payload: $groupedsources + $selection + [
+            payload: $groupedsources->to_array() + $selection->to_array() + [
                 'canSelect' => has_capability('local/ai_content:selectsources', $context),
                 // Config values, the frontend warns about complete contents above these lengths.
                 'fullContentWarnChars' => (int) get_config('local_ai_content', 'fullcontentwarnchars'),
@@ -235,9 +235,13 @@ class source_selection {
 
         // The router has already validated the required query parameter.
         $sourcecourseid = (int)$request->getQueryParams()['sourceCourseId'];
+        $sources = $this->selectionservice->get_importable_sources_for_course($contextId, $sourcecourseid)->to_array();
 
         return new payload_response(
-            payload: $this->selectionservice->get_importable_sources_for_course($contextId, $sourcecourseid),
+            payload: [
+                'courseActivities' => $sources['courseActivities'],
+                'courseDocuments' => $sources['courseDocuments'],
+            ],
             request: $request,
             response: $response,
         );
@@ -290,14 +294,25 @@ class source_selection {
         $this->accessguard->require_capability('local/ai_content:selectsources', $context);
 
         $body = (array)$request->getParsedBody();
-        $selectedsourceids = clean_param((string)($body['selectedSourceIds'] ?? ''), PARAM_SEQUENCE);
+        $selectedsourceids = $this->parse_sequence((string)($body['selectedSourceIds'] ?? ''));
         // Optional, without it all selected sources are searched.
-        $fullsourceids = clean_param((string)($body['fullSourceIds'] ?? ''), PARAM_SEQUENCE);
+        $fullsourceids = $this->parse_sequence((string)($body['fullSourceIds'] ?? ''));
 
         return new payload_response(
-            payload: $this->selectionservice->save_selection($contextId, $selectedsourceids, $fullsourceids),
+            payload: $this->selectionservice->save_selection($contextId, $selectedsourceids, $fullsourceids)->to_array(),
             request: $request,
             response: $response,
         );
+    }
+
+    /**
+     * Parse a comma-separated list of ids of the request body.
+     *
+     * @param string $sequence The comma-separated ids, invalid lists are treated as empty.
+     * @return int[] The ids.
+     */
+    private function parse_sequence(string $sequence): array {
+        $sequence = clean_param($sequence, PARAM_SEQUENCE);
+        return $sequence === '' ? [] : array_map('intval', explode(',', $sequence));
     }
 }

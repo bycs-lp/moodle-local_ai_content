@@ -65,7 +65,7 @@ class index_state {
         private readonly string $debuginfo,
         /** @var int Timestamp of the last successful indexing run of any embedding model. */
         private readonly int $lastindexed,
-        /** @var array States of the single embedding models, see {@see self::build_model_state()}. */
+        /** @var model_index_state[] States of the single embedding models. */
         private readonly array $models,
         /** @var ?string Embedding model of the current user, null if the user has none. */
         private readonly ?string $currentmodel,
@@ -88,7 +88,7 @@ class index_state {
         $models = [];
         foreach ($indexes as $index) {
             $lastindexed = max($lastindexed, $index->get_lastindexed());
-            $models[] = self::build_model_state($index);
+            $models[] = model_index_state::from_index($index);
             $precedence = array_search($index->get_status(), self::STATUS_PRECEDENCE, true);
             if ($summarizing === null || $precedence < array_search($summarizing->get_status(), self::STATUS_PRECEDENCE, true)) {
                 $summarizing = $index;
@@ -178,24 +178,9 @@ class index_state {
             'message' => $this->message,
             'debugInfo' => $this->debuginfo,
             'lastIndexedAt' => $this->lastindexed > 0 ? gmdate('c', $this->lastindexed) : null,
-            'models' => $this->models,
+            'models' => array_map(static fn(model_index_state $model): array => $model->to_array(), $this->models),
             'currentModel' => $this->currentmodel,
             'canIndexCurrentModel' => $this->canindexcurrentmodel,
-        ];
-    }
-
-    /**
-     * Build the API representation of the state of one embedding model.
-     *
-     * @param model_index $index The index of the embedding model.
-     * @return array The API representation.
-     */
-    private static function build_model_state(model_index $index): array {
-        return [
-            'model' => $index->get_embeddingmodel(),
-            'status' => $index->get_status(),
-            'statusLabel' => get_string('indexingstatus_' . $index->get_status(), 'local_ai_content'),
-            'lastIndexedAt' => $index->get_lastindexed() > 0 ? gmdate('c', $index->get_lastindexed()) : null,
         ];
     }
 

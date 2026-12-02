@@ -19,8 +19,8 @@ namespace local_ai_content\local;
 /**
  * Builder of the entries and the section tree of the source-selection UI.
  *
- * Only builds the entries of sources already found selectable and accessible by {@see source_selection_service}, the
- * format of an entry is described in {@see source_selection_service::get_grouped_sources_for_context()}.
+ * Only builds the entries ({@see selectable_source}) of sources already found selectable and accessible by
+ * {@see source_selection_service}.
  *
  * @package    local_ai_content
  * @copyright  2026 ISB Bayern
@@ -50,15 +50,15 @@ class source_selection_tree_builder {
      * @param array<int, source> $sourcebycmid The module sources of the course indexed by course module id.
      * @param array<int, string[]> $modes The selection modes of the sources indexed by source id, empty for sources which
      *  cannot be selected.
-     * @return array{0: array[], 1: array<int, array{id: int, name: string}>} The source entries and, if the course format
-     *  uses sections, the sections containing at least one entry (empty otherwise).
+     * @return course_activity_sources The source entries and, if the course format uses sections, the sections containing
+     *  at least one entry.
      */
     public function build_module_entries(
         \core_course\modinfo $modinfo,
         string $origin,
         array $sourcebycmid,
         array $modes,
-    ): array {
+    ): course_activity_sources {
         $structure = $this->coursestructure->get_sections($modinfo);
         $usessections = $structure['usessections'];
         $entries = [];
@@ -70,22 +70,21 @@ class source_selection_tree_builder {
                 if (!$cm->uservisible || $modulesource === null || $modes[$modulesource->get_id()] === []) {
                     continue;
                 }
-                $entry = $this->build_entry(
+                $entries[] = $this->build_entry(
                     $modulesource,
                     format_string($cm->name, true, ['context' => $cm->context]),
                     $origin,
                     $modes[$modulesource->get_id()],
-                    $cm
+                    $cm,
+                    $usessections ? $section['id'] : null
                 );
-                $entry['sectionId'] = $usessections ? $section['id'] : null;
-                $entries[] = $entry;
                 $sectionhasentries = true;
             }
             if ($usessections && $sectionhasentries) {
-                $sections[] = ['id' => $section['id'], 'name' => $section['name']];
+                $sections[] = new selectable_source_section($section['id'], $section['name']);
             }
         }
-        return [$entries, $sections];
+        return new course_activity_sources($entries, $sections);
     }
 
     /**
@@ -96,7 +95,8 @@ class source_selection_tree_builder {
      * @param string $origin The formatted name of the course or system the source belongs to.
      * @param string[] $modes The selection modes of the source, see {@see source_selection_service::get_selectable_modes()}.
      * @param ?\core_course\cm_info $cm The course module of a module source, null for other sources.
-     * @return array The entry in the format described in {@see source_selection_service::get_grouped_sources_for_context()}.
+     * @param ?int $sectionid The id of the course section of an activity in a course format with sections, null otherwise.
+     * @return selectable_source The entry.
      */
     public function build_entry(
         source $source,
@@ -104,53 +104,48 @@ class source_selection_tree_builder {
         string $origin,
         array $modes,
         ?\core_course\cm_info $cm = null,
-    ): array {
+        ?int $sectionid = null,
+    ): selectable_source {
         $typename = match ($source->get_sourcetype()) {
             source::TYPE_MODULE => $cm !== null ? $this->get_module_type_name($cm->modname) : '',
             source::TYPE_DOCUMENT => get_string('sourcetype_document', 'local_ai_content'),
             default => get_string('sourcetype_external', 'local_ai_content'),
         };
-        return [
-            'id' => $source->get_id(),
-            'cmId' => $source->get_cmid(),
-            'name' => $name,
-            'sourceType' => $source->get_sourcetype(),
-            'typeName' => $typename,
-            'iconUrl' => $cm !== null ? $cm->get_icon_url()->out(false) : '',
-            'origin' => $origin,
-            'modes' => $modes,
-            'contentLength' => $source->get_contentlength(),
-            'sectionId' => null,
-        ];
+        return new selectable_source(
+            $source->get_id(),
+            $source->get_cmid(),
+            $name,
+            $source->get_sourcetype(),
+            $typename,
+            $cm !== null ? $cm->get_icon_url()->out(false) : '',
+            $origin,
+            $modes,
+            $source->get_contentlength(),
+            $sectionid,
+        );
     }
 
     /**
-     * Add the flag "outdated" to grouped source entries.
+     * Set the flag "outdated" of grouped source entries.
      *
      * A source is outdated if its index for the embedding model of the current user is outdated, as this is the index
      * searched on retrieval.
      *
-     * @param array<string, array[]> $groups Source entries grouped by any key, each entry with the key "id".
-     * @return array<string, array[]> The groups with the key "outdated" added to every entry.
+     * @param selectable_source_groups $groups The grouped source entries.
+     * @return selectable_source_groups The groups with the flag set on every entry.
      */
-    public function add_outdated_flags(array $groups): array {
+    public function add_outdated_flags(selectable_source_groups $groups): selectable_source_groups {
         $model = $this->modelresolver->get_current_model();
-        $sourceids = [];
-        foreach ($groups as $entries) {
-            foreach ($entries as $entry) {
-                $sourceids[] = (int) $entry['id'];
-            }
-        }
         // Without an embedding model the user cannot search any source, so nothing is outdated for them.
-        $indexes = $model === null ? [] : model_index::get_for_sources($sourceids);
-
-        foreach ($groups as $key => $entries) {
-            foreach ($entries as $position => $entry) {
-                $index = $indexes[(int) $entry['id']][$model] ?? null;
-                $groups[$key][$position]['outdated'] = $index?->get_status() === model_index::STATUS_OUTDATED;
-            }
+        if ($model === null) {
+            return $groups;
         }
-        return $groups;
+        $sourceids = array_map(static fn(selectable_source $entry): int => $entry->id, $groups->get_sources());
+        $indexes = model_index::get_for_sources($sourceids);
+
+        return $groups->map_sources(static fn(selectable_source $entry): selectable_source => $entry->with_outdated(
+            ($indexes[$entry->id][$model] ?? null)?->get_status() === model_index::STATUS_OUTDATED
+        ));
     }
 
     /**

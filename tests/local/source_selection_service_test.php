@@ -25,6 +25,9 @@ namespace local_ai_content\local;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(source_selection_service::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(source_selection_tree_builder::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(selectable_source::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(selectable_source_groups::class)]
 final class source_selection_service_test extends \advanced_testcase {
     /**
      * Ensure non-course contexts still include global documents.
@@ -45,13 +48,10 @@ final class source_selection_service_test extends \advanced_testcase {
 
         $groups = \core\di::get(source_selection_service::class)->get_grouped_sources_for_context(\context_system::instance()->id);
 
-        $this->assertArrayHasKey('globalDocuments', $groups);
-        $this->assertArrayHasKey('courseActivities', $groups);
-        $this->assertArrayHasKey('externalSources', $groups);
-        $this->assertCount(1, $groups['globalDocuments']);
-        $this->assertEquals($globalsource->get_id(), (int)$groups['globalDocuments'][0]['id']);
-        $this->assertSame([], $groups['courseActivities']);
-        $this->assertSame([], $groups['externalSources']);
+        $this->assertCount(1, $groups->globaldocuments);
+        $this->assertSame($globalsource->get_id(), $groups->globaldocuments[0]->id);
+        $this->assertSame([], $groups->courseactivities);
+        $this->assertSame([], $groups->externalsources);
     }
 
     /**
@@ -145,11 +145,11 @@ final class source_selection_service_test extends \advanced_testcase {
 
         $groups = \core\di::get(source_selection_service::class)->get_grouped_sources_for_context(\context_system::instance()->id);
 
-        $entries = array_column($groups['globalDocuments'], null, 'id');
+        $entries = array_column($groups->globaldocuments, null, 'id');
         if ($expectedmodes === []) {
             $this->assertArrayNotHasKey($globalsource->get_id(), $entries);
         } else {
-            $this->assertSame($expectedmodes, $entries[$globalsource->get_id()]['modes']);
+            $this->assertSame($expectedmodes, $entries[$globalsource->get_id()]->modes);
         }
     }
 
@@ -201,8 +201,8 @@ final class source_selection_service_test extends \advanced_testcase {
 
         $groups = \core\di::get(source_selection_service::class)->get_grouped_sources_for_context(\context_system::instance()->id);
 
-        $this->assertCount(1, $groups['globalDocuments']);
-        $this->assertSame($expected, $groups['globalDocuments'][0]['outdated']);
+        $this->assertCount(1, $groups->globaldocuments);
+        $this->assertSame($expected, $groups->globaldocuments[0]->outdated);
     }
 
     /**
@@ -266,13 +266,13 @@ final class source_selection_service_test extends \advanced_testcase {
 
         $groups = \core\di::get(source_selection_service::class)->get_grouped_sources_for_context($coursecontextid);
 
-        $external = array_column($groups['externalSources'], null, 'id');
+        $external = array_column($groups->externalsources, null, 'id');
         $this->assertEqualsCanonicalizing([$othermodule->get_id(), $otherdocument->get_id()], array_keys($external));
-        $this->assertSame('Other course', $external[$othermodule->get_id()]['origin']);
-        $this->assertSame('Other course', $external[$otherdocument->get_id()]['origin']);
-        $this->assertSame(get_string('modulename', 'mod_page'), $external[$othermodule->get_id()]['typeName']);
-        $this->assertNotSame('', $external[$othermodule->get_id()]['iconUrl']);
-        $this->assertSame([(int) $owndocument->get_id()], array_map('intval', array_column($groups['courseDocuments'], 'id')));
+        $this->assertSame('Other course', $external[$othermodule->get_id()]->origin);
+        $this->assertSame('Other course', $external[$otherdocument->get_id()]->origin);
+        $this->assertSame(get_string('modulename', 'mod_page'), $external[$othermodule->get_id()]->typename);
+        $this->assertNotSame('', $external[$othermodule->get_id()]->iconurl);
+        $this->assertSame([$owndocument->get_id()], array_column($groups->coursedocuments, 'id'));
     }
 
     /**
@@ -301,30 +301,30 @@ final class source_selection_service_test extends \advanced_testcase {
         $generator->create_model_index(['sourceid' => $inaccessible->get_id()]);
         $nonexistentid = $inaccessible->get_id() + 1000;
 
-        $requested = implode(',', [
+        $requested = [
             $nonexistentid,
             $inaccessible->get_id(),
             $disabled->get_id(),
             $notindexedsearch->get_id(),
             $notindexedfull->get_id(),
             $valid->get_id(),
-        ]);
-        $requestedfull = implode(',', [$disabled->get_id(), $notindexedfull->get_id()]);
+        ];
+        $requestedfull = [$disabled->get_id(), $notindexedfull->get_id()];
         $service = \core\di::get(source_selection_service::class);
         $saved = $service->save_selection($coursecontext->id, $requested, $requestedfull);
 
         $expected = [
-            'selectedSourceIds' => $valid->get_id() . ',' . $notindexedfull->get_id(),
-            'fullSourceIds' => (string)$notindexedfull->get_id(),
+            $valid->get_id() => source_selection_store::MODE_SEARCH,
+            $notindexedfull->get_id() => source_selection_store::MODE_FULL,
         ];
-        $this->assertSame($expected, $saved);
-        $this->assertSame($expected, $service->get_selection($coursecontext->id));
+        $this->assertSame($expected, $saved->modes);
+        $this->assertSame($expected, $service->get_selection($coursecontext->id)->modes);
     }
 
     /**
      * Ensure an empty selection clears the stored selection.
      */
-    public function test_save_selection_with_empty_string_clears_selection(): void {
+    public function test_save_selection_with_empty_selection_clears_selection(): void {
         $this->resetAfterTest();
         $this->setAdminUser();
         $contextid = \context_system::instance()->id;
@@ -333,12 +333,11 @@ final class source_selection_service_test extends \advanced_testcase {
         $source = $generator->create_source(['contextid' => $contextid]);
         $generator->create_model_index(['sourceid' => $source->get_id()]);
         $service = \core\di::get(source_selection_service::class);
-        $service->save_selection($contextid, (string)$source->get_id());
+        $service->save_selection($contextid, [$source->get_id()]);
 
-        $saved = $service->save_selection($contextid, '');
+        $saved = $service->save_selection($contextid, []);
 
-        $expected = ['selectedSourceIds' => '', 'fullSourceIds' => ''];
-        $this->assertSame($expected, $saved);
-        $this->assertSame($expected, $service->get_selection($contextid));
+        $this->assertSame([], $saved->modes);
+        $this->assertSame([], $service->get_selection($contextid)->modes);
     }
 }

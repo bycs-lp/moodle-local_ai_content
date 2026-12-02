@@ -33,7 +33,7 @@ class rag_result_builder {
     /** @var source_reference[] The references of the used sources in the order of their use, without duplicates. */
     private array $references = [];
 
-    /** @var array[] The unavailable sources in the format of {@see rag_result::get_unavailable_sources()}. */
+    /** @var unavailable_source[] The unavailable sources. */
     private array $unavailablesources = [];
 
     /**
@@ -88,7 +88,7 @@ class rag_result_builder {
      * @param string $reason one of the rag_result::UNAVAILABLE_* constants
      */
     public function add_unavailable(int $sourceid, string $name, string $reason): void {
-        $this->unavailablesources[] = ['sourceid' => $sourceid, 'name' => $name, 'reason' => $reason];
+        $this->unavailablesources[] = new unavailable_source($sourceid, $name, $reason);
     }
 
     /**

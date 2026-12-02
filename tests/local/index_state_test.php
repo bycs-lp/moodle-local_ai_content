@@ -26,6 +26,7 @@ namespace local_ai_content\local;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(index_state::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(model_index_state::class)]
 final class index_state_test extends \advanced_testcase {
     /**
      * Data provider for test_from_source_summarizes_status.

@@ -57,32 +57,13 @@ class source_selection_service {
      * and the system context, and the sources of other courses already selected in the context (external sources). Only
      * sources passing {@see is_selectable()} are returned.
      *
-     * Each entry contains:
-     *  - id            (int)     the local_ai_content_sources record ID
-     *  - cmId          (?int)    the course module ID for module sources, null otherwise
-     *  - name          (string)  the source display name
-     *  - sourceType    (string)  one of source::TYPE_*
-     *  - typeName      (string)  the human-readable type of the source (activity type for module sources)
-     *  - iconUrl       (string)  the url of the activity icon for module sources, empty otherwise
-     *  - origin        (string)  the name of the course or system the source belongs to
-     *  - modes         (string[]) the selection modes the source can be selected with, see {@see get_selectable_modes()}
-     *  - contentLength (?int)    the number of characters of the content, null if unknown
-     *  - sectionId     (?int)    the id of the course section of activities in a course format with sections, null otherwise
-     *  - outdated      (bool)    whether the index for the embedding model of the current user is outdated
-     *
-     * The course activities are in the order of the course page. In course formats with sections, courseSections lists the
-     * sections containing at least one of the activities in course order, the activities reference them by sectionId.
+     * The course activities are in the order of the course page. In course formats with sections, the course sections are
+     * the sections containing at least one of the activities in course order, the activities reference them by section id.
      *
      * @param int $contextid Any Moodle context ID.
-     * @return array{
-     *   globalDocuments: array,
-     *   courseActivities: array,
-     *   courseDocuments: array,
-     *   externalSources: array,
-     *   courseSections: array<int, array{id: int, name: string}>
-     * }
+     * @return selectable_source_groups The grouped selectable sources.
      */
-    public function get_grouped_sources_for_context(int $contextid): array {
+    public function get_grouped_sources_for_context(int $contextid): selectable_source_groups {
         global $USER;
 
         $context = \context_helper::instance_by_id($contextid);
@@ -91,31 +72,27 @@ class source_selection_service {
         $globaldocuments = $this->get_global_document_sources($userid);
 
         if ($coursecontext === false) {
-            return $this->treebuilder->add_outdated_flags([
-                'globalDocuments' => $globaldocuments,
-                'courseActivities' => [],
-                'courseDocuments' => [],
-                'externalSources' => [],
-            ]) + ['courseSections' => []];
+            return $this->treebuilder->add_outdated_flags(new selectable_source_groups(globaldocuments: $globaldocuments));
         }
 
-        [$courseactivities, $coursesections] = $this->get_course_activity_sources($coursecontext, $userid);
+        $courseactivities = $this->get_course_activity_sources($coursecontext, $userid);
         $coursedocuments = $this->get_course_document_sources($coursecontext, $this->get_course_origin($coursecontext), $userid);
 
         $selectedsourceids = $this->selectionstore->get_sourceids_for_context($contextid);
         $externalsources = $this->get_selected_external_sources(
             $selectedsourceids,
             $coursecontext,
-            array_merge($globaldocuments, $courseactivities, $coursedocuments),
+            array_merge($globaldocuments, $courseactivities->sources, $coursedocuments),
             $userid,
         );
 
-        return $this->treebuilder->add_outdated_flags([
-            'globalDocuments' => $globaldocuments,
-            'courseActivities' => $courseactivities,
-            'courseDocuments' => $coursedocuments,
-            'externalSources' => $externalsources,
-        ]) + ['courseSections' => $coursesections];
+        return $this->treebuilder->add_outdated_flags(new selectable_source_groups(
+            $globaldocuments,
+            $courseactivities->sources,
+            $coursedocuments,
+            $externalsources,
+            $courseactivities->sections,
+        ));
     }
 
     /**
@@ -222,18 +199,16 @@ class source_selection_service {
      *
      * @param int $contextid Any Moodle context ID.
      * @param int $sourcecourseid Course ID to load source options from.
-     * @return array{courseActivities: array, courseDocuments: array}
+     * @return selectable_source_groups The selectable course activities (without sections, as the import list is flat) and
+     *  course documents of the course.
      */
-    public function get_importable_sources_for_course(int $contextid, int $sourcecourseid): array {
+    public function get_importable_sources_for_course(int $contextid, int $sourcecourseid): selectable_source_groups {
         global $USER;
 
         $context = \context_helper::instance_by_id($contextid);
         $targetcoursecontext = $context->get_course_context(false);
         if ($targetcoursecontext === false || $sourcecourseid <= 0 || $sourcecourseid === (int)$targetcoursecontext->instanceid) {
-            return [
-                'courseActivities' => [],
-                'courseDocuments' => [],
-            ];
+            return new selectable_source_groups();
         }
 
         $sourcecoursecontext = \context_course::instance($sourcecourseid, MUST_EXIST);
@@ -243,13 +218,11 @@ class source_selection_service {
         $userid = (int)$USER->id;
         $modinfo = get_fast_modinfo($sourcecourseid, $userid);
         $origin = format_string($modinfo->get_course()->fullname, true, ['context' => $sourcecoursecontext]);
-        // The import list is flat, so the sections are not needed.
-        [$courseactivities] = $this->get_module_entries($modinfo, $origin);
 
-        return $this->treebuilder->add_outdated_flags([
-            'courseActivities' => $courseactivities,
-            'courseDocuments' => $this->get_course_document_sources($sourcecoursecontext, $origin, $userid),
-        ]);
+        return $this->treebuilder->add_outdated_flags(new selectable_source_groups(
+            courseactivities: $this->get_module_entries($modinfo, $origin)->sources,
+            coursedocuments: $this->get_course_document_sources($sourcecoursecontext, $origin, $userid),
+        ));
     }
 
     /**
@@ -258,7 +231,7 @@ class source_selection_service {
      * @param \context_course $coursecontext The context of the course.
      * @param string $origin The formatted name of the course.
      * @param int $userid User ID.
-     * @return array[] The source entries.
+     * @return selectable_source[] The source entries.
      */
     private function get_course_document_sources(\context_course $coursecontext, string $origin, int $userid): array {
         $documents = array_filter(
@@ -278,7 +251,7 @@ class source_selection_service {
             );
         }
 
-        usort($coursedocuments, static fn(array $a, array $b): int => strcmp((string)$a['name'], (string)$b['name']));
+        usort($coursedocuments, static fn(selectable_source $a, selectable_source $b): int => strcmp($a->name, $b->name));
         return $coursedocuments;
     }
 
@@ -296,7 +269,7 @@ class source_selection_service {
      * Return global non-module sources the user may use.
      *
      * @param int $userid User ID.
-     * @return array The source entries.
+     * @return selectable_source[] The source entries.
      */
     private function get_global_document_sources(int $userid): array {
         $systemcontext = \context_system::instance();
@@ -322,7 +295,7 @@ class source_selection_service {
             );
         }
 
-        usort($result, static fn(array $a, array $b): int => strcmp((string)$a['name'], (string)$b['name']));
+        usort($result, static fn(selectable_source $a, selectable_source $b): int => strcmp($a->name, $b->name));
         return $result;
     }
 
@@ -331,10 +304,9 @@ class source_selection_service {
      *
      * @param \context_course $coursecontext The context of the course.
      * @param int $userid User ID.
-     * @return array{0: array[], 1: array[]} The source entries and the course sections containing them, see
-     *  {@see get_module_entries()}.
+     * @return course_activity_sources The source entries and the course sections containing them.
      */
-    private function get_course_activity_sources(\context_course $coursecontext, int $userid): array {
+    private function get_course_activity_sources(\context_course $coursecontext, int $userid): course_activity_sources {
         $course = get_course($coursecontext->instanceid);
         $modinfo = get_fast_modinfo($course, $userid);
         return $this->get_module_entries($modinfo, format_string($course->fullname, true, ['context' => $coursecontext]));
@@ -345,13 +317,13 @@ class source_selection_service {
      *
      * @param \core_course\modinfo $modinfo The course module info of the course for the current user.
      * @param string $origin The formatted name of the course.
-     * @return array{0: array[], 1: array<int, array{id: int, name: string}>} The source entries and the course sections
-     *  containing them, see {@see source_selection_tree_builder::build_module_entries()}.
+     * @return course_activity_sources The source entries and the course sections containing them, see
+     *  {@see source_selection_tree_builder::build_module_entries()}.
      */
-    private function get_module_entries(\core_course\modinfo $modinfo, string $origin): array {
+    private function get_module_entries(\core_course\modinfo $modinfo, string $origin): course_activity_sources {
         $cms = $modinfo->get_cms();
         if (empty($cms)) {
-            return [[], []];
+            return new course_activity_sources();
         }
 
         $sourcebycmid = [];
@@ -367,9 +339,10 @@ class source_selection_service {
      *
      * @param int[] $selectedsourceids Ids of the sources selected in the context.
      * @param \context_course $coursecontext The context of the current course.
-     * @param array $localsources The entries of the sources already listed as global documents or sources of the course.
+     * @param selectable_source[] $localsources The entries of the sources already listed as global documents or sources of
+     *  the course.
      * @param int $userid User ID.
-     * @return array The entries of the selected sources from other courses, sorted by name.
+     * @return selectable_source[] The entries of the selected sources from other courses, sorted by name.
      */
     private function get_selected_external_sources(
         array $selectedsourceids,
@@ -379,7 +352,7 @@ class source_selection_service {
     ): array {
         $localids = [];
         foreach ($localsources as $localsource) {
-            $localids[(int)$localsource['id']] = true;
+            $localids[$localsource->id] = true;
         }
 
         $candidates = array_diff_key(source::get_records_by_ids($selectedsourceids), $localids);
@@ -412,7 +385,7 @@ class source_selection_service {
             );
         }
 
-        usort($externalsources, static fn(array $a, array $b): int => strcmp((string)$a['name'], (string)$b['name']));
+        usort($externalsources, static fn(selectable_source $a, selectable_source $b): int => strcmp($a->name, $b->name));
         return $externalsources;
     }
 
@@ -503,11 +476,10 @@ class source_selection_service {
      * Return the currently saved selection of a context.
      *
      * @param int $contextid The Moodle context ID.
-     * @return array{selectedSourceIds: string, fullSourceIds: string} The comma-separated ids of all selected sources and
-     *  of the sources selected with their complete content, empty if nothing is saved.
+     * @return source_selection The saved selection, empty if nothing is saved.
      */
-    public function get_selection(int $contextid): array {
-        return $this->format_selection($this->selectionstore->get_modes_for_context($contextid));
+    public function get_selection(int $contextid): source_selection {
+        return new source_selection($this->selectionstore->get_modes_for_context($contextid));
     }
 
     /**
@@ -518,17 +490,15 @@ class source_selection_service {
      * dropped.
      *
      * @param int $contextid The Moodle context ID.
-     * @param string $sourceids Comma-separated list of the selected local_ai_content_sources record IDs.
-     * @param string $fullsourceids Comma-separated list of the selected source IDs whose complete content is used.
-     * @return array{selectedSourceIds: string, fullSourceIds: string} The selection which has actually been stored, in the
-     *  format of {@see get_selection()}.
+     * @param int[] $sourceids The selected local_ai_content_sources record IDs.
+     * @param int[] $fullsourceids The selected source IDs whose complete content is used.
+     * @return source_selection The selection which has actually been stored.
      */
-    public function save_selection(int $contextid, string $sourceids, string $fullsourceids = ''): array {
+    public function save_selection(int $contextid, array $sourceids, array $fullsourceids = []): source_selection {
         global $USER;
 
-        $requestedids = $sourceids === '' ? [] : explode(',', $sourceids);
-        $fullids = $fullsourceids === '' ? [] : array_flip(array_map('intval', explode(',', $fullsourceids)));
-        $sources = source::get_records_by_ids($requestedids);
+        $fullids = array_flip($fullsourceids);
+        $sources = source::get_records_by_ids($sourceids);
         $selectablemodes = $this->get_selectable_modes_for_sources($sources);
 
         $requestedmodes = [];
@@ -546,21 +516,6 @@ class source_selection_service {
         }
 
         $this->selectionstore->set_selection_for_context($contextid, $modes);
-        return $this->format_selection($modes);
-    }
-
-    /**
-     * Format a selection for the API.
-     *
-     * @param array<int, string> $modes The selection mode indexed by source id.
-     * @return array{selectedSourceIds: string, fullSourceIds: string} See {@see get_selection()}.
-     */
-    private function format_selection(array $modes): array {
-        ksort($modes);
-        $fullmodes = array_filter($modes, static fn(string $mode): bool => $mode === source_selection_store::MODE_FULL);
-        return [
-            'selectedSourceIds' => implode(',', array_keys($modes)),
-            'fullSourceIds' => implode(',', array_keys($fullmodes)),
-        ];
+        return new source_selection($modes);
     }
 }

@@ -27,6 +27,7 @@ namespace local_ai_content\local;
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(rag_result::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(source_reference::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(unavailable_source::class)]
 final class rag_result_test extends \advanced_testcase {
     /**
      * Ensure rag_result exports the references in API-safe form, but not the retrieved or complete contents.
@@ -54,7 +55,7 @@ final class rag_result_test extends \advanced_testcase {
      */
     public function test_to_array_contains_unavailable_sources(): void {
         $result = new rag_result('', [], [
-            ['sourceid' => 7, 'name' => 'Source 7', 'reason' => rag_result::UNAVAILABLE_OTHERMODEL],
+            new unavailable_source(7, 'Source 7', rag_result::UNAVAILABLE_OTHERMODEL),
         ]);
 
         $array = $result->to_array();
