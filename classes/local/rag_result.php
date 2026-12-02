@@ -25,6 +25,9 @@ namespace local_ai_content\local;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class rag_result {
+    // The UNAVAILABLE_* codes are part of the payload read by block_ai_chat, which shows a lang string per code
+    // (ragsourceunavailable_<code>) and a generic text for codes it does not know.
+
     /** @var string Reason for an unusable source: it is being indexed with the embedding model of the user right now. */
     public const UNAVAILABLE_INDEXING = 'indexing';
 
