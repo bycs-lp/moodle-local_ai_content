@@ -23,6 +23,7 @@ use local_ai_content\local\backend\ai_backend;
 use local_ai_content\local\backend\config;
 use local_ai_content\local\backup\restore_source_service;
 use local_ai_manager\hook\additional_prompt_context;
+use local_ai_manager\hook\additional_request_options;
 use local_ai_manager\hook\before_vecstore_instance_deleted;
 use local_ai_manager\hook\vecstore_usage;
 
@@ -78,6 +79,24 @@ class hook_callbacks {
      */
     public static function before_vecstore_instance_deleted(before_vecstore_instance_deleted $hook): void {
         \core\di::get(source_deletion_service::class)->release_vecstore($hook->instance->get_id(), $hook->deletevectors, true);
+    }
+
+    /**
+     * Register the request options evaluated when adding the content of the selected sources to an AI request.
+     *
+     * @param additional_request_options $hook The hook.
+     */
+    public static function additional_request_options(additional_request_options $hook): void {
+        $hook->add_option(rag_manager::OPTION_SOURCEIDS, PARAM_SEQUENCE);
+        $hook->add_option(
+            rag_manager::OPTION_MAXRETRIEVEDCHARS,
+            PARAM_INT,
+            static function (int $maxretrievedchars): void {
+                if ($maxretrievedchars < 1) {
+                    throw new \coding_exception('Option ' . rag_manager::OPTION_MAXRETRIEVEDCHARS . ' must be a positive number');
+                }
+            }
+        );
     }
 
     /**

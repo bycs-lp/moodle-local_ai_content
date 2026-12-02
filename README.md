@@ -79,7 +79,10 @@ current effective support.
   searched via RAG or added completely to the prompt.
 - **Retrieval**: the selected sources are added to AI requests of all purposes via
   the hook `\local_ai_manager\hook\additional_prompt_context`; the sources used are
-  returned in the result data (`contextdata.ragresult`).
+  returned in the result data (`contextdata.ragresult`). The request options
+  `sourceids` (selected sources) and `maxretrievedchars` (maximum length of the
+  retrieved excerpts, overrides the admin setting) are registered via the hook
+  `\local_ai_manager\hook\additional_request_options`.
 - **Public API** for other plugins: `\local_ai_content\content_sharing`
   (`is_module_shared()`, `get_module_content()`).
 

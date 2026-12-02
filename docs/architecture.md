@@ -4,6 +4,8 @@
 
 ```
 block_ai_chat ──(prompt + sourceids)──▶ local_ai_manager: manager::perform_request()
+   │                                              │ request_options: cleans/validates sourceids (registered by
+   │                                              │ local_ai_content via hook\additional_request_options)
    │  React source selector                       │ dispatches hook\additional_prompt_context
    │  (local_ai_content/source_selector,          ▼
    │   only if local_ai_content is installed)  local_ai_content: local\rag_manager::add_rag_context()
@@ -20,7 +22,7 @@ local_ai_manager (infrastructure): embedding purpose/tool, vecstore subplugins (
 
 | Plugin | Responsibility |
 |---|---|
-| `local_ai_manager` | Infrastructure: embedding requests (purpose `embedding`, tool `openaiembedding`), vector databases (subplugin type `aivecstore`), tenant/primary vecstore, generic hook to add context to AI requests |
+| `local_ai_manager` | Infrastructure: embedding requests (purpose `embedding`, tool `openaiembedding`), vector databases (subplugin type `aivecstore`), tenant/primary vecstore, generic hooks to register request options and add context to AI requests |
 | `local_ai_content` | Domain logic: manage sources, extract content, index, retrieve, citations, source selection (REST + React) |
 | `block_ai_chat` | UI: source selection in the chat header, sending `sourceids`, source list below the answer |
 
@@ -107,12 +109,17 @@ local_ai_manager (infrastructure): embedding purpose/tool, vecstore subplugins (
   score.
 - Call: `(new manager(embedding))->perform_request(text, component, contextid)` → `json_decode(get_content())`.
 
-### 2.3 Adding context to AI requests (hook `hook\additional_prompt_context`)
-- Generic option `sourceids` (PARAM_SEQUENCE) for all purposes (`base_purpose`), only evaluated by hook listeners.
-- Generic retrieval options `minsimilarity` (PARAM_FLOAT) and `maxretrievedchars` (PARAM_INT) for all purposes, also only
-  evaluated by hook listeners. local_ai_content uses them instead of the minimum similarity of the embedding model (see 2.2)
-  and its admin setting `ragmaxretrievedchars` (pure defaults, no upper limit): plugin developers can set them per request,
-  e.g. a higher length for a model with a large context window. block_ai_chat does not send them.
+### 2.3 Adding context to AI requests (hooks `hook\additional_request_options` and `hook\additional_prompt_context`)
+- Contract for plugin developers: `local_ai_manager/docs/plugindev/index_plugindev.md`, section 6.
+- local_ai_content registers its request options via the hook `local_ai_manager\hook\additional_request_options`
+  (`hook_callbacks::additional_request_options()`, names as constants in `rag_manager`), so local_ai_manager does not know
+  them. Registered options are sanitized by their type, validated by the validator of the plugin (invalid → HTTP 400) and
+  passed on unchanged for all purposes:
+  - `sourceids` (PARAM_SEQUENCE): the sources selected by the user.
+  - `maxretrievedchars` (PARAM_INT, positive): overrides the admin setting `ragmaxretrievedchars` (pure default, no upper
+    limit) per request, e.g. a higher length for a plugin like the question generation with a model with a large context
+    window. block_ai_chat does not send it. The minimum similarity is not configurable per request, the value of the
+    embedding model always applies (see 2.2).
   **`maxretrievedchars` only limits the content retrieved from the selected sources** (the chunk texts of the excerpts),
   not the whole context of the request: the user prompt, the conversation history, the system message, the RAG
   pre-prompt, the excerpt tags and contexts added by other listeners come on top. The total size sent to the model is
@@ -166,7 +173,7 @@ management shows a summarized status (failed > running > queued > indexed) plus 
 | Retrieval | `local\rag_manager`, `local\search_query_builder`, `local\source_access`, `local\rag_result`, `local\source_reference` |
 | Selection/management | `local\source_selection_service`, `local\source_management_service` (module/document sources of a course) |
 | Access | `local\access_guard` (enforces capabilities for the current user, HTTP 403), `local\source_access` (may a user retrieve from a source) |
-| Hooks | `local\hook_callbacks` (DI, `vecstore_usage`, `before_vecstore_instance_deleted`, `additional_prompt_context`, `before_course_deleted`) |
+| Hooks | `local\hook_callbacks` (DI, `vecstore_usage`, `before_vecstore_instance_deleted`, `additional_request_options`, `additional_prompt_context`, `before_course_deleted`) |
 | Events | `local\observer` (`course_module_deleted`, content change events of the extractors) |
 | REST | `route\api\source_management`, `route\api\source_index`, `route\api\source_selection` (thin: access check, request parsing, response; logic in the services; JSON fields in camelCase) |
 
@@ -205,7 +212,7 @@ All services are obtained via DI with constructor injection, no static utilities
    The extraction cache (`local_ai_content_cache`, cleaned by `task\cleanup_cache` after `cachettl` days without access)
    keeps the entries of files in modules with an indexable source, so re-indexing does not repeat the AI extraction.
 
-### 3.4 Retrieval (`rag_manager::get_rag_content(prompt, sourceids, component, contextid, ?minsimilarity, ?maxchars, conversationcontext)`)
+### 3.4 Retrieval (`rag_manager::get_rag_content(prompt, sourceids, component, contextid, ?maxchars, conversationcontext)`)
 1. Load sources, filter accessible ones (`source_access`: activity `uservisible` + `mod/X:view`; global sources `local/ai_content:useglobalsources`; otherwise `local/ai_content:usesource` in the source context).
 2. Build the search text (`local\search_query_builder`, only if there are searchable sources, see step 3) and embed it
    (purpose `embedding`). Follow-up messages ("What else does the curriculum say about the second point?") usually do not
@@ -239,8 +246,8 @@ All services are obtained via DI with constructor injection, no static utilities
    vecstore in the model collection with filter `documentid IN (...)`, external sources in their collection with their own
    filter. Each query returns up to max(30, maximum length / 1000) candidates (`CANDIDATES_PER_QUERY`, chunk size), so
    a large maximum length can be filled. Without usable sources the request continues without RAG.
-4. Rank (`rank_matches()`): drop matches below the minimum cosine similarity (request option `minsimilarity`, otherwise
-   the minimum similarity of the embedding model, see 2.2; no filtering if the model has none) and sort the matches of all
+4. Rank (`rank_matches()`): drop matches below the minimum cosine similarity of the embedding model (see 2.2; no
+   filtering if the model has none) and sort the matches of all
    queries globally by score (comparable,
    see 2.1). Take them in this order until the next chunk would exceed the maximum length (request option
    `maxretrievedchars`, otherwise setting `ragmaxretrievedchars`, default 10000 characters of chunk text, see 2.3); the selection stops

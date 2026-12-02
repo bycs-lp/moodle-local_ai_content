@@ -55,6 +55,15 @@ class rag_manager {
     /** @var string Key of the RAG result in the result data of the request. */
     const RESULT_DATA_KEY = 'ragresult';
 
+    /** @var string Request option with the comma separated ids of the sources selected by the user. */
+    const OPTION_SOURCEIDS = 'sourceids';
+
+    /**
+     * @var string Request option with the maximum number of characters of the retrieved excerpts, overriding the admin
+     *  setting. Only the content retrieved from the sources counts, not the whole prompt.
+     */
+    const OPTION_MAXRETRIEVEDCHARS = 'maxretrievedchars';
+
     /**
      * Constructor.
      */
@@ -83,32 +92,30 @@ class rag_manager {
      * the other ones are searched for the excerpts relevant for the request (RAG). The RAG result (sources used and
      * unavailable sources) is added as result data, so the calling component can show it next to the response. The result
      * data does not contain the retrieved or complete contents, they are only part of the prompt context (see
-     * {@see rag_result::to_array()}). The general request option 'minsimilarity' overrides the minimum similarity of the
-     * embedding model (see {@see model::get_minsimilarity()}), 'maxretrievedchars' overrides the admin setting for this
-     * request.
+     * {@see rag_result::to_array()}). The request options are registered in
+     * {@see hook_callbacks::additional_request_options()}: {@see self::OPTION_SOURCEIDS} contains the selected sources,
+     * {@see self::OPTION_MAXRETRIEVEDCHARS} overrides the admin setting for this request.
      *
      * @param additional_prompt_context $hook The hook of the AI request.
      * @throws \moodle_exception if the selected sources cannot be searched
      */
     public function add_rag_context(additional_prompt_context $hook): void {
         $options = $hook->requestoptions->get_options();
-        if (empty($options['sourceids'])) {
+        if (empty($options[self::OPTION_SOURCEIDS])) {
             return;
         }
-        $sourceids = array_values(array_filter(array_map('intval', explode(',', $options['sourceids']))));
+        $sourceids = array_values(array_filter(array_map('intval', explode(',', $options[self::OPTION_SOURCEIDS]))));
         if (empty($sourceids)) {
             return;
         }
 
-        // The retrieval options are optional, without them the minimum similarity of the embedding model and the admin
-        // setting apply.
+        // The maximum length is optional, without it the admin setting applies.
         $ragresult = $this->get_rag_content(
             $hook->prompttext,
             $sourceids,
             $hook->requestoptions->get_component(),
             $hook->requestoptions->get_context()->id,
-            array_key_exists('minsimilarity', $options) ? (float) $options['minsimilarity'] : null,
-            array_key_exists('maxretrievedchars', $options) ? (int) $options['maxretrievedchars'] : null,
+            $options[self::OPTION_MAXRETRIEVEDCHARS] ?? null,
             // Only purposes with a conversation (e.g. chat, agent) have this option.
             $options[conversationcontext::OPTION_NAME] ?? []
         );
@@ -141,8 +148,6 @@ class rag_manager {
      * @param string $component the component from which the (embedding) request is being performed
      * @param int $contextid the context id from which the (embedding) request is being performed and whose stored
      *  source selection applies
-     * @param ?float $minsimilarity the minimum cosine similarity of a chunk to the prompt, null for the minimum similarity of
-     *  the embedding model of the user (see {@see model::get_minsimilarity()})
      * @param ?int $maxchars the maximum number of characters of the included chunk texts, null for the admin setting. Only the
      *  retrieved chunk texts count, not the pre-prompt, the excerpt tags, the complete contents or the rest of the prompt.
      * @param array $conversationcontext the conversation history of the request (format of the option
@@ -157,7 +162,6 @@ class rag_manager {
         array $sourceids,
         string $component,
         int $contextid,
-        ?float $minsimilarity = null,
         ?int $maxchars = null,
         array $conversationcontext = []
     ): rag_result {
@@ -190,7 +194,6 @@ class rag_manager {
             array_diff_key($sources, $fullsources),
             $component,
             $contextid,
-            $minsimilarity,
             $maxchars ?? (int) get_config('local_ai_content', 'ragmaxretrievedchars'),
             $conversationcontext,
             $resultbuilder
@@ -240,8 +243,6 @@ class rag_manager {
      * @param source[] $sources the sources to search, indexed by record id
      * @param string $component the component from which the (embedding) request is being performed
      * @param int $contextid the context id from which the (embedding) request is being performed
-     * @param ?float $minsimilarity the minimum cosine similarity of a chunk to the prompt, null for the minimum similarity of
-     *  the embedding model
      * @param int $maxchars the maximum number of characters of the included chunk texts
      * @param array $conversationcontext the conversation history of the request, see {@see get_rag_content()}
      * @param rag_result_builder $resultbuilder the builder of the result of the request
@@ -253,7 +254,6 @@ class rag_manager {
         array $sources,
         string $component,
         int $contextid,
-        ?float $minsimilarity,
         int $maxchars,
         array $conversationcontext,
         rag_result_builder $resultbuilder
@@ -270,9 +270,9 @@ class rag_manager {
         if (empty($sources)) {
             return '';
         }
-        // The scale of the similarity depends on the embedding model, so its minimum similarity applies by default. The model
-        // of the user always exists in the model catalogue, as the AI tool resolves its name from there.
-        $minsimilarity ??= model::get_by_name($model)->get_minsimilarity();
+        // The scale of the similarity depends on the embedding model, so its minimum similarity applies. The model of the user
+        // always exists in the model catalogue, as the AI tool resolves its name from there.
+        $minsimilarity = model::get_by_name($model)->get_minsimilarity();
 
         // Embed the search text using the embedding purpose. It is only built now, so no search query is generated for
         // requests without searchable sources.
