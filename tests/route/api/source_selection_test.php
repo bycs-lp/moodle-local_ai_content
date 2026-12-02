@@ -29,6 +29,7 @@ use GuzzleHttp\Psr7\Utils;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(source_selection::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_ai_content\route\parameters\path_context::class)]
 final class source_selection_test extends route_testcase {
     /** @var \stdClass The course. */
     private \stdClass $course;
@@ -119,6 +120,19 @@ final class source_selection_test extends route_testcase {
         $response = $this->process_api_request('GET', "/contexts/{$contextid}/source-selections");
 
         $this->assert_access_denied_response($response);
+    }
+
+    /**
+     * An unknown context id in the path results in a not found response.
+     */
+    public function test_get_source_selection_of_unknown_context(): void {
+        $this->resetAfterTest();
+        $this->setUser($this->teacher);
+        $unknowncontextid = \context_course::instance($this->course->id)->id + 1000;
+
+        $response = $this->process_api_request('GET', "/contexts/{$unknowncontextid}/source-selections");
+
+        $this->assert_not_found_response($response);
     }
 
     /**

@@ -25,7 +25,10 @@ use core\router\schema\response\content\payload_response_type;
 use core\router\schema\response\payload_response;
 use core\router\scope\scopeset;
 use local_ai_content\local\access_guard;
+use local_ai_content\local\source;
 use local_ai_content\local\source_management_service;
+use local_ai_content\route\parameters\path_context;
+use local_ai_content\route\parameters\path_source;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -58,7 +61,7 @@ class source_management {
      *
      * @param ServerRequestInterface $request The request.
      * @param ResponseInterface $response The response.
-     * @param int $contextId The active context id.
+     * @param \core\context $context The active context.
      * @return payload_response The sources of the context.
      */
     #[route(
@@ -67,11 +70,7 @@ class source_management {
         title: 'Get source management data',
         description: 'Returns module and document sources including indexing status and progress data.',
         pathtypes: [
-            new \core\router\schema\parameters\path_parameter(
-                name: 'contextId',
-                type: param::INT,
-                description: 'The Moodle context ID.',
-            ),
+            new path_context(),
         ],
         responses: [
             new \core\router\schema\response\response(
@@ -84,9 +83,9 @@ class source_management {
     public function get_data(
         ServerRequestInterface $request,
         ResponseInterface $response,
-        int $contextId,
+        \core\context $context,
     ): payload_response {
-        $coursecontext = $this->accessguard->require_manage_access(\context_helper::instance_by_id($contextId, MUST_EXIST));
+        $coursecontext = $this->accessguard->require_manage_access($context);
 
         return new payload_response(
             payload: $this->managementservice->get_overview($coursecontext),
@@ -100,7 +99,7 @@ class source_management {
      *
      * @param ServerRequestInterface $request The request.
      * @param ResponseInterface $response The response.
-     * @param int $contextId The active context id.
+     * @param \core\context $context The active context.
      * @return payload_response The updated sources of the context.
      */
     #[route(
@@ -110,11 +109,7 @@ class source_management {
         description: 'Shares the given module and document sources with AI or stops sharing them. Either all or none of '
             . 'them are changed.',
         pathtypes: [
-            new \core\router\schema\parameters\path_parameter(
-                name: 'contextId',
-                type: param::INT,
-                description: 'The Moodle context ID.',
-            ),
+            new path_context(),
         ],
         requestbody: new \core\router\schema\request_body(
             content: new payload_response_type(
@@ -136,9 +131,9 @@ class source_management {
     public function update_sources(
         ServerRequestInterface $request,
         ResponseInterface $response,
-        int $contextId,
+        \core\context $context,
     ): payload_response {
-        $coursecontext = $this->accessguard->require_manage_access(\context_helper::instance_by_id($contextId, MUST_EXIST));
+        $coursecontext = $this->accessguard->require_manage_access($context);
         $body = (array)$request->getParsedBody();
         if (!array_key_exists('enabled', $body)) {
             throw new \invalid_parameter_exception('Missing field enabled.');
@@ -164,7 +159,7 @@ class source_management {
      *
      * @param ServerRequestInterface $request The request.
      * @param ResponseInterface $response The response.
-     * @param int $contextId The active context id.
+     * @param \core\context $context The active context.
      * @return payload_response The created document.
      */
     #[route(
@@ -173,11 +168,7 @@ class source_management {
         title: 'Create document source',
         description: 'Creates one document source in the selected scope.',
         pathtypes: [
-            new \core\router\schema\parameters\path_parameter(
-                name: 'contextId',
-                type: param::INT,
-                description: 'The Moodle context ID.',
-            ),
+            new path_context(),
         ],
         requestbody: new \core\router\schema\request_body(
             content: new payload_response_type(
@@ -200,9 +191,9 @@ class source_management {
     public function create_document_source(
         ServerRequestInterface $request,
         ResponseInterface $response,
-        int $contextId,
+        \core\context $context,
     ): payload_response {
-        $coursecontext = $this->accessguard->require_manage_access(\context_helper::instance_by_id($contextId, MUST_EXIST));
+        $coursecontext = $this->accessguard->require_manage_access($context);
         $body = (array)$request->getParsedBody();
 
         $documentsource = $this->managementservice->create_document(
@@ -213,7 +204,7 @@ class source_management {
             clean_param((string)($body['content'] ?? ''), PARAM_RAW),
         );
 
-        $location = '/api/rest/v2/local_ai_content/contexts/' . $contextId . '/document-sources/' . $documentsource->get_id();
+        $location = '/api/rest/v2/local_ai_content/contexts/' . $context->id . '/document-sources/' . $documentsource->get_id();
         $createdresponse = $response->withStatus(201)->withHeader('Location', $location);
 
         return new payload_response(
@@ -228,8 +219,8 @@ class source_management {
      *
      * @param ServerRequestInterface $request The request.
      * @param ResponseInterface $response The response.
-     * @param int $contextId The active context id.
-     * @param int $sourceId The document source id.
+     * @param \core\context $context The active context.
+     * @param source $source The document source.
      * @return payload_response The updated sources of the context.
      */
     #[route(
@@ -238,16 +229,8 @@ class source_management {
         title: 'Update document source',
         description: 'Updates the name, description and/or content of one document source.',
         pathtypes: [
-            new \core\router\schema\parameters\path_parameter(
-                name: 'contextId',
-                type: param::INT,
-                description: 'The Moodle context ID.',
-            ),
-            new \core\router\schema\parameters\path_parameter(
-                name: 'sourceId',
-                type: param::INT,
-                description: 'The document source ID.',
-            ),
+            new path_context(),
+            new path_source(),
         ],
         requestbody: new \core\router\schema\request_body(
             content: new payload_response_type(
@@ -269,17 +252,17 @@ class source_management {
     public function update_document_source(
         ServerRequestInterface $request,
         ResponseInterface $response,
-        int $contextId,
-        int $sourceId,
+        \core\context $context,
+        source $source,
     ): payload_response {
-        $coursecontext = $this->accessguard->require_manage_access(\context_helper::instance_by_id($contextId, MUST_EXIST));
+        $coursecontext = $this->accessguard->require_manage_access($context);
         $body = (array)$request->getParsedBody();
 
         if (array_key_exists('name', $body) || array_key_exists('description', $body) || array_key_exists('content', $body)) {
             // Fields missing in the request body are kept.
             $this->managementservice->update_document(
                 $coursecontext,
-                $sourceId,
+                $source,
                 array_key_exists('name', $body) ? clean_param((string)$body['name'], PARAM_TEXT) : null,
                 array_key_exists('description', $body) ? clean_param((string)$body['description'], PARAM_RAW) : null,
                 array_key_exists('content', $body) ? clean_param((string)$body['content'], PARAM_RAW) : null,
@@ -298,8 +281,8 @@ class source_management {
      *
      * @param ServerRequestInterface $request The request.
      * @param ResponseInterface $response The response.
-     * @param int $contextId The active context id.
-     * @param int $sourceId The document source id.
+     * @param \core\context $context The active context.
+     * @param source $source The document source.
      * @return ResponseInterface The empty response.
      */
     #[route(
@@ -308,16 +291,8 @@ class source_management {
         title: 'Delete document source',
         description: 'Deletes one document source and related mappings.',
         pathtypes: [
-            new \core\router\schema\parameters\path_parameter(
-                name: 'contextId',
-                type: param::INT,
-                description: 'The Moodle context ID.',
-            ),
-            new \core\router\schema\parameters\path_parameter(
-                name: 'sourceId',
-                type: param::INT,
-                description: 'The document source ID.',
-            ),
+            new path_context(),
+            new path_source(),
         ],
         responses: [
             new \core\router\response\empty_response(),
@@ -327,12 +302,12 @@ class source_management {
     public function delete_document_source(
         ServerRequestInterface $request,
         ResponseInterface $response,
-        int $contextId,
-        int $sourceId,
+        \core\context $context,
+        source $source,
     ): ResponseInterface {
-        $coursecontext = $this->accessguard->require_manage_access(\context_helper::instance_by_id($contextId, MUST_EXIST));
+        $coursecontext = $this->accessguard->require_manage_access($context);
 
-        $this->managementservice->delete_document($coursecontext, $sourceId);
+        $this->managementservice->delete_document($coursecontext, $source);
 
         return $response->withStatus(204);
     }
@@ -342,8 +317,8 @@ class source_management {
      *
      * @param ServerRequestInterface $request The request.
      * @param ResponseInterface $response The response.
-     * @param int $contextId The active context id.
-     * @param int $sourceId The source id.
+     * @param \core\context $context The active context.
+     * @param source $source The source.
      * @return payload_response The chunks of the page and the pagination.
      */
     #[route(
@@ -353,16 +328,8 @@ class source_management {
         description: 'Returns the chunks of a source as they are stored in the vector store, in content order. The overlap '
             . 'of each chunk with its predecessor is removed, so the joined contents result in the searchable text.',
         pathtypes: [
-            new \core\router\schema\parameters\path_parameter(
-                name: 'contextId',
-                type: param::INT,
-                description: 'The Moodle context ID.',
-            ),
-            new \core\router\schema\parameters\path_parameter(
-                name: 'sourceId',
-                type: param::INT,
-                description: 'The source ID.',
-            ),
+            new path_context(),
+            new path_source(),
         ],
         queryparams: [
             new \core\router\schema\parameters\query_parameter(
@@ -406,16 +373,16 @@ class source_management {
     public function get_indexed_chunks(
         ServerRequestInterface $request,
         ResponseInterface $response,
-        int $contextId,
-        int $sourceId,
+        \core\context $context,
+        source $source,
     ): payload_response {
-        $coursecontext = $this->accessguard->require_manage_access(\context_helper::instance_by_id($contextId, MUST_EXIST));
+        $coursecontext = $this->accessguard->require_manage_access($context);
         $params = $request->getQueryParams();
 
         return new payload_response(
             payload: $this->managementservice->get_indexed_chunks(
                 $coursecontext,
-                $sourceId,
+                $source,
                 max(1, (int) $params['page']),
                 min(max(1, (int) $params['pagesize']), self::MAX_CHUNK_PAGESIZE),
             ),

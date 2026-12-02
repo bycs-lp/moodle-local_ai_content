@@ -141,19 +141,19 @@ class source_management_service {
      * Update a document source and re-index it if its content changed while indexing is switched on.
      *
      * @param \context_course $coursecontext The context of the course whose sources are managed.
-     * @param int $sourceid The document source id.
+     * @param source $documentsource The document source.
      * @param ?string $name The new name, null to keep the current one.
      * @param ?string $description The new description, null to keep the current one.
      * @param ?string $content The new content, null to keep the current one.
      */
     public function update_document(
         \context_course $coursecontext,
-        int $sourceid,
+        source $documentsource,
         ?string $name,
         ?string $description,
         ?string $content,
     ): void {
-        $documentsource = $this->load_managed_document($coursecontext, $sourceid);
+        $this->require_managed_document($coursecontext, $documentsource);
 
         $contentchanged = $content !== null && (string) $documentsource->get_content() !== $content;
 
@@ -177,10 +177,11 @@ class source_management_service {
      * Delete a document source together with its selections and vectors.
      *
      * @param \context_course $coursecontext The context of the course whose sources are managed.
-     * @param int $sourceid The document source id.
+     * @param source $documentsource The document source.
      */
-    public function delete_document(\context_course $coursecontext, int $sourceid): void {
-        $this->deletionservice->delete_source($this->load_managed_document($coursecontext, $sourceid));
+    public function delete_document(\context_course $coursecontext, source $documentsource): void {
+        $this->require_managed_document($coursecontext, $documentsource);
+        $this->deletionservice->delete_source($documentsource);
     }
 
     /**
@@ -189,17 +190,15 @@ class source_management_service {
      * Global documents are listed in the source management of every course, so their content can be read from there too.
      *
      * @param \context_course $coursecontext The context of the course whose sources are managed.
-     * @param int $sourceid The source id.
+     * @param source $source The source.
      * @param int $page The page, starting at 1.
      * @param int $pagesize The number of chunks per page.
      * @return array The page, see {@see index_service::get_indexed_chunks()}.
-     * @throws \invalid_parameter_exception If there is no such source in the course or as global document.
+     * @throws \invalid_parameter_exception If the source is neither a source of the course nor a global document.
      */
-    public function get_indexed_chunks(\context_course $coursecontext, int $sourceid, int $page, int $pagesize): array {
-        $source = source::get_record(['id' => $sourceid]);
+    public function get_indexed_chunks(\context_course $coursecontext, source $source, int $page, int $pagesize): array {
         if (
-            $source === null
-            || !in_array($source->get_sourcetype(), [source::TYPE_MODULE, source::TYPE_DOCUMENT], true)
+            !in_array($source->get_sourcetype(), [source::TYPE_MODULE, source::TYPE_DOCUMENT], true)
             || !in_array($source->get_contextid(), [$coursecontext->id, SYSCONTEXTID], true)
         ) {
             throw new \invalid_parameter_exception('Source not found.');
@@ -346,15 +345,17 @@ class source_management_service {
     }
 
     /**
-     * Load a document source and require the permission to manage it from the course.
+     * Require that a source is a document source the user may manage from the course.
      *
      * @param \context_course $coursecontext The context of the course whose sources are managed.
-     * @param int $sourceid The document source id.
-     * @return source The document source.
-     * @throws \invalid_parameter_exception If there is no document source with this id.
+     * @param source $source The source.
+     * @throws \invalid_parameter_exception If the source is no document source.
      */
-    private function load_managed_document(\context_course $coursecontext, int $sourceid): source {
-        return $this->load_managed_documents($coursecontext, [$sourceid])[0];
+    private function require_managed_document(\context_course $coursecontext, source $source): void {
+        if ($source->get_sourcetype() !== source::TYPE_DOCUMENT) {
+            throw new \invalid_parameter_exception('Document source not found.');
+        }
+        $this->accessguard->require_document_manage_access($coursecontext, $source);
     }
 
     /**
@@ -370,10 +371,10 @@ class source_management_service {
         $documents = [];
         foreach (array_unique($sourceids) as $sourceid) {
             $source = $sources[$sourceid] ?? null;
-            if ($source === null || $source->get_sourcetype() !== source::TYPE_DOCUMENT) {
+            if ($source === null) {
                 throw new \invalid_parameter_exception('Document source not found.');
             }
-            $this->accessguard->require_document_manage_access($coursecontext, $source);
+            $this->require_managed_document($coursecontext, $source);
             $documents[] = $source;
         }
         return $documents;

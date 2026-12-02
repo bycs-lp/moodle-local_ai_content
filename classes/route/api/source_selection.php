@@ -26,6 +26,7 @@ use core\router\schema\response\content\payload_response_type;
 use core\router\scope\scopeset;
 use local_ai_content\local\access_guard;
 use local_ai_content\local\source_selection_service;
+use local_ai_content\route\parameters\path_context;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -62,7 +63,7 @@ class source_selection {
      *
      * @param ServerRequestInterface $request The request.
      * @param ResponseInterface $response The response.
-     * @param int $contextId The Moodle context ID.
+     * @param \core\context $context The Moodle context.
      * @return payload_response The selectable sources and the selection.
      */
     #[route(
@@ -71,11 +72,7 @@ class source_selection {
         title: 'Get selectable sources and selected source IDs for a context',
         description: 'Returns all selectable sources for this context and the source IDs currently selected for it.',
         pathtypes: [
-            new \core\router\schema\parameters\path_parameter(
-                name: 'contextId',
-                type: param::INT,
-                description: 'The Moodle context ID.',
-            ),
+            new path_context(),
         ],
         responses: [
             new \core\router\schema\response\response(
@@ -88,13 +85,12 @@ class source_selection {
     public function get_source_selection(
         ServerRequestInterface $request,
         ResponseInterface $response,
-        int $contextId,
+        \core\context $context,
     ): payload_response {
-        $context = \context_helper::instance_by_id($contextId);
         $this->accessguard->require_use_access($context);
 
-        $groupedsources = $this->selectionservice->get_grouped_sources_for_context($contextId);
-        $selection = $this->selectionservice->get_selection($contextId);
+        $groupedsources = $this->selectionservice->get_grouped_sources_for_context($context->id);
+        $selection = $this->selectionservice->get_selection($context->id);
 
         return new payload_response(
             payload: $groupedsources->to_array() + $selection->to_array() + [
@@ -113,7 +109,7 @@ class source_selection {
      *
      * @param ServerRequestInterface $request The request.
      * @param ResponseInterface $response The response.
-     * @param int $contextId The Moodle context ID.
+     * @param \core\context $context The Moodle context.
      * @return payload_response The courses of the page and the pagination.
      */
     #[route(
@@ -125,11 +121,7 @@ class source_selection {
             . 'courses are searched and more than ' . source_selection_service::MAX_LISTED_COURSES . ' match, no items '
             . 'but only their number is returned.',
         pathtypes: [
-            new \core\router\schema\parameters\path_parameter(
-                name: 'contextId',
-                type: param::INT,
-                description: 'The Moodle context ID.',
-            ),
+            new path_context(),
         ],
         queryparams: [
             new query_parameter(
@@ -162,9 +154,8 @@ class source_selection {
     public function get_importable_courses(
         ServerRequestInterface $request,
         ResponseInterface $response,
-        int $contextId,
+        \core\context $context,
     ): payload_response {
-        $context = \context_helper::instance_by_id($contextId);
         $this->accessguard->require_use_access($context);
         $this->accessguard->require_capability('local/ai_content:selectsources', $context);
 
@@ -172,7 +163,7 @@ class source_selection {
         $page = max(1, (int) $params['page']);
         // The maximum page size deliberately exceeds the 100 of the REST style guide, see MAX_LISTED_COURSES.
         $pagesize = min(max(1, (int) $params['pagesize']), source_selection_service::MAX_LISTED_COURSES);
-        $result = $this->selectionservice->search_importable_courses($contextId, (string) $params['search'], $page, $pagesize);
+        $result = $this->selectionservice->search_importable_courses($context->id, (string) $params['search'], $page, $pagesize);
 
         return new payload_response(
             payload: [
@@ -193,7 +184,7 @@ class source_selection {
      *
      * @param ServerRequestInterface $request The request, query parameter sourceCourseId is the foreign course.
      * @param ResponseInterface $response The response.
-     * @param int $contextId The Moodle context ID.
+     * @param \core\context $context The Moodle context.
      * @return payload_response The selectable sources of the foreign course.
      */
     #[route(
@@ -202,11 +193,7 @@ class source_selection {
         title: 'Get source-selection importable sources',
         description: 'Returns selectable source options for one foreign course.',
         pathtypes: [
-            new \core\router\schema\parameters\path_parameter(
-                name: 'contextId',
-                type: param::INT,
-                description: 'The Moodle context ID.',
-            ),
+            new path_context(),
         ],
         queryparams: [
             new query_parameter(
@@ -227,15 +214,14 @@ class source_selection {
     public function get_importable_sources(
         ServerRequestInterface $request,
         ResponseInterface $response,
-        int $contextId,
+        \core\context $context,
     ): payload_response {
-        $context = \context_helper::instance_by_id($contextId);
         $this->accessguard->require_use_access($context);
         $this->accessguard->require_capability('local/ai_content:selectsources', $context);
 
         // The router has already validated the required query parameter.
         $sourcecourseid = (int)$request->getQueryParams()['sourceCourseId'];
-        $sources = $this->selectionservice->get_importable_sources_for_course($contextId, $sourcecourseid)->to_array();
+        $sources = $this->selectionservice->get_importable_sources_for_course($context->id, $sourcecourseid)->to_array();
 
         return new payload_response(
             payload: [
@@ -252,7 +238,7 @@ class source_selection {
      *
      * @param ServerRequestInterface $request The request.
      * @param ResponseInterface $response The response.
-     * @param int $contextId The Moodle context ID.
+     * @param \core\context $context The Moodle context.
      * @return payload_response The stored selection.
      */
     #[route(
@@ -262,11 +248,7 @@ class source_selection {
         description: 'Persists the comma-separated list of source IDs selected for this context and the subset of them whose '
             . 'complete content is used instead of searching them.',
         pathtypes: [
-            new \core\router\schema\parameters\path_parameter(
-                name: 'contextId',
-                type: param::INT,
-                description: 'The Moodle context ID.',
-            ),
+            new path_context(),
         ],
         requestbody: new \core\router\schema\request_body(
             content: new payload_response_type(
@@ -287,9 +269,8 @@ class source_selection {
     public function save_source_selection(
         ServerRequestInterface $request,
         ResponseInterface $response,
-        int $contextId,
+        \core\context $context,
     ): payload_response {
-        $context = \context_helper::instance_by_id($contextId);
         $this->accessguard->require_use_access($context);
         $this->accessguard->require_capability('local/ai_content:selectsources', $context);
 
@@ -299,7 +280,7 @@ class source_selection {
         $fullsourceids = $this->parse_sequence((string)($body['fullSourceIds'] ?? ''));
 
         return new payload_response(
-            payload: $this->selectionservice->save_selection($contextId, $selectedsourceids, $fullsourceids)->to_array(),
+            payload: $this->selectionservice->save_selection($context->id, $selectedsourceids, $fullsourceids)->to_array(),
             request: $request,
             response: $response,
         );

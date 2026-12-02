@@ -21,7 +21,6 @@ use core\param;
 use core\router\route;
 use core\router\schema\objects\array_of_things;
 use core\router\schema\objects\schema_object;
-use core\router\schema\parameters\path_parameter;
 use core\router\schema\request_body;
 use core\router\schema\response\content\payload_response_type;
 use core\router\schema\response\payload_response;
@@ -31,6 +30,7 @@ use local_ai_content\local\access_guard;
 use local_ai_content\local\index_service;
 use local_ai_content\local\index_state;
 use local_ai_content\local\index_status_service;
+use local_ai_content\route\parameters\path_context;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -109,7 +109,7 @@ class source_index {
      *
      * @param ServerRequestInterface $request The request.
      * @param ResponseInterface $response The response.
-     * @param int $contextId The active context id.
+     * @param \core\context $context The active context.
      * @return payload_response The index states of the sources.
      */
     #[route(
@@ -118,11 +118,7 @@ class source_index {
         title: 'Get source index states',
         description: 'Returns the index state of all managed sources of one context.',
         pathtypes: [
-            new path_parameter(
-                name: 'contextId',
-                type: param::INT,
-                description: 'The Moodle context ID.',
-            ),
+            new path_context(),
         ],
         responses: [
             new route_response(statuscode: 200, description: 'OK'),
@@ -132,9 +128,8 @@ class source_index {
     public function get_index_states(
         ServerRequestInterface $request,
         ResponseInterface $response,
-        int $contextId,
+        \core\context $context,
     ): payload_response {
-        $context = \context_helper::instance_by_id($contextId, MUST_EXIST);
         $contextids = $this->accessguard->get_managed_contextids($context);
 
         return new payload_response(
