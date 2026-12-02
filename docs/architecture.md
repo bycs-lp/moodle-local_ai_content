@@ -31,9 +31,10 @@ local_ai_manager (infrastructure): embedding purpose/tool, vecstore subplugins (
 ### 2.1 Vector databases (subplugin type `aivecstore`, directory `vectorstores/`)
 - Registration: `db/subplugins.json`, `classes/plugininfo/aivecstore.php` (enabled via `enabled`).
 - Two classes per subplugin, resolved by naming convention in `local\vecstore_factory`:
-  - `aivecstore_X\instance` extends `base_vecstore_instance` – configuration (record in `local_ai_manager_vecstore`, form extension points).
-    Generic connection fields for all backends: `endpoint`, optional `username` (`uses_username()`), `secret` (API key, token
-    or password; label via `get_secret_label()`); backend specific interpretation lives in the subplugin.
+  - `aivecstore_X\instance` extends `base_vecstore_instance` – configuration (record in `local_ai_manager_vecstore`, form
+    extension points), analogous to `base_instance` of the AI tools. Generic connection fields for all backends:
+    `endpoint`, optional `username` (`uses_username()`), `secret` (API key, token or password; label via
+    `get_secret_label()`); backend specific interpretation lives in the subplugin.
   - `aivecstore_X\vecstore` extends `base_vecstore` – operations against the database.
 - Implementations:
   - `qdrant`: REST via `core\http_client`, collection = Qdrant collection, search via `/points/search`.
@@ -52,8 +53,9 @@ local_ai_manager (infrastructure): embedding purpose/tool, vecstore subplugins (
 - One collection per embedding model and instance (`{collection}_{model slug}`), registered in `local_ai_manager_collection`
   (`vecstoreid`, `embeddingmodel`, `collection`, `dimensions` from the first stored vector), see
   [concept-multi-model-index.md](concept-multi-model-index.md).
-- Primary vecstore: per tenant in `config_manager` under `primary_vecstore`. Candidates = own + global (`isglobal = 1`) instances.
-  If exactly one enabled instance exists, it automatically becomes the primary vecstore.
+- Primary vecstore: per tenant in `config_manager` under `primary_vecstore`. Candidates = own + global (`isglobal = 1`) instances
+  (`vecstore_factory::get_available_instances()`). A tenant manager has to set it actively, a site administrator can force
+  a global instance as primary of all tenants (`set_global_primary()`).
 
 | API | Purpose |
 |---|---|
@@ -63,7 +65,7 @@ local_ai_manager (infrastructure): embedding purpose/tool, vecstore subplugins (
 | `query(model, vector, topk, filters)` | Similarity search in the model collection (empty if missing); filters: scalar = equality, array = IN |
 | `query_collection(collection, vector, topk, filters)` | Similarity search in a collection by backend name (external sources) |
 | `delete_embeddings(?model, int ...documentids)` / `drop_collection(model)` | Delete vectors (`null` = all models) / drop a model collection |
-| `vecstore_factory` | Load/create instances, `find_primary_instance()`, `set_primary()`, `delete_instance()` (dispatches hooks) |
+| `vecstore_factory` | Load/create instances (`get_vecstore_instance_by_id()`, `get_available_instances()`, `find_available_instance()`, `get_new_instance()`), `find_primary_instance()`, `set_primary()`, `set_global_primary()`, `is_global_primary()`, `delete_instance()` (dispatches hooks) |
 
 - Responses: `local\vecstore_response` (code, errormessage, debuginfo, optional `vecstore_query_response` with `vector_record[]`).
   Search matches carry their score (`vector_record::get_score()`, cosine similarity), `null` for other reads (`get_document()`).
