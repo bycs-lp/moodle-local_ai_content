@@ -58,7 +58,13 @@ export type CourseSection = {
     name: string;
 };
 
-/** The available sources and the selection of a context. */
+/** A selected source with the mode it is used with. */
+export type SelectedSource = {
+    id: number;
+    mode: SelectionMode;
+};
+
+/** The available sources and the selection of a context, as returned by GET /contexts/{contextId}/source-selections. */
 export type ContextSourceSelection = {
     globalDocuments: SourceOption[];
     courseActivities: SourceOption[];
@@ -67,9 +73,8 @@ export type ContextSourceSelection = {
     externalSources: SourceOption[];
     /** The sections of the course activities in course order, empty if the course format has no sections. */
     courseSections: CourseSection[];
-    selectedSourceIds: number[];
-    /** The selected sources whose complete content is used. */
-    fullSourceIds: number[];
+    /** The selected sources with their mode, sorted by id. */
+    selectedSources: SelectedSource[];
     /** Whether the current user may change the selection of the context. */
     canSelect: boolean;
     /** Number of characters of a complete content above which a warning is shown, 0 for no warning. */
@@ -81,24 +86,9 @@ export type ContextSourceSelection = {
 /** Callback being notified about changes of the selected source ids of a context. */
 export type SelectionListener = (sourceIds: number[]) => void;
 
-/** Shape of the GET /contexts/{contextId}/source-selections response. */
-type ContextSourceSelectionResponse = {
-    globalDocuments: SourceOption[];
-    courseActivities: SourceOption[];
-    courseDocuments: SourceOption[];
-    externalSources: SourceOption[];
-    courseSections: CourseSection[];
-    selectedSourceIds: string;
-    fullSourceIds: string;
-    canSelect: boolean;
-    fullContentWarnChars: number;
-    fullContentTotalWarnChars: number;
-};
-
 const loadPromises = new Map<number, Promise<ContextSourceSelection>>();
 const savePromises = new Map<number, Promise<void>>();
-const selections = new Map<number, number[]>();
-const fullSelections = new Map<number, number[]>();
+const selections = new Map<number, SelectedSource[]>();
 const listeners = new Map<number, Set<SelectionListener>>();
 
 /**
@@ -116,27 +106,21 @@ export const parseSourceIds = (sourceIds: Array<number | string> | string): numb
 };
 
 /**
- * Set the selected source ids of a context and notify all listeners.
+ * Set the selected sources of a context and notify all listeners.
  *
  * @param contextId Id of the context the selection belongs to.
- * @param sourceIds Ids of the selected sources, as array or comma-separated string.
- * @param fullSourceIds Ids of the selected sources whose complete content is used.
+ * @param selectedSources The selected sources with their mode.
  */
-const setSelectedSourceIds = (
-    contextId: number,
-    sourceIds: Array<number | string> | string,
-    fullSourceIds: number[],
-): void => {
-    const ids = parseSourceIds(sourceIds);
-    selections.set(contextId, ids);
-    fullSelections.set(contextId, fullSourceIds.filter(id => ids.includes(id)));
+const setSelection = (contextId: number, selectedSources: SelectedSource[]): void => {
+    selections.set(contextId, selectedSources);
+    const ids = selectedSources.map(source => source.id);
     for (const listener of listeners.get(contextId) ?? []) {
         listener([...ids]);
     }
 };
 
 /**
- * Load the available sources and the selected source ids of a context.
+ * Load the available sources and the selected sources of a context.
  *
  * The request is only sent once per context, subsequent calls return the cached promise.
  *
@@ -151,21 +135,9 @@ export const loadSourceSelection = async (contextId: number, reload = false): Pr
     }
 
     const promise = Fetch.performGet('local_ai_content', `contexts/${contextId}/source-selections`)
-        .then(async (response: Response) => response.json() as Promise<ContextSourceSelectionResponse>)
-        .then((item: ContextSourceSelectionResponse) => {
-            const selection: ContextSourceSelection = {
-                globalDocuments: item.globalDocuments,
-                courseActivities: item.courseActivities,
-                courseDocuments: item.courseDocuments,
-                externalSources: item.externalSources,
-                courseSections: item.courseSections,
-                selectedSourceIds: parseSourceIds(item.selectedSourceIds),
-                fullSourceIds: parseSourceIds(item.fullSourceIds),
-                canSelect: item.canSelect,
-                fullContentWarnChars: item.fullContentWarnChars,
-                fullContentTotalWarnChars: item.fullContentTotalWarnChars,
-            };
-            setSelectedSourceIds(contextId, selection.selectedSourceIds, selection.fullSourceIds);
+        .then(async (response: Response) => response.json() as Promise<ContextSourceSelection>)
+        .then((selection: ContextSourceSelection) => {
+            setSelection(contextId, selection.selectedSources);
             return selection;
         })
         .catch((error: unknown) => {
@@ -188,7 +160,7 @@ export const getSelectedSourceIds = async (contextId: number): Promise<number[]>
         await loadSourceSelection(contextId);
     }
 
-    return [...selections.get(contextId)!];
+    return selections.get(contextId)!.map(source => source.id);
 };
 
 /**
@@ -198,26 +170,18 @@ export const getSelectedSourceIds = async (contextId: number): Promise<number[]>
  * so the last selection always wins on the server.
  *
  * @param contextId Id of the context to store the selection for.
- * @param sourceIds Ids of the sources to select.
- * @param fullSourceIds Ids of the selected sources whose complete content is used, the other ones are searched.
- * Without them the modes of the sources staying selected are kept.
+ * @param selectedSources The sources to select with their mode.
  * @returns Resolves when saved, rejects on failure.
  */
-export const saveSelectedSourceIds = async (
-    contextId: number,
-    sourceIds: number[],
-    fullSourceIds?: number[],
-): Promise<void> => {
-    const ids = parseSourceIds(sourceIds);
-    const fullIds = parseSourceIds(fullSourceIds ?? fullSelections.get(contextId) ?? []).filter(id => ids.includes(id));
-    setSelectedSourceIds(contextId, ids, fullIds);
+export const saveSelection = async (contextId: number, selectedSources: SelectedSource[]): Promise<void> => {
+    setSelection(contextId, selectedSources);
 
     const previous = savePromises.get(contextId) ?? Promise.resolve();
     const promise = previous
         // A failed previous save must not prevent this one.
         .catch(() => undefined)
         .then(async () => Fetch.performPut('local_ai_content', `contexts/${contextId}/source-selections`, {
-            body: {selectedSourceIds: ids.join(','), fullSourceIds: fullIds.join(',')},
+            body: {selectedSources},
         }))
         .then(() => {
             // The cached source lists (e.g. external sources) depend on the selection, so reload them next time.
@@ -225,6 +189,23 @@ export const saveSelectedSourceIds = async (
         });
     savePromises.set(contextId, promise);
     return promise;
+};
+
+/**
+ * Persist the selected source ids of a context without choosing their mode.
+ *
+ * Sources staying selected keep their mode, newly selected sources are searched.
+ *
+ * @param contextId Id of the context to store the selection for.
+ * @param sourceIds Ids of the sources to select.
+ * @returns Resolves when saved, rejects on failure.
+ */
+export const saveSelectedSourceIds = async (contextId: number, sourceIds: number[]): Promise<void> => {
+    const currentModes = new Map((selections.get(contextId) ?? []).map(source => [source.id, source.mode]));
+    return saveSelection(contextId, parseSourceIds(sourceIds).map(id => ({
+        id,
+        mode: currentModes.get(id) ?? 'search',
+    })));
 };
 
 /**

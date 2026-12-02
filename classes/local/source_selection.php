@@ -39,36 +39,16 @@ final class source_selection {
     }
 
     /**
-     * Return the ids of all selected sources.
-     *
-     * @return int[] The source ids in ascending order.
-     */
-    public function get_sourceids(): array {
-        return array_keys($this->modes);
-    }
-
-    /**
-     * Return the ids of the sources selected with their complete content.
-     *
-     * @return int[] The source ids in ascending order.
-     */
-    public function get_full_sourceids(): array {
-        return array_keys(array_filter(
-            $this->modes,
-            static fn(string $mode): bool => $mode === source_selection_store::MODE_FULL
-        ));
-    }
-
-    /**
      * Export to the API representation.
      *
-     * @return array{selectedSourceIds: string, fullSourceIds: string} The comma-separated ids of all selected sources and
-     *  of the sources selected with their complete content.
+     * @return array{selectedSources: array{id: int, mode: string}[]} The selected sources with their selection mode
+     *  (source_selection_store::MODE_*), sorted by id.
      */
     public function to_array(): array {
-        return [
-            'selectedSourceIds' => implode(',', $this->get_sourceids()),
-            'fullSourceIds' => implode(',', $this->get_full_sourceids()),
-        ];
+        $selectedsources = [];
+        foreach ($this->modes as $sourceid => $mode) {
+            $selectedsources[] = ['id' => $sourceid, 'mode' => $mode];
+        }
+        return ['selectedSources' => $selectedsources];
     }
 }

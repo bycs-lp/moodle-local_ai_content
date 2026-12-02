@@ -28,7 +28,7 @@ namespace local_ai_content\local;
 #[\PHPUnit\Framework\Attributes\CoversClass(source_selection::class)]
 final class source_selection_test extends \basic_testcase {
     /**
-     * The selection is sorted by source id and exported as comma-separated ids of all and of the complete sources.
+     * The selection is sorted by source id and exported with the mode of every source.
      */
     public function test_sorted_ids_and_api_representation(): void {
         $selection = new source_selection([
@@ -37,18 +37,20 @@ final class source_selection_test extends \basic_testcase {
             5 => source_selection_store::MODE_SEARCH,
         ]);
 
-        $this->assertSame([3, 5, 9], $selection->get_sourceids());
-        $this->assertSame([3], $selection->get_full_sourceids());
-        $this->assertSame(['selectedSourceIds' => '3,5,9', 'fullSourceIds' => '3'], $selection->to_array());
+        $this->assertSame([3, 5, 9], array_keys($selection->modes));
+        $this->assertSame(['selectedSources' => [
+            ['id' => 3, 'mode' => source_selection_store::MODE_FULL],
+            ['id' => 5, 'mode' => source_selection_store::MODE_SEARCH],
+            ['id' => 9, 'mode' => source_selection_store::MODE_SEARCH],
+        ]], $selection->to_array());
     }
 
     /**
-     * An empty selection is exported as empty strings.
+     * An empty selection is exported as empty list.
      */
     public function test_empty_selection(): void {
         $selection = new source_selection([]);
 
-        $this->assertSame([], $selection->get_sourceids());
-        $this->assertSame(['selectedSourceIds' => '', 'fullSourceIds' => ''], $selection->to_array());
+        $this->assertSame(['selectedSources' => []], $selection->to_array());
     }
 }

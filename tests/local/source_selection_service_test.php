@@ -274,16 +274,15 @@ final class source_selection_service_test extends \advanced_testcase {
         $nonexistentid = $inaccessible->get_id() + 1000;
 
         $requested = [
-            $nonexistentid,
-            $inaccessible->get_id(),
-            $disabled->get_id(),
-            $notindexedsearch->get_id(),
-            $notindexedfull->get_id(),
-            $valid->get_id(),
+            $nonexistentid => source_selection_store::MODE_SEARCH,
+            $inaccessible->get_id() => source_selection_store::MODE_SEARCH,
+            $disabled->get_id() => source_selection_store::MODE_FULL,
+            $notindexedsearch->get_id() => source_selection_store::MODE_SEARCH,
+            $notindexedfull->get_id() => source_selection_store::MODE_FULL,
+            $valid->get_id() => source_selection_store::MODE_SEARCH,
         ];
-        $requestedfull = [$disabled->get_id(), $notindexedfull->get_id()];
         $service = \core\di::get(source_selection_service::class);
-        $saved = $service->save_selection($coursecontext->id, $requested, $requestedfull);
+        $saved = $service->save_selection($coursecontext->id, $requested);
 
         $expected = [
             $valid->get_id() => source_selection_store::MODE_SEARCH,
@@ -305,12 +304,37 @@ final class source_selection_service_test extends \advanced_testcase {
         $source = $generator->create_source(['contextid' => $contextid]);
         $generator->create_model_index(['sourceid' => $source->get_id()]);
         $service = \core\di::get(source_selection_service::class);
-        $service->save_selection($contextid, [$source->get_id()]);
+        $service->save_selection($contextid, [$source->get_id() => source_selection_store::MODE_SEARCH]);
 
         $saved = $service->save_selection($contextid, []);
 
         $this->assertSame([], $saved->modes);
         $this->assertSame([], $service->get_selection($contextid)->modes);
+    }
+
+    /**
+     * Ensure an unknown selection mode is rejected and the stored selection is kept.
+     */
+    public function test_save_selection_with_unknown_mode(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $contextid = \context_system::instance()->id;
+        /** @var \local_ai_content_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_ai_content');
+        $source = $generator->create_source(['contextid' => $contextid]);
+        $generator->create_model_index(['sourceid' => $source->get_id()]);
+        $service = \core\di::get(source_selection_service::class);
+        $service->save_selection($contextid, [$source->get_id() => source_selection_store::MODE_SEARCH]);
+
+        try {
+            $service->save_selection($contextid, [$source->get_id() => 'unknown']);
+            $this->fail('An unknown mode must be rejected.');
+        } catch (\core\exception\invalid_parameter_exception) {
+            $this->assertSame(
+                [$source->get_id() => source_selection_store::MODE_SEARCH],
+                $service->get_selection($contextid)->modes
+            );
+        }
     }
 
     /**
@@ -344,7 +368,7 @@ final class source_selection_service_test extends \advanced_testcase {
         $generator->create_model_index(['sourceid' => $source->get_id()]);
         $service = \core\di::get(source_selection_service::class);
         $this->setAdminUser();
-        $service->save_selection($coursecontext->id, [$source->get_id()]);
+        $service->save_selection($coursecontext->id, [$source->get_id() => source_selection_store::MODE_SEARCH]);
         $this->setUser($this->getDataGenerator()->create_and_enrol($course, $role));
 
         $overview = $service->get_selection_overview($coursecontext);

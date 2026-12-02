@@ -29,7 +29,7 @@ import { closeModal, openModal } from "./modal";
 import { CourseAutocomplete } from "./source_selector/course_autocomplete";
 import {
   loadSourceSelection,
-  saveSelectedSourceIds
+  saveSelection
 } from "./source_selector/data_manager";
 import {
   isFiltering,
@@ -646,10 +646,7 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
       setCourseSections(loaded.courseSections);
       setCourseDocuments(loaded.courseDocuments);
       setExternalSources(loaded.externalSources);
-      setSelection(new Map(loaded.selectedSourceIds.map((id) => [
-        id,
-        loaded.fullSourceIds.includes(id) ? "full" : "search"
-      ])));
+      setSelection(new Map(loaded.selectedSources.map((source) => [source.id, source.mode])));
       setCanSelect(loaded.canSelect);
       setWarnChars(loaded.fullContentWarnChars);
       setTotalWarnChars(loaded.fullContentTotalWarnChars);
@@ -670,25 +667,14 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
     setSaving(true);
     pendingSaves.current++;
     try {
-      const ids = [];
-      const fullIds = [];
-      for (const [id, selectedMode] of next) {
-        ids.push(id);
-        if (selectedMode === "full") {
-          fullIds.push(id);
-        }
-      }
-      await saveSelectedSourceIds(contextId, ids, fullIds);
+      await saveSelection(contextId, [...next].map(([id, selectedMode]) => ({ id, mode: selectedMode })));
       setSaveSuccess(true);
     } catch {
       showError("selector_saveerror");
       try {
         const stored = await loadSourceSelection(contextId, true);
         setExternalSources(stored.externalSources);
-        setSelection(new Map(stored.selectedSourceIds.map((id) => [
-          id,
-          stored.fullSourceIds.includes(id) ? "full" : "search"
-        ])));
+        setSelection(new Map(stored.selectedSources.map((source) => [source.id, source.mode])));
       } catch {
       }
     } finally {
@@ -851,18 +837,18 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
   }), "importRowContext");
   const renderError = /* @__PURE__ */ __name(() => error !== null && /* @__PURE__ */ jsxDEV("div", { className: "text-danger small mt-2", role: "alert", children: error }, void 0, false, {
     fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-    lineNumber: 843,
+    lineNumber: 828,
     columnNumber: 49
   }, this), "renderError");
   const renderCoursesContent = /* @__PURE__ */ __name(() => /* @__PURE__ */ jsxDEV("div", { className: "local_ai_content-source-selector", children: [
     /* @__PURE__ */ jsxDEV("div", { className: "d-flex justify-content-between align-items-center mb-3", children: [
       /* @__PURE__ */ jsxDEV("h6", { className: "mb-0", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_choosecourse", component: COMPONENT }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-        lineNumber: 848,
+        lineNumber: 833,
         columnNumber: 38
       }, this) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-        lineNumber: 848,
+        lineNumber: 833,
         columnNumber: 17
       }, this),
       /* @__PURE__ */ jsxDEV(
@@ -880,14 +866,14 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-          lineNumber: 849,
+          lineNumber: 834,
           columnNumber: 17
         },
         this
       )
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-      lineNumber: 847,
+      lineNumber: 832,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV(
@@ -900,7 +886,7 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-        lineNumber: 860,
+        lineNumber: 845,
         columnNumber: 13
       },
       this
@@ -919,24 +905,24 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-        lineNumber: 864,
+        lineNumber: 849,
         columnNumber: 13
       },
       this
     ),
     loadingImportView && /* @__PURE__ */ jsxDEV("div", { className: "text-muted small mt-2", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "loading" }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-      lineNumber: 872,
+      lineNumber: 857,
       columnNumber: 74
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-      lineNumber: 872,
+      lineNumber: 857,
       columnNumber: 35
     }, this),
     renderError()
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-    lineNumber: 846,
+    lineNumber: 831,
     columnNumber: 9
   }, this), "renderCoursesContent");
   const renderImportSourcesContent = /* @__PURE__ */ __name(() => {
@@ -945,11 +931,11 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
       /* @__PURE__ */ jsxDEV("div", { className: "d-flex justify-content-between align-items-center mb-3", children: [
         /* @__PURE__ */ jsxDEV("h6", { className: "mb-0", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_importtitle", component: COMPONENT, params: courseName }, void 0, false, {
           fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-          lineNumber: 884,
+          lineNumber: 869,
           columnNumber: 25
         }, this) }, void 0, false, {
           fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-          lineNumber: 883,
+          lineNumber: 868,
           columnNumber: 21
         }, this),
         /* @__PURE__ */ jsxDEV(
@@ -967,19 +953,19 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
           false,
           {
             fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-            lineNumber: 886,
+            lineNumber: 871,
             columnNumber: 21
           },
           this
         )
       ] }, void 0, true, {
         fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-        lineNumber: 882,
+        lineNumber: 867,
         columnNumber: 17
       }, this),
       /* @__PURE__ */ jsxDEV(SourceFilter, { id: `local_ai_content-source-selector-${contextId}-import-filter`, onChange: setImportFilter }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-        lineNumber: 898,
+        lineNumber: 883,
         columnNumber: 17
       }, this),
       isFiltering(importFilter) && [
@@ -987,7 +973,7 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
         filterSources(importFilter, importCourseDocuments)
       ].every((result) => result.visible.length === 0) && /* @__PURE__ */ jsxDEV(NoFilterMatch, {}, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-        lineNumber: 902,
+        lineNumber: 887,
         columnNumber: 67
       }, this),
       /* @__PURE__ */ jsxDEV(
@@ -1003,7 +989,7 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-          lineNumber: 903,
+          lineNumber: 888,
           columnNumber: 17
         },
         this
@@ -1021,7 +1007,7 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-          lineNumber: 910,
+          lineNumber: 895,
           columnNumber: 17
         },
         this
@@ -1042,7 +1028,7 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
           false,
           {
             fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-            lineNumber: 919,
+            lineNumber: 904,
             columnNumber: 21
           },
           this
@@ -1060,66 +1046,66 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
           false,
           {
             fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-            lineNumber: 928,
+            lineNumber: 913,
             columnNumber: 21
           },
           this
         )
       ] }, void 0, true, {
         fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-        lineNumber: 918,
+        lineNumber: 903,
         columnNumber: 17
       }, this),
       renderError()
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-      lineNumber: 881,
+      lineNumber: 866,
       columnNumber: 13
     }, this);
   }, "renderImportSourcesContent");
   const renderMainContent = /* @__PURE__ */ __name(() => /* @__PURE__ */ jsxDEV("div", { className: "local_ai_content-source-selector", children: [
     /* @__PURE__ */ jsxDEV("p", { className: "mb-2", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_intro", component: COMPONENT }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-      lineNumber: 944,
+      lineNumber: 929,
       columnNumber: 33
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-      lineNumber: 944,
+      lineNumber: 929,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV(ModeHelp, {}, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-      lineNumber: 945,
+      lineNumber: 930,
       columnNumber: 13
     }, this),
     !canSelect && /* @__PURE__ */ jsxDEV("div", { className: "alert alert-info small py-2", role: "status", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_readonly", component: COMPONENT }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-      lineNumber: 948,
+      lineNumber: 933,
       columnNumber: 21
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-      lineNumber: 947,
+      lineNumber: 932,
       columnNumber: 17
     }, this),
     hasOutdatedSources && /* @__PURE__ */ jsxDEV("div", { className: "alert alert-warning small py-2", role: "status", children: [
       /* @__PURE__ */ jsxDEV("i", { className: "icon fa fa-exclamation-triangle me-1", "aria-hidden": "true" }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-        lineNumber: 953,
+        lineNumber: 938,
         columnNumber: 21
       }, this),
       /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "sourceoutdated_desc", component: COMPONENT }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-        lineNumber: 954,
+        lineNumber: 939,
         columnNumber: 21
       }, this)
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-      lineNumber: 952,
+      lineNumber: 937,
       columnNumber: 17
     }, this),
     totalWarnChars > 0 && fullLength > totalWarnChars && /* @__PURE__ */ jsxDEV(TotalWarning, { length: fullLength }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-      lineNumber: 957,
+      lineNumber: 942,
       columnNumber: 67
     }, this),
     /* @__PURE__ */ jsxDEV(
@@ -1133,7 +1119,7 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-        lineNumber: 958,
+        lineNumber: 943,
         columnNumber: 13
       },
       this
@@ -1145,7 +1131,7 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
       filterSources(filter, externalSources)
     ].every((result) => result.visible.length === 0) && /* @__PURE__ */ jsxDEV(NoFilterMatch, {}, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-      lineNumber: 968,
+      lineNumber: 953,
       columnNumber: 63
     }, this),
     /* @__PURE__ */ jsxDEV(
@@ -1162,7 +1148,7 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-        lineNumber: 969,
+        lineNumber: 954,
         columnNumber: 13
       },
       this
@@ -1180,7 +1166,7 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-        lineNumber: 977,
+        lineNumber: 962,
         columnNumber: 13
       },
       this
@@ -1198,7 +1184,7 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-        lineNumber: 984,
+        lineNumber: 969,
         columnNumber: 13
       },
       this
@@ -1218,7 +1204,7 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
             identifier: "selector_addsource",
             startIcon: /* @__PURE__ */ jsxDEV("i", { className: "icon fa fa-plus", "aria-hidden": "true" }, void 0, false, {
               fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-              lineNumber: 1001,
+              lineNumber: 986,
               columnNumber: 36
             }, this),
             onClick: () => {
@@ -1230,7 +1216,7 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
           false,
           {
             fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-            lineNumber: 998,
+            lineNumber: 983,
             columnNumber: 21
           },
           this
@@ -1240,7 +1226,7 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-        lineNumber: 991,
+        lineNumber: 976,
         columnNumber: 13
       },
       this
@@ -1248,42 +1234,42 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
     /* @__PURE__ */ jsxDEV("div", { className: "mt-2 d-flex align-items-center gap-3 small", "aria-live": "polite", children: [
       saving && /* @__PURE__ */ jsxDEV("span", { className: "text-muted", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_saving", component: COMPONENT }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-        lineNumber: 1012,
+        lineNumber: 997,
         columnNumber: 50
       }, this) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-        lineNumber: 1012,
+        lineNumber: 997,
         columnNumber: 21
       }, this),
       !saving && saveSuccess && /* @__PURE__ */ jsxDEV("span", { className: "text-success", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_saved", component: COMPONENT }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-        lineNumber: 1015,
+        lineNumber: 1e3,
         columnNumber: 52
       }, this) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-        lineNumber: 1015,
+        lineNumber: 1e3,
         columnNumber: 21
       }, this)
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-      lineNumber: 1010,
+      lineNumber: 995,
       columnNumber: 13
     }, this),
     renderError()
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-    lineNumber: 943,
+    lineNumber: 928,
     columnNumber: 9
   }, this), "renderMainContent");
   const renderSelectorContent = /* @__PURE__ */ __name(() => {
     if (loading) {
       return /* @__PURE__ */ jsxDEV("div", { className: "text-muted", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_loading", component: COMPONENT }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-        lineNumber: 1024,
+        lineNumber: 1009,
         columnNumber: 48
       }, this) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-        lineNumber: 1024,
+        lineNumber: 1009,
         columnNumber: 20
       }, this);
     }
@@ -1309,7 +1295,7 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
         children: [
           /* @__PURE__ */ jsxDEV("i", { className: "fa fa-paperclip", "aria-hidden": "true" }, void 0, false, {
             fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-            lineNumber: 1049,
+            lineNumber: 1034,
             columnNumber: 17
           }, this),
           hasOutdatedSelection && /* @__PURE__ */ jsxDEV(
@@ -1322,7 +1308,7 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
             false,
             {
               fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-              lineNumber: 1051,
+              lineNumber: 1036,
               columnNumber: 21
             },
             this
@@ -1333,7 +1319,7 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
       true,
       {
         fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-        lineNumber: 1040,
+        lineNumber: 1025,
         columnNumber: 13
       },
       this
@@ -1341,7 +1327,7 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
     isModalOpen && modalBodyRoot && createPortal(renderSelectorContent(), modalBodyRoot)
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/source_selector.tsx",
-    lineNumber: 1039,
+    lineNumber: 1024,
     columnNumber: 9
   }, this);
 }

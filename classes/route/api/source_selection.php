@@ -16,11 +16,14 @@
 
 namespace local_ai_content\route\api;
 
+use core\exception\invalid_parameter_exception;
 use core\param;
 use core\router\route;
+use core\router\schema\objects\array_of_things;
 use core\router\schema\parameters\query_parameter;
-use core\router\schema\objects\schema_object;
 use core\router\schema\objects\scalar_type;
+use core\router\schema\objects\schema_object;
+use core\router\schema\response\content\json_media_type;
 use core\router\schema\response\payload_response;
 use core\router\schema\response\content\payload_response_type;
 use core\router\scope\scopeset;
@@ -37,7 +40,7 @@ use Psr\Http\Message\ServerRequestInterface;
  *     Returns selectable sources for the context and the currently saved source selection.
  *
  * PUT /api/rest/v2/local_ai_content/contexts/{contextId}/source-selections
- *     Saves the selected source IDs for the given context.
+ *     Saves the selected sources with their selection mode for the given context.
  *
  * @package    local_ai_content
  * @copyright  2026 ISB Bayern
@@ -226,7 +229,7 @@ class source_selection {
     }
 
     /**
-     * Save the selected source IDs for a context.
+     * Save the selected sources for a context.
      *
      * @param ServerRequestInterface $request The request.
      * @param ResponseInterface $response The response.
@@ -237,16 +240,19 @@ class source_selection {
         path: '/contexts/{contextId}/source-selections',
         method: ['PUT'],
         title: 'Save the source selection for a context',
-        description: 'Persists the comma-separated list of source IDs selected for this context and the subset of them whose '
-            . 'complete content is used instead of searching them.',
+        description: 'Replaces the sources selected for this context. The mode of every source is "search" (the relevant '
+            . 'passages are searched) or "full" (the complete content is used). Returns the stored selection, sources that '
+            . 'may not be selected with the requested mode are dropped.',
         pathtypes: [
             new path_context(),
         ],
         requestbody: new \core\router\schema\request_body(
             content: new payload_response_type(
                 schema: new schema_object([
-                    'selectedSourceIds' => new scalar_type(param::SEQUENCE),
-                    'fullSourceIds' => new scalar_type(param::SEQUENCE),
+                    'selectedSources' => new array_of_things(thingtype: new schema_object([
+                        'id' => new scalar_type(param::INT),
+                        'mode' => new scalar_type(param::ALPHA),
+                    ])),
                 ]),
             ),
         ),
@@ -254,6 +260,16 @@ class source_selection {
             new \core\router\schema\response\response(
                 statuscode: 200,
                 description: 'OK',
+                content: [
+                    new json_media_type(
+                        schema: new schema_object([
+                            'selectedSources' => new array_of_things(thingtype: new schema_object([
+                                'id' => new scalar_type(param::INT),
+                                'mode' => new scalar_type(param::ALPHA),
+                            ])),
+                        ]),
+                    ),
+                ],
             ),
         ],
     )]
@@ -267,25 +283,19 @@ class source_selection {
         $this->accessguard->require_capability('local/ai_content:selectsources', $context);
 
         $body = (array)$request->getParsedBody();
-        $selectedsourceids = $this->parse_sequence((string)($body['selectedSourceIds'] ?? ''));
-        // Optional, without it all selected sources are searched.
-        $fullsourceids = $this->parse_sequence((string)($body['fullSourceIds'] ?? ''));
+        $requestedmodes = [];
+        // Body keys are client input, a missing list means no source.
+        foreach ($body['selectedSources'] ?? [] as $selectedsource) {
+            if (!isset($selectedsource['id'], $selectedsource['mode'])) {
+                throw new invalid_parameter_exception('Every selected source needs an id and a mode.');
+            }
+            $requestedmodes[(int)$selectedsource['id']] = $selectedsource['mode'];
+        }
 
         return new payload_response(
-            payload: $this->selectionservice->save_selection($context->id, $selectedsourceids, $fullsourceids)->to_array(),
+            payload: $this->selectionservice->save_selection($context->id, $requestedmodes)->to_array(),
             request: $request,
             response: $response,
         );
-    }
-
-    /**
-     * Parse a comma-separated list of ids of the request body.
-     *
-     * @param string $sequence The comma-separated ids, invalid lists are treated as empty.
-     * @return int[] The ids.
-     */
-    private function parse_sequence(string $sequence): array {
-        $sequence = clean_param($sequence, PARAM_SEQUENCE);
-        return $sequence === '' ? [] : array_map('intval', explode(',', $sequence));
     }
 }

@@ -44,7 +44,7 @@ import {closeModal, openModal, type MoodleModal} from './modal';
 import {CourseAutocomplete, type SelectedCourse} from './source_selector/course_autocomplete';
 import {
     loadSourceSelection,
-    saveSelectedSourceIds,
+    saveSelection,
     type CourseSection,
     type SelectionMode,
     type SourceOption,
@@ -599,10 +599,7 @@ function SourceSelectorContent({contextId, defaultMode = 'search'}: Props) {
                 setCourseSections(loaded.courseSections);
                 setCourseDocuments(loaded.courseDocuments);
                 setExternalSources(loaded.externalSources);
-                setSelection(new Map(loaded.selectedSourceIds.map(id => [
-                    id,
-                    loaded.fullSourceIds.includes(id) ? 'full' : 'search',
-                ])));
+                setSelection(new Map(loaded.selectedSources.map(source => [source.id, source.mode])));
                 setCanSelect(loaded.canSelect);
                 setWarnChars(loaded.fullContentWarnChars);
                 setTotalWarnChars(loaded.fullContentTotalWarnChars);
@@ -631,16 +628,7 @@ function SourceSelectorContent({contextId, defaultMode = 'search'}: Props) {
         setSaving(true);
         pendingSaves.current++;
         try {
-            const ids: number[] = [];
-            const fullIds: number[] = [];
-            for (const [id, selectedMode] of next) {
-                ids.push(id);
-                if (selectedMode === 'full') {
-                    fullIds.push(id);
-                }
-            }
-
-            await saveSelectedSourceIds(contextId, ids, fullIds);
+            await saveSelection(contextId, [...next].map(([id, selectedMode]) => ({id, mode: selectedMode})));
             setSaveSuccess(true);
         } catch {
             showError('selector_saveerror');
@@ -648,10 +636,7 @@ function SourceSelectorContent({contextId, defaultMode = 'search'}: Props) {
             try {
                 const stored = await loadSourceSelection(contextId, true);
                 setExternalSources(stored.externalSources);
-                setSelection(new Map(stored.selectedSourceIds.map(id => [
-                    id,
-                    stored.fullSourceIds.includes(id) ? 'full' : 'search',
-                ])));
+                setSelection(new Map(stored.selectedSources.map(source => [source.id, source.mode])));
             } catch {
                 // Keep the error message, the selection is reloaded the next time the selector is opened.
             }

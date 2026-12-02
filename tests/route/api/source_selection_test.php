@@ -63,19 +63,16 @@ final class source_selection_test extends route_testcase {
     /**
      * Send a PUT request saving the source selection of the course.
      *
-     * @param string $selectedsourceids Comma separated ids of the selected sources.
-     * @param string $fullsourceids Comma separated ids of the sources selected with their complete content.
+     * @param array $selectedsources The selected sources as list of ['id' => …, 'mode' => …], may be invalid to test the
+     *  validation.
      * @return \Psr\Http\Message\ResponseInterface The response.
      */
-    private function put_selection(string $selectedsourceids, string $fullsourceids): \Psr\Http\Message\ResponseInterface {
+    private function put_selection(array $selectedsources): \Psr\Http\Message\ResponseInterface {
         $contextid = \context_course::instance($this->course->id)->id;
         return $this->process_api_request(
             'PUT',
             "/contexts/{$contextid}/source-selections",
-            body: Utils::streamFor(json_encode([
-                'selectedSourceIds' => $selectedsourceids,
-                'fullSourceIds' => $fullsourceids,
-            ])),
+            body: Utils::streamFor(json_encode(['selectedSources' => $selectedsources])),
         );
     }
 
@@ -85,28 +82,56 @@ final class source_selection_test extends route_testcase {
     public function test_save_and_get_source_selection(): void {
         $this->resetAfterTest();
         $contextid = \context_course::instance($this->course->id)->id;
+        $expected = [(object) ['id' => $this->documentid, 'mode' => 'full']];
 
         $this->setUser($this->teacher);
-        // The document has no index, so it can only be selected with its complete content: the search-only id is dropped.
-        $response = $this->put_selection("{$this->documentid}", '');
+        // The document has no index, so it can only be selected with its complete content: the search mode is dropped.
+        $response = $this->put_selection([['id' => $this->documentid, 'mode' => 'search']]);
         $this->assert_valid_response($response);
-        $this->assertSame('', $this->decode_response($response)->selectedSourceIds);
+        $this->assertSame([], $this->decode_response($response)->selectedSources);
 
-        $response = $this->put_selection("{$this->documentid}", "{$this->documentid}");
+        $response = $this->put_selection([['id' => $this->documentid, 'mode' => 'full']]);
         $this->assert_valid_response($response);
-        $payload = $this->decode_response($response);
-        $this->assertSame((string) $this->documentid, $payload->selectedSourceIds);
-        $this->assertSame((string) $this->documentid, $payload->fullSourceIds);
+        $this->assertEquals($expected, $this->decode_response($response)->selectedSources);
 
         $this->setUser($this->student);
         $response = $this->process_api_request('GET', "/contexts/{$contextid}/source-selections");
         $this->assert_valid_response($response);
         $payload = $this->decode_response($response);
         $this->assertFalse($payload->canSelect);
-        $this->assertSame((string) $this->documentid, $payload->selectedSourceIds);
+        $this->assertEquals($expected, $payload->selectedSources);
         $this->assertSame([$this->documentid], array_column($payload->courseDocuments, 'id'));
 
-        $this->assert_access_denied_response($this->put_selection('', ''));
+        $this->assert_access_denied_response($this->put_selection([]));
+    }
+
+    /**
+     * Data provider for test_save_source_selection_with_invalid_entry.
+     *
+     * @return array Datasets with an invalid entry of the selected sources.
+     */
+    public static function save_source_selection_with_invalid_entry_provider(): array {
+        return [
+            'id is no integer' => ['entry' => ['id' => 'abc', 'mode' => 'full']],
+            'unknown mode' => ['entry' => ['id' => 1, 'mode' => 'unknown']],
+            'missing mode' => ['entry' => ['id' => 1]],
+            'missing id' => ['entry' => ['mode' => 'full']],
+        ];
+    }
+
+    /**
+     * Invalid entries of the selected sources are rejected.
+     *
+     * @param array $entry The invalid entry.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('save_source_selection_with_invalid_entry_provider')]
+    public function test_save_source_selection_with_invalid_entry(array $entry): void {
+        $this->resetAfterTest();
+        $this->setUser($this->teacher);
+
+        $response = $this->put_selection([$entry]);
+
+        $this->assert_invalid_parameter_response($response);
     }
 
     /**

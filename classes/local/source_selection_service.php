@@ -16,6 +16,8 @@
 
 namespace local_ai_content\local;
 
+use core\exception\invalid_parameter_exception;
+
 /**
  * Service for context-specific source selection.
  *
@@ -431,27 +433,25 @@ class source_selection_service {
     /**
      * Save (replace) the selection of a context.
      *
-     * Selected sources are searched unless they are listed in $fullsourceids, then their complete content is used. Ids of
-     * sources which do not exist, are not accessible for the current user or cannot be selected with the requested mode are
+     * Sources which do not exist, are not accessible for the current user or cannot be selected with the requested mode are
      * dropped.
      *
      * @param int $contextid The Moodle context ID.
-     * @param int[] $sourceids The selected local_ai_content_sources record IDs.
-     * @param int[] $fullsourceids The selected source IDs whose complete content is used.
+     * @param array<int, string> $requestedmodes The requested selection mode (source_selection_store::MODE_*) indexed by
+     *  local_ai_content_sources record ID.
      * @return source_selection The selection which has actually been stored.
+     * @throws invalid_parameter_exception If a requested mode is unknown.
      */
-    public function save_selection(int $contextid, array $sourceids, array $fullsourceids = []): source_selection {
+    public function save_selection(int $contextid, array $requestedmodes): source_selection {
         global $USER;
 
-        $fullids = array_flip($fullsourceids);
-        $sources = source::get_records_by_ids($sourceids);
-
-        $requestedmodes = [];
-        foreach ($sources as $sourceid => $source) {
-            $requestedmodes[$sourceid] = isset($fullids[$sourceid])
-                ? source_selection_store::MODE_FULL
-                : source_selection_store::MODE_SEARCH;
+        foreach ($requestedmodes as $mode) {
+            if (!in_array($mode, [source_selection_store::MODE_SEARCH, source_selection_store::MODE_FULL], true)) {
+                throw new invalid_parameter_exception('Invalid source selection mode: ' . $mode);
+            }
         }
+        $sources = source::get_records_by_ids(array_keys($requestedmodes));
+        $requestedmodes = array_intersect_key($requestedmodes, $sources);
         $modes = array_intersect_key(
             $requestedmodes,
             $this->sourceaccess->filter_usable($sources, (int)$USER->id, $requestedmodes)
