@@ -16,7 +16,7 @@
 
 namespace local_ai_content\task;
 
-use local_ai_content\local\index_service;
+use local_ai_content\local\source_deletion_service;
 
 /**
  * Adhoc task deleting the vectors of deleted sources from a vector store instance.
@@ -44,6 +44,6 @@ class delete_vectors_adhoc extends \core\task\adhoc_task {
     #[\Override]
     public function execute(): void {
         $data = $this->get_custom_data();
-        \core\di::get(index_service::class)->delete_vectors($data->vecstoreid, $data->sourceids);
+        \core\di::get(source_deletion_service::class)->delete_vectors($data->vecstoreid, $data->sourceids);
     }
 }

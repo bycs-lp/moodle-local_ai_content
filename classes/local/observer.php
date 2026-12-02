@@ -31,7 +31,7 @@ class observer {
      * @param \core\event\course_module_deleted $event The event.
      */
     public static function course_module_deleted(\core\event\course_module_deleted $event): void {
-        \core\di::get(index_service::class)->delete_module_source($event->objectid);
+        \core\di::get(source_deletion_service::class)->delete_module_source($event->objectid);
     }
 
     /**
@@ -44,7 +44,7 @@ class observer {
      * @param \core\event\course_content_deleted $event The event.
      */
     public static function course_content_deleted(\core\event\course_content_deleted $event): void {
-        \core\di::get(index_service::class)->delete_course_content_sources($event->contextid);
+        \core\di::get(source_deletion_service::class)->delete_course_content_sources($event->contextid);
     }
 
     /**

@@ -48,6 +48,10 @@ class source_management_service {
         private readonly access_guard $accessguard,
         /** @var course_structure Reader of the course structure. */
         private readonly course_structure $coursestructure,
+        /** @var index_status_service Service deriving the indexing states of sources. */
+        private readonly index_status_service $statusservice,
+        /** @var source_deletion_service Service deleting sources. */
+        private readonly source_deletion_service $deletionservice,
     ) {
     }
 
@@ -164,7 +168,7 @@ class source_management_service {
         }
         $documentsource->store();
 
-        if ($contentchanged && $this->indexservice->get_state($documentsource)->has_index()) {
+        if ($contentchanged && $this->statusservice->get_state($documentsource)->has_index()) {
             $this->indexservice->reindex_changed_source($documentsource);
         }
     }
@@ -176,7 +180,7 @@ class source_management_service {
      * @param int $sourceid The document source id.
      */
     public function delete_document(\context_course $coursecontext, int $sourceid): void {
-        $this->indexservice->delete_source($this->load_managed_document($coursecontext, $sourceid));
+        $this->deletionservice->delete_source($this->load_managed_document($coursecontext, $sourceid));
     }
 
     /**
@@ -217,7 +221,7 @@ class source_management_service {
             'description' => (string) $documentsource->get_description(),
             'content' => (string) $documentsource->get_content(),
             'enabled' => $documentsource->get_enabled(),
-            'indexState' => $this->indexservice->get_state($documentsource)->to_array(),
+            'indexState' => $this->statusservice->get_state($documentsource)->to_array(),
         ];
     }
 
@@ -241,7 +245,7 @@ class source_management_service {
         foreach ($modulesources as $modulesource) {
             $sourcebycmid[$modulesource->get_cmid()] = $modulesource;
         }
-        $states = $this->indexservice->get_states($modulesources);
+        $states = $this->statusservice->get_states($modulesources);
 
         $structure = $this->coursestructure->get_sections($modinfo);
         $usessections = $structure['usessections'];
@@ -294,7 +298,7 @@ class source_management_service {
             source::get_records_by_contextids([$contextid]),
             static fn(source $source): bool => $source->get_sourcetype() === source::TYPE_DOCUMENT
         );
-        $states = $this->indexservice->get_states($sources);
+        $states = $this->statusservice->get_states($sources);
         $rows = [];
         foreach ($sources as $documentsource) {
             $rows[] = [

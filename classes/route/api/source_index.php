@@ -30,6 +30,7 @@ use core\router\scope\scopeset;
 use local_ai_content\local\access_guard;
 use local_ai_content\local\index_service;
 use local_ai_content\local\index_state;
+use local_ai_content\local\index_status_service;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
@@ -50,6 +51,8 @@ class source_index {
     public function __construct(
         /** @var index_service The indexing service. */
         private readonly index_service $indexservice,
+        /** @var index_status_service Service deriving the indexing states of sources. */
+        private readonly index_status_service $statusservice,
         /** @var access_guard Enforces the access rules for the current user. */
         private readonly access_guard $accessguard,
     ) {
@@ -136,7 +139,7 @@ class source_index {
 
         return new payload_response(
             payload: [
-                'items' => $this->indexservice->get_states_for_contexts($contextids),
+                'items' => $this->statusservice->get_states_for_contexts($contextids),
                 'pollIntervalSeconds' => stored_progress_bar::get_timeout(),
             ],
             request: $request,

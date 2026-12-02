@@ -31,6 +31,7 @@ use local_ai_manager\local\vecstore_response;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(index_service::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(index_status_service::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(observer::class)]
 final class index_service_test extends \advanced_testcase {
     /** @var int Id of the vector store instance the test sources are bound to. */
@@ -276,12 +277,12 @@ final class index_service_test extends \advanced_testcase {
         $source = $this->create_indexed_source(['model-a']);
 
         $this->mock_current_model('model-a');
-        $this->assertFalse(\core\di::get(index_service::class)->get_state($source)->to_array()['canIndexCurrentModel']);
+        $this->assertFalse(\core\di::get(index_status_service::class)->get_state($source)->to_array()['canIndexCurrentModel']);
 
         // The container caches the service, so a new container is needed to pick up the other model.
         \core\di::reset_container();
         $this->mock_current_model('model-b');
-        $state = \core\di::get(index_service::class)->get_state($source)->to_array();
+        $state = \core\di::get(index_status_service::class)->get_state($source)->to_array();
         $this->assertTrue($state['canIndexCurrentModel']);
         $this->assertSame('model-b', $state['currentModel']);
         $this->assertSame('model-a', $state['models'][0]['model']);

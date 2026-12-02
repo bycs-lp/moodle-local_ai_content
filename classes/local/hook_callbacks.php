@@ -56,7 +56,7 @@ class hook_callbacks {
      * @param vecstore_usage $hook The hook.
      */
     public static function vecstore_usage(vecstore_usage $hook): void {
-        $usage = \core\di::get(index_service::class)->get_vecstore_usage($hook->instance->get_id());
+        $usage = \core\di::get(source_deletion_service::class)->get_vecstore_usage($hook->instance->get_id());
         if ($usage['sources'] > 0) {
             $hook->add_usage_description(
                 'local_ai_content',
@@ -77,7 +77,7 @@ class hook_callbacks {
      * @param before_vecstore_instance_deleted $hook The hook.
      */
     public static function before_vecstore_instance_deleted(before_vecstore_instance_deleted $hook): void {
-        \core\di::get(index_service::class)->release_vecstore($hook->instance->get_id(), $hook->deletevectors, true);
+        \core\di::get(source_deletion_service::class)->release_vecstore($hook->instance->get_id(), $hook->deletevectors, true);
     }
 
     /**
@@ -97,7 +97,9 @@ class hook_callbacks {
      * @param before_course_deleted $hook The hook.
      */
     public static function before_course_deleted(before_course_deleted $hook): void {
-        \core\di::get(index_service::class)->delete_sources_in_context(\context_course::instance($hook->course->id)->id);
+        \core\di::get(source_deletion_service::class)->delete_sources_in_context(
+            \context_course::instance($hook->course->id)->id
+        );
     }
 
     /**

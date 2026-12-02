@@ -39,16 +39,14 @@ class source_selection_service {
      * Constructor.
      */
     public function __construct(
-        /** @var embedding_model_resolver Resolver of the embedding model of the current user. */
-        private readonly embedding_model_resolver $modelresolver,
         /** @var source_selection_store Store of the source selections of contexts. */
         private readonly source_selection_store $selectionstore,
         /** @var source_access Checks whether a user may retrieve from a source. */
         private readonly source_access $sourceaccess,
         /** @var access_guard Enforces the access rules for the current user. */
         private readonly access_guard $accessguard,
-        /** @var course_structure Reader of the course structure. */
-        private readonly course_structure $coursestructure,
+        /** @var source_selection_tree_builder Builder of the entries of the source-selection UI. */
+        private readonly source_selection_tree_builder $treebuilder,
     ) {
     }
 
@@ -93,7 +91,7 @@ class source_selection_service {
         $globaldocuments = $this->get_global_document_sources($userid);
 
         if ($coursecontext === false) {
-            return $this->add_outdated_flags([
+            return $this->treebuilder->add_outdated_flags([
                 'globalDocuments' => $globaldocuments,
                 'courseActivities' => [],
                 'courseDocuments' => [],
@@ -112,7 +110,7 @@ class source_selection_service {
             $userid,
         );
 
-        return $this->add_outdated_flags([
+        return $this->treebuilder->add_outdated_flags([
             'globalDocuments' => $globaldocuments,
             'courseActivities' => $courseactivities,
             'courseDocuments' => $coursedocuments,
@@ -248,7 +246,7 @@ class source_selection_service {
         // The import list is flat, so the sections are not needed.
         [$courseactivities] = $this->get_module_entries($modinfo, $origin);
 
-        return $this->add_outdated_flags([
+        return $this->treebuilder->add_outdated_flags([
             'courseActivities' => $courseactivities,
             'courseDocuments' => $this->get_course_document_sources($sourcecoursecontext, $origin, $userid),
         ]);
@@ -272,7 +270,7 @@ class source_selection_service {
 
         $coursedocuments = [];
         foreach ($this->sourceaccess->filter_accessible_sources($selectable, $userid) as $documentsource) {
-            $coursedocuments[] = $this->build_entry(
+            $coursedocuments[] = $this->treebuilder->build_entry(
                 $documentsource,
                 (string)$documentsource->get_name(),
                 $origin,
@@ -292,35 +290,6 @@ class source_selection_service {
      */
     private function get_course_origin(\context_course $coursecontext): string {
         return format_string(get_course($coursecontext->instanceid)->fullname, true, ['context' => $coursecontext]);
-    }
-
-    /**
-     * Add the flag "outdated" to grouped source entries.
-     *
-     * A source is outdated if its index for the embedding model of the current user is outdated, as this is the index
-     * searched on retrieval.
-     *
-     * @param array<string, array[]> $groups Source entries grouped by any key, each entry with the key "id".
-     * @return array<string, array[]> The groups with the key "outdated" added to every entry.
-     */
-    private function add_outdated_flags(array $groups): array {
-        $model = $this->modelresolver->get_current_model();
-        $sourceids = [];
-        foreach ($groups as $entries) {
-            foreach ($entries as $entry) {
-                $sourceids[] = (int) $entry['id'];
-            }
-        }
-        // Without an embedding model the user cannot search any source, so nothing is outdated for them.
-        $indexes = $model === null ? [] : model_index::get_for_sources($sourceids);
-
-        foreach ($groups as $key => $entries) {
-            foreach ($entries as $position => $entry) {
-                $index = $indexes[(int) $entry['id']][$model] ?? null;
-                $groups[$key][$position]['outdated'] = $index?->get_status() === model_index::STATUS_OUTDATED;
-            }
-        }
-        return $groups;
     }
 
     /**
@@ -345,7 +314,7 @@ class source_selection_service {
             if ($modes[$pathsource->get_id()] === []) {
                 continue;
             }
-            $result[] = $this->build_entry(
+            $result[] = $this->treebuilder->build_entry(
                 $pathsource,
                 (string)$pathsource->get_name(),
                 get_string('coresystem'),
@@ -374,13 +343,10 @@ class source_selection_service {
     /**
      * Build the entries of the selectable module sources of a course in the order of the course page.
      *
-     * Activities of delegated sections (e.g. subsections) are listed after the module delegating the section, as part of
-     * the section listed on the course page.
-     *
      * @param \core_course\modinfo $modinfo The course module info of the course for the current user.
      * @param string $origin The formatted name of the course.
-     * @return array{0: array[], 1: array<int, array{id: int, name: string}>} The source entries and, if the course format
-     *  uses sections, the sections containing at least one entry (empty otherwise).
+     * @return array{0: array[], 1: array<int, array{id: int, name: string}>} The source entries and the course sections
+     *  containing them, see {@see source_selection_tree_builder::build_module_entries()}.
      */
     private function get_module_entries(\core_course\modinfo $modinfo, string $origin): array {
         $cms = $modinfo->get_cms();
@@ -393,80 +359,7 @@ class source_selection_service {
             $sourcebycmid[$modulesource->get_cmid()] = $modulesource;
         }
         $modes = $this->get_selectable_modes_for_sources($sourcebycmid);
-
-        $structure = $this->coursestructure->get_sections($modinfo);
-        $usessections = $structure['usessections'];
-        $entries = [];
-        $sections = [];
-        foreach ($structure['sections'] as $section) {
-            $sectionhasentries = false;
-            foreach ($section['cms'] as $cm) {
-                $modulesource = $sourcebycmid[$cm->id] ?? null;
-                if (!$cm->uservisible || $modulesource === null || $modes[$modulesource->get_id()] === []) {
-                    continue;
-                }
-                $entry = $this->build_entry(
-                    $modulesource,
-                    format_string($cm->name, true, ['context' => $cm->context]),
-                    $origin,
-                    $modes[$modulesource->get_id()],
-                    $cm
-                );
-                $entry['sectionId'] = $usessections ? $section['id'] : null;
-                $entries[] = $entry;
-                $sectionhasentries = true;
-            }
-            if ($usessections && $sectionhasentries) {
-                $sections[] = ['id' => $section['id'], 'name' => $section['name']];
-            }
-        }
-        return [$entries, $sections];
-    }
-
-    /**
-     * Build the entry of a source for the source-selection UI.
-     *
-     * @param source $source The source.
-     * @param string $name The formatted display name.
-     * @param string $origin The formatted name of the course or system the source belongs to.
-     * @param string[] $modes The selection modes of the source, see {@see get_selectable_modes()}.
-     * @param ?\core_course\cm_info $cm The course module of a module source, null for other sources.
-     * @return array The entry in the format described in {@see get_grouped_sources_for_context()}.
-     */
-    private function build_entry(
-        source $source,
-        string $name,
-        string $origin,
-        array $modes,
-        ?\core_course\cm_info $cm = null,
-    ): array {
-        $typename = match ($source->get_sourcetype()) {
-            source::TYPE_MODULE => $cm !== null ? $this->get_module_type_name($cm->modname) : '',
-            source::TYPE_DOCUMENT => get_string('sourcetype_document', 'local_ai_content'),
-            default => get_string('sourcetype_external', 'local_ai_content'),
-        };
-        return [
-            'id' => $source->get_id(),
-            'cmId' => $source->get_cmid(),
-            'name' => $name,
-            'sourceType' => $source->get_sourcetype(),
-            'typeName' => $typename,
-            'iconUrl' => $cm !== null ? $cm->get_icon_url()->out(false) : '',
-            'origin' => $origin,
-            'modes' => $modes,
-            'contentLength' => $source->get_contentlength(),
-            'sectionId' => null,
-        ];
-    }
-
-    /**
-     * Return the human-readable name of an activity type.
-     *
-     * @param string $modname The module type, e.g. 'page'.
-     * @return string The name of the activity type.
-     */
-    private function get_module_type_name(string $modname): string {
-        return get_string('modulename', 'mod_' . $modname);
+        return $this->treebuilder->build_module_entries($modinfo, $origin, $sourcebycmid, $modes);
     }
 
     /**
@@ -498,7 +391,7 @@ class source_selection_service {
         \context_helper::preload_contexts_by_id(
             array_unique(array_map(static fn(source $source): int => $source->get_contextid(), $accessible))
         );
-        $originlabels = $this->get_origin_labels($accessible);
+        $originlabels = $this->treebuilder->get_origin_labels($accessible);
 
         $externalsources = [];
         foreach ($accessible as $selectedsource) {
@@ -510,7 +403,7 @@ class source_selection_service {
             $cm = $selectedsource->get_sourcetype() === source::TYPE_MODULE
                 ? get_fast_modinfo($courseidbycmid[$cmid])->get_cm($cmid)
                 : null;
-            $externalsources[] = $this->build_entry(
+            $externalsources[] = $this->treebuilder->build_entry(
                 $selectedsource,
                 (string)$selectedsource->get_name(),
                 $originlabels[$selectedsource->get_id()],
@@ -604,48 +497,6 @@ class source_selection_service {
             return false;
         }
         return (int)$sourcecoursecontext->instanceid !== (int)$coursecontext->instanceid;
-    }
-
-    /**
-     * Build the human-readable origin labels of sources: the name of the course or system they belong to.
-     *
-     * The names of the courses are read with one query for all sources.
-     *
-     * @param source[] $sources The sources.
-     * @return array<int, string> The formatted labels indexed by source id, empty for sources belonging to neither a course
-     *  nor the system.
-     */
-    private function get_origin_labels(array $sources): array {
-        global $DB;
-
-        $labels = [];
-        $coursecontexts = [];
-        foreach ($sources as $source) {
-            $labels[$source->get_id()] = '';
-            $sourcecontext = \context_helper::instance_by_id($source->get_contextid(), IGNORE_MISSING);
-            if ($sourcecontext === false) {
-                continue;
-            }
-            if ($sourcecontext->contextlevel === CONTEXT_SYSTEM) {
-                $labels[$source->get_id()] = get_string('coresystem');
-                continue;
-            }
-            $coursecontext = $sourcecontext->get_course_context(false);
-            if ($coursecontext !== false) {
-                $coursecontexts[$source->get_id()] = $coursecontext;
-            }
-        }
-        if (empty($coursecontexts)) {
-            return $labels;
-        }
-
-        $courseids = array_unique(array_map(static fn(\context $context): int => (int)$context->instanceid, $coursecontexts));
-        [$insql, $params] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED, 'course');
-        $fullnames = $DB->get_records_select_menu('course', "id {$insql}", $params, '', 'id, fullname');
-        foreach ($coursecontexts as $sourceid => $coursecontext) {
-            $labels[$sourceid] = format_string($fullnames[$coursecontext->instanceid], true, ['context' => $coursecontext]);
-        }
-        return $labels;
     }
 
     /**
