@@ -53,6 +53,24 @@ class source_selection_service {
     }
 
     /**
+     * Return the state of the source-selection UI of a context for the current user.
+     *
+     * @param \core\context $context Any Moodle context.
+     * @return source_selection_overview The selectable sources, the saved selection, whether the current user may change it
+     *  and the warning lengths of complete contents.
+     */
+    public function get_selection_overview(\core\context $context): source_selection_overview {
+        return new source_selection_overview(
+            $this->get_grouped_sources_for_context($context->id),
+            $this->get_selection($context->id),
+            has_capability('local/ai_content:selectsources', $context),
+            // Config values are strings.
+            (int) get_config('local_ai_content', 'fullcontentwarnchars'),
+            (int) get_config('local_ai_content', 'fullcontenttotalwarnchars'),
+        );
+    }
+
+    /**
      * Return grouped selectable sources for the source-selection UI.
      *
      * The selectable sources are the module sources of the course the context belongs to, the document sources of the course

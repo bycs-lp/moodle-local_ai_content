@@ -28,6 +28,7 @@ namespace local_ai_content\local;
 #[\PHPUnit\Framework\Attributes\CoversClass(source_selection_tree_builder::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(selectable_source::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(selectable_source_groups::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(source_selection_overview::class)]
 final class source_selection_service_test extends \advanced_testcase {
     /**
      * Ensure non-course contexts still include global documents.
@@ -310,5 +311,51 @@ final class source_selection_service_test extends \advanced_testcase {
 
         $this->assertSame([], $saved->modes);
         $this->assertSame([], $service->get_selection($contextid)->modes);
+    }
+
+    /**
+     * Data provider for test_get_selection_overview.
+     *
+     * @return array Datasets with the role of the user in the course and whether the user may change the selection.
+     */
+    public static function get_selection_overview_provider(): array {
+        return [
+            'teacher' => ['role' => 'editingteacher', 'expectedcanselect' => true],
+            'student' => ['role' => 'student', 'expectedcanselect' => false],
+        ];
+    }
+
+    /**
+     * Ensure the overview contains the selection, whether the user may change it and the warning lengths.
+     *
+     * @param string $role The role of the user in the course.
+     * @param bool $expectedcanselect Whether the user may change the selection.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('get_selection_overview_provider')]
+    public function test_get_selection_overview(string $role, bool $expectedcanselect): void {
+        $this->resetAfterTest();
+        set_config('fullcontentwarnchars', 3000, 'local_ai_content');
+        set_config('fullcontenttotalwarnchars', 9000, 'local_ai_content');
+        $course = $this->getDataGenerator()->create_course();
+        $coursecontext = \context_course::instance($course->id);
+        /** @var \local_ai_content_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_ai_content');
+        $source = $generator->create_source(['contextid' => $coursecontext->id]);
+        $generator->create_model_index(['sourceid' => $source->get_id()]);
+        $service = \core\di::get(source_selection_service::class);
+        $this->setAdminUser();
+        $service->save_selection($coursecontext->id, [$source->get_id()]);
+        $this->setUser($this->getDataGenerator()->create_and_enrol($course, $role));
+
+        $overview = $service->get_selection_overview($coursecontext);
+
+        $this->assertSame($expectedcanselect, $overview->canselect);
+        $this->assertSame([$source->get_id() => source_selection_store::MODE_SEARCH], $overview->selection->modes);
+        $this->assertSame([$source->get_id()], array_map(
+            static fn(selectable_source $entry): int => $entry->id,
+            $overview->groups->coursedocuments
+        ));
+        $this->assertSame(3000, $overview->fullcontentwarnchars);
+        $this->assertSame(9000, $overview->fullcontenttotalwarnchars);
     }
 }

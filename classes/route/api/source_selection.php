@@ -89,16 +89,8 @@ class source_selection {
     ): payload_response {
         $this->accessguard->require_use_access($context);
 
-        $groupedsources = $this->selectionservice->get_grouped_sources_for_context($context->id);
-        $selection = $this->selectionservice->get_selection($context->id);
-
         return new payload_response(
-            payload: $groupedsources->to_array() + $selection->to_array() + [
-                'canSelect' => has_capability('local/ai_content:selectsources', $context),
-                // Config values, the frontend warns about complete contents above these lengths.
-                'fullContentWarnChars' => (int) get_config('local_ai_content', 'fullcontentwarnchars'),
-                'fullContentTotalWarnChars' => (int) get_config('local_ai_content', 'fullcontenttotalwarnchars'),
-            ],
+            payload: $this->selectionservice->get_selection_overview($context)->to_array(),
             request: $request,
             response: $response,
         );
