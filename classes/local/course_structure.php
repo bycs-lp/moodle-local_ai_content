@@ -17,7 +17,8 @@
 namespace local_ai_content\local;
 
 /**
- * Reads the structure of a course as shown on the course page, so all UIs list activities in the same order.
+ * Reads the structure of a course as shown on the course page and builds the rows of its course modules, so all source UIs
+ * list activities in the same order and with the same display data.
  *
  * Obtain it via dependency injection.
  *
@@ -28,26 +29,53 @@ namespace local_ai_content\local;
  */
 class course_structure {
     /**
-     * Return the listed sections of a course with their course modules in course page order.
+     * Return the rows of the course modules of a course passing a filter in course page order, with their sections.
      *
      * Course modules of delegated sections (e.g. subsections) follow the module delegating the section, as part of the
      * section listed on the course page.
      *
      * @param \core_course\modinfo $modinfo The course module info of the course.
-     * @return array{usessections: bool, sections: array<int, array{id: int, name: string, cms: \core_course\cm_info[]}>}
-     *     Whether the course format uses sections and the sections with their course modules.
+     * @param callable(\core_course\cm_info): bool $filter Whether a course module is listed.
+     * @return course_module_rows The rows and, if the course format uses sections, the sections containing at least one row.
      */
-    public function get_sections(\core_course\modinfo $modinfo): array {
+    public function get_module_rows(\core_course\modinfo $modinfo, callable $filter): course_module_rows {
         $format = course_get_format($modinfo->get_course());
+        $usessections = $format->uses_sections();
+        $rows = [];
         $sections = [];
         foreach ($modinfo->get_listed_section_info_all() as $section) {
-            $sections[] = [
-                'id' => (int) $section->id,
-                'name' => $format->get_section_name($section),
-                'cms' => $this->get_section_cms($section),
-            ];
+            $sectionhasrows = false;
+            foreach ($this->get_section_cms($section) as $cm) {
+                if (!$filter($cm)) {
+                    continue;
+                }
+                $rows[] = $this->build_module_row($cm, $usessections ? (int) $section->id : null);
+                $sectionhasrows = true;
+            }
+            if ($usessections && $sectionhasrows) {
+                $sections[] = new course_section_row((int) $section->id, $format->get_section_name($section));
+            }
         }
-        return ['usessections' => $format->uses_sections(), 'sections' => $sections];
+        return new course_module_rows($rows, $sections);
+    }
+
+    /**
+     * Build the row of a single course module.
+     *
+     * @param \core_course\cm_info $cm The course module.
+     * @param ?int $sectionid The id of the course section in a course format with sections, null otherwise.
+     * @return course_module_row The row.
+     */
+    public function build_module_row(\core_course\cm_info $cm, ?int $sectionid = null): course_module_row {
+        return new course_module_row(
+            (int) $cm->id,
+            $cm->modname,
+            $this->get_module_type_name($cm->modname),
+            format_string($cm->name, true, ['context' => $cm->context]),
+            $cm->get_icon_url()->out(false),
+            $cm->url?->out(false),
+            $sectionid,
+        );
     }
 
     /**
@@ -66,5 +94,18 @@ class course_structure {
             }
         }
         return $cms;
+    }
+
+    /**
+     * Return the human-readable name of a module type.
+     *
+     * @param string $modname The module type, e.g. 'page'.
+     * @return string The localized name, the module type itself if the module has no name string.
+     */
+    private function get_module_type_name(string $modname): string {
+        if (get_string_manager()->string_exists('modulename', 'mod_' . $modname)) {
+            return get_string('modulename', 'mod_' . $modname);
+        }
+        return $modname;
     }
 }

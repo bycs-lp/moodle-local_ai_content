@@ -19,8 +19,7 @@ namespace local_ai_content\local;
 /**
  * Builder of the entries and the section tree of the source-selection UI.
  *
- * Only builds the entries ({@see selectable_source}) of sources already found selectable and accessible by
- * {@see source_selection_service}.
+ * Only builds the entries ({@see selectable_source}) of sources already found usable by {@see source_access::filter_usable()}.
  *
  * @package    local_ai_content
  * @copyright  2026 ISB Bayern
@@ -40,16 +39,13 @@ class source_selection_tree_builder {
     }
 
     /**
-     * Build the entries of the selectable module sources of a course in the order of the course page.
-     *
-     * Activities of delegated sections (e.g. subsections) are listed after the module delegating the section, as part of
-     * the section listed on the course page.
+     * Build the entries of the usable module sources of a course in the order of the course page.
      *
      * @param \core_course\modinfo $modinfo The course module info of the course for the current user.
      * @param string $origin The formatted name of the course.
      * @param array<int, source> $sourcebycmid The module sources of the course indexed by course module id.
-     * @param array<int, string[]> $modes The selection modes of the sources indexed by source id, empty for sources which
-     *  cannot be selected.
+     * @param array<int, string[]> $modes The selection modes of the usable sources indexed by source id, see
+     *  {@see source_access::filter_usable()}. Sources without modes are not listed.
      * @return course_activity_sources The source entries and, if the course format uses sections, the sections containing
      *  at least one entry.
      */
@@ -59,69 +55,49 @@ class source_selection_tree_builder {
         array $sourcebycmid,
         array $modes,
     ): course_activity_sources {
-        $structure = $this->coursestructure->get_sections($modinfo);
-        $usessections = $structure['usessections'];
+        $modulerows = $this->coursestructure->get_module_rows(
+            $modinfo,
+            static fn(\core_course\cm_info $cm): bool => isset($sourcebycmid[$cm->id], $modes[$sourcebycmid[$cm->id]->get_id()])
+        );
         $entries = [];
-        $sections = [];
-        foreach ($structure['sections'] as $section) {
-            $sectionhasentries = false;
-            foreach ($section['cms'] as $cm) {
-                $modulesource = $sourcebycmid[$cm->id] ?? null;
-                if (!$cm->uservisible || $modulesource === null || $modes[$modulesource->get_id()] === []) {
-                    continue;
-                }
-                $entries[] = $this->build_entry(
-                    $modulesource,
-                    format_string($cm->name, true, ['context' => $cm->context]),
-                    $origin,
-                    $modes[$modulesource->get_id()],
-                    $cm,
-                    $usessections ? $section['id'] : null
-                );
-                $sectionhasentries = true;
-            }
-            if ($usessections && $sectionhasentries) {
-                $sections[] = new selectable_source_section($section['id'], $section['name']);
-            }
+        foreach ($modulerows->rows as $row) {
+            $modulesource = $sourcebycmid[$row->cmid];
+            $entries[] = $this->build_entry($modulesource, $origin, $modes[$modulesource->get_id()], $row);
         }
-        return new course_activity_sources($entries, $sections);
+        return new course_activity_sources($entries, $modulerows->sections);
     }
 
     /**
      * Build the entry of a source for the source-selection UI.
      *
      * @param source $source The source.
-     * @param string $name The formatted display name.
      * @param string $origin The formatted name of the course or system the source belongs to.
-     * @param string[] $modes The selection modes of the source, see {@see source_selection_service::get_selectable_modes()}.
-     * @param ?\core_course\cm_info $cm The course module of a module source, null for other sources.
-     * @param ?int $sectionid The id of the course section of an activity in a course format with sections, null otherwise.
+     * @param string[] $modes The selection modes of the source, see {@see source_access::filter_usable()}.
+     * @param ?course_module_row $modulerow The row of the course module of a module source, null for other sources.
      * @return selectable_source The entry.
      */
     public function build_entry(
         source $source,
-        string $name,
         string $origin,
         array $modes,
-        ?\core_course\cm_info $cm = null,
-        ?int $sectionid = null,
+        ?course_module_row $modulerow = null,
     ): selectable_source {
         $typename = match ($source->get_sourcetype()) {
-            source::TYPE_MODULE => $cm !== null ? $this->get_module_type_name($cm->modname) : '',
+            source::TYPE_MODULE => $modulerow !== null ? $modulerow->typename : '',
             source::TYPE_DOCUMENT => get_string('sourcetype_document', 'local_ai_content'),
             default => get_string('sourcetype_external', 'local_ai_content'),
         };
         return new selectable_source(
             $source->get_id(),
             $source->get_cmid(),
-            $name,
+            $modulerow !== null ? $modulerow->name : (string) $source->get_name(),
             $source->get_sourcetype(),
             $typename,
-            $cm !== null ? $cm->get_icon_url()->out(false) : '',
+            $modulerow !== null ? $modulerow->iconurl : '',
             $origin,
             $modes,
             $source->get_contentlength(),
-            $sectionid,
+            $modulerow?->sectionid,
         );
     }
 
@@ -188,15 +164,5 @@ class source_selection_tree_builder {
             $labels[$sourceid] = format_string($fullnames[$coursecontext->instanceid], true, ['context' => $coursecontext]);
         }
         return $labels;
-    }
-
-    /**
-     * Return the human-readable name of an activity type.
-     *
-     * @param string $modname The module type, e.g. 'page'.
-     * @return string The name of the activity type.
-     */
-    private function get_module_type_name(string $modname): string {
-        return get_string('modulename', 'mod_' . $modname);
     }
 }

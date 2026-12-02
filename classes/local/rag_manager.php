@@ -59,13 +59,11 @@ class rag_manager {
      * Constructor.
      */
     public function __construct(
-        /** @var source_selection_service Service deciding which sources are selectable. */
-        private readonly source_selection_service $selectionservice,
         /** @var embedding_model_resolver Resolver of the embedding model of the current user. */
         private readonly embedding_model_resolver $modelresolver,
         /** @var source_selection_store Store of the source selections of contexts. */
         private readonly source_selection_store $selectionstore,
-        /** @var source_access Checks whether a user may retrieve from a source. */
+        /** @var source_access Decides which sources a user may use. */
         private readonly source_access $sourceaccess,
         /** @var vecstore_factory Factory of the vector store drivers. */
         private readonly vecstore_factory $vecstorefactory,
@@ -170,19 +168,10 @@ class rag_manager {
             return new rag_result('');
         }
 
-        // Load the selected source records, keeping only the ones selectable with their selection mode.
+        // Security: keep only the sources selectable with their selection mode which the requesting user is actually allowed
+        // to retrieve from.
         $sources = source::get_records_by_ids($sourceids);
-        $selectablemodes = $this->selectionservice->get_selectable_modes_for_sources($sources);
-        $sources = array_filter(
-            $sources,
-            fn(source $source): bool => in_array($modes[$source->get_id()], $selectablemodes[$source->get_id()], true)
-        );
-        if (empty($sources)) {
-            return new rag_result('');
-        }
-
-        // Security: restrict the selection to the sources the requesting user is actually allowed to retrieve from.
-        $sources = $this->sourceaccess->filter_accessible_sources($sources);
+        $sources = array_intersect_key($sources, $this->sourceaccess->filter_usable($sources, null, $modes));
         if (empty($sources)) {
             return new rag_result('');
         }

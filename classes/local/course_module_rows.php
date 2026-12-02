@@ -17,31 +17,24 @@
 namespace local_ai_content\local;
 
 /**
- * Immutable course section grouping selectable activities in the source-selection UI.
+ * Immutable rows of the course modules of a course listed in a source UI, with the course sections containing them.
+ *
+ * Built by {@see course_structure::get_module_rows()}.
  *
  * @package    local_ai_content
  * @copyright  2026 ISB Bayern
  * @author     Philipp Memmel
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-final class selectable_source_section {
+final class course_module_rows {
     /**
      * Constructor.
      */
     public function __construct(
-        /** @var int The id of the course section. */
-        public readonly int $id,
-        /** @var string The name of the course section. */
-        public readonly string $name,
+        /** @var course_module_row[] The rows in the order of the course page. */
+        public readonly array $rows = [],
+        /** @var course_section_row[] The sections containing at least one row, empty if the format has none. */
+        public readonly array $sections = [],
     ) {
-    }
-
-    /**
-     * Export to the API representation.
-     *
-     * @return array{id: int, name: string} The section.
-     */
-    public function to_array(): array {
-        return ['id' => $this->id, 'name' => $this->name];
     }
 }

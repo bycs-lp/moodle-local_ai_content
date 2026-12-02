@@ -37,7 +37,7 @@ final class selectable_source_groups {
         public readonly array $coursedocuments = [],
         /** @var selectable_source[] The selected sources of other courses. */
         public readonly array $externalsources = [],
-        /** @var selectable_source_section[] The sections containing the course activities, empty without sections. */
+        /** @var course_section_row[] The sections containing the course activities, empty without sections. */
         public readonly array $coursesections = [],
     ) {
     }
@@ -72,7 +72,7 @@ final class selectable_source_groups {
      *
      * @return array{globalDocuments: array[], courseActivities: array[], courseDocuments: array[], externalSources: array[],
      *  courseSections: array[]} The groups with the entries in the format of {@see selectable_source::to_array()} and the
-     *  sections in the format of {@see selectable_source_section::to_array()}.
+     *  sections in the format of {@see course_section_row::to_array()}.
      */
     public function to_array(): array {
         $export = static fn(selectable_source $source): array => $source->to_array();
@@ -82,7 +82,7 @@ final class selectable_source_groups {
             'courseDocuments' => array_map($export, $this->coursedocuments),
             'externalSources' => array_map($export, $this->externalsources),
             'courseSections' => array_map(
-                static fn(selectable_source_section $section): array => $section->to_array(),
+                static fn(course_section_row $section): array => $section->to_array(),
                 $this->coursesections
             ),
         ];

@@ -47,6 +47,8 @@ class source_selection_service {
         private readonly access_guard $accessguard,
         /** @var source_selection_tree_builder Builder of the entries of the source-selection UI. */
         private readonly source_selection_tree_builder $treebuilder,
+        /** @var course_structure Reader of the course structure. */
+        private readonly course_structure $coursestructure,
     ) {
     }
 
@@ -55,7 +57,7 @@ class source_selection_service {
      *
      * The selectable sources are the module sources of the course the context belongs to, the document sources of the course
      * and the system context, and the sources of other courses already selected in the context (external sources). Only
-     * sources passing {@see is_selectable()} are returned.
+     * sources passing {@see source_access::filter_usable()} are returned.
      *
      * The course activities are in the order of the course page. In course formats with sections, the course sections are
      * the sections containing at least one of the activities in course order, the activities reference them by section id.
@@ -238,17 +240,10 @@ class source_selection_service {
             source::get_records_by_contextids([$coursecontext->id]),
             static fn(source $source): bool => $source->get_sourcetype() !== source::TYPE_MODULE
         );
-        $modes = $this->get_selectable_modes_for_sources($documents);
-        $selectable = array_filter($documents, static fn(source $source): bool => $modes[$source->get_id()] !== []);
 
         $coursedocuments = [];
-        foreach ($this->sourceaccess->filter_accessible_sources($selectable, $userid) as $documentsource) {
-            $coursedocuments[] = $this->treebuilder->build_entry(
-                $documentsource,
-                (string)$documentsource->get_name(),
-                $origin,
-                $modes[$documentsource->get_id()]
-            );
+        foreach ($this->sourceaccess->filter_usable($documents, $userid) as $sourceid => $modes) {
+            $coursedocuments[] = $this->treebuilder->build_entry($documents[$sourceid], $origin, $modes);
         }
 
         usort($coursedocuments, static fn(selectable_source $a, selectable_source $b): int => strcmp($a->name, $b->name));
@@ -282,17 +277,8 @@ class source_selection_service {
             source::get_records_by_contextids([$systemcontext->id]),
             static fn(source $source): bool => $source->get_sourcetype() !== source::TYPE_MODULE
         );
-        $modes = $this->get_selectable_modes_for_sources($sources);
-        foreach ($sources as $pathsource) {
-            if ($modes[$pathsource->get_id()] === []) {
-                continue;
-            }
-            $result[] = $this->treebuilder->build_entry(
-                $pathsource,
-                (string)$pathsource->get_name(),
-                get_string('coresystem'),
-                $modes[$pathsource->get_id()]
-            );
+        foreach ($this->sourceaccess->filter_usable($sources, $userid) as $sourceid => $modes) {
+            $result[] = $this->treebuilder->build_entry($sources[$sourceid], get_string('coresystem'), $modes);
         }
 
         usort($result, static fn(selectable_source $a, selectable_source $b): int => strcmp($a->name, $b->name));
@@ -313,7 +299,7 @@ class source_selection_service {
     }
 
     /**
-     * Build the entries of the selectable module sources of a course in the order of the course page.
+     * Build the entries of the usable module sources of a course in the order of the course page.
      *
      * @param \core_course\modinfo $modinfo The course module info of the course for the current user.
      * @param string $origin The formatted name of the course.
@@ -326,11 +312,12 @@ class source_selection_service {
             return new course_activity_sources();
         }
 
+        $modulesources = source::get_records_by_cmids(array_keys($cms));
         $sourcebycmid = [];
-        foreach (source::get_records_by_cmids(array_keys($cms)) as $modulesource) {
+        foreach ($modulesources as $modulesource) {
             $sourcebycmid[$modulesource->get_cmid()] = $modulesource;
         }
-        $modes = $this->get_selectable_modes_for_sources($sourcebycmid);
+        $modes = $this->sourceaccess->filter_usable($modulesources, $modinfo->get_user_id());
         return $this->treebuilder->build_module_entries($modinfo, $origin, $sourcebycmid, $modes);
     }
 
@@ -356,9 +343,8 @@ class source_selection_service {
         }
 
         $candidates = array_diff_key(source::get_records_by_ids($selectedsourceids), $localids);
-        $modes = $this->get_selectable_modes_for_sources($candidates);
-        $selectable = array_filter($candidates, static fn(source $source): bool => $modes[$source->get_id()] !== []);
-        $accessible = $this->sourceaccess->filter_accessible_sources($selectable, $userid);
+        $modes = $this->sourceaccess->filter_usable($candidates, $userid);
+        $accessible = array_intersect_key($candidates, $modes);
 
         $courseidbycmid = source::get_module_courseids($accessible);
         \context_helper::preload_contexts_by_id(
@@ -373,77 +359,19 @@ class source_selection_service {
             }
             $cmid = $selectedsource->get_cmid();
             // Accessible module sources have a course module.
-            $cm = $selectedsource->get_sourcetype() === source::TYPE_MODULE
-                ? get_fast_modinfo($courseidbycmid[$cmid])->get_cm($cmid)
+            $modulerow = $selectedsource->get_sourcetype() === source::TYPE_MODULE
+                ? $this->coursestructure->build_module_row(get_fast_modinfo($courseidbycmid[$cmid])->get_cm($cmid))
                 : null;
             $externalsources[] = $this->treebuilder->build_entry(
                 $selectedsource,
-                (string)$selectedsource->get_name(),
                 $originlabels[$selectedsource->get_id()],
                 $modes[$selectedsource->get_id()],
-                $cm
+                $modulerow
             );
         }
 
         usort($externalsources, static fn(selectable_source $a, selectable_source $b): int => strcmp($a->name, $b->name));
         return $externalsources;
-    }
-
-    /**
-     * Return the selection modes a source can be selected with.
-     *
-     * Only enabled (shared) sources can be selected. The complete content can be added for Moodle sources (module/document),
-     * which have content of their own. Searching needs retrievable vectors: Moodle sources once they have been indexed with
-     * at least one embedding model, external sources always as their vectors are managed outside of Moodle. Whether a source
-     * can be searched with the embedding model of a user is only decided on retrieval.
-     *
-     * @param source $source The source.
-     * @return string[] The selection modes (source_selection_store::MODE_*), empty if the source cannot be selected.
-     */
-    public function get_selectable_modes(source $source): array {
-        return $this->get_selectable_modes_for_sources([$source])[$source->get_id()];
-    }
-
-    /**
-     * Return the selection modes several sources can be selected with, see {@see get_selectable_modes()}.
-     *
-     * Whether the sources are indexed is read with one query for all sources.
-     *
-     * @param source[] $sources The sources.
-     * @return array<int, string[]> The selection modes indexed by source id, empty for sources which cannot be selected.
-     */
-    public function get_selectable_modes_for_sources(array $sources): array {
-        $indexablesourceids = [];
-        foreach ($sources as $source) {
-            if ($source->get_enabled() && $source->get_sourcetype() !== source::TYPE_EXTERNAL) {
-                $indexablesourceids[] = $source->get_id();
-            }
-        }
-        $indexed = array_flip(model_index::get_indexed_sourceids($indexablesourceids));
-
-        $modes = [];
-        foreach ($sources as $source) {
-            if (!$source->get_enabled()) {
-                $modes[$source->get_id()] = [];
-            } else if ($source->get_sourcetype() === source::TYPE_EXTERNAL) {
-                $modes[$source->get_id()] = [source_selection_store::MODE_SEARCH];
-            } else if (isset($indexed[$source->get_id()])) {
-                $modes[$source->get_id()] = [source_selection_store::MODE_FULL, source_selection_store::MODE_SEARCH];
-            } else {
-                $modes[$source->get_id()] = [source_selection_store::MODE_FULL];
-            }
-        }
-        return $modes;
-    }
-
-    /**
-     * Whether a source may be offered in the source selection with at least one selection mode.
-     *
-     * @param source $source The source.
-     * @return bool True if the source is selectable, see {@see get_selectable_modes()}.
-     */
-    public function is_selectable(source $source): bool {
-        return !empty($this->get_selectable_modes($source));
     }
 
     /**
@@ -499,7 +427,6 @@ class source_selection_service {
 
         $fullids = array_flip($fullsourceids);
         $sources = source::get_records_by_ids($sourceids);
-        $selectablemodes = $this->get_selectable_modes_for_sources($sources);
 
         $requestedmodes = [];
         foreach ($sources as $sourceid => $source) {
@@ -507,13 +434,10 @@ class source_selection_service {
                 ? source_selection_store::MODE_FULL
                 : source_selection_store::MODE_SEARCH;
         }
-        $selectable = array_filter($sources, static fn(source $source): bool =>
-            in_array($requestedmodes[$source->get_id()], $selectablemodes[$source->get_id()], true));
-
-        $modes = [];
-        foreach ($this->sourceaccess->filter_accessible_sources($selectable, (int)$USER->id) as $sourceid => $source) {
-            $modes[$sourceid] = $requestedmodes[$sourceid];
-        }
+        $modes = array_intersect_key(
+            $requestedmodes,
+            $this->sourceaccess->filter_usable($sources, (int)$USER->id, $requestedmodes)
+        );
 
         $this->selectionstore->set_selection_for_context($contextid, $modes);
         return new source_selection($modes);

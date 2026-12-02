@@ -206,35 +206,6 @@ final class source_selection_service_test extends \advanced_testcase {
     }
 
     /**
-     * The selection modes of several sources are determined together, each source gets its own modes.
-     */
-    public function test_get_selectable_modes_for_sources(): void {
-        $this->resetAfterTest();
-        $contextid = \context_system::instance()->id;
-        /** @var \local_ai_content_generator $generator */
-        $generator = $this->getDataGenerator()->get_plugin_generator('local_ai_content');
-        $indexed = $generator->create_source(['contextid' => $contextid]);
-        $generator->create_model_index(['sourceid' => $indexed->get_id()]);
-        $failed = $generator->create_source(['contextid' => $contextid]);
-        $generator->create_model_index(['sourceid' => $failed->get_id(), 'status' => model_index::STATUS_FAILED]);
-        $disabled = $generator->create_source(['contextid' => $contextid, 'enabled' => false]);
-        $generator->create_model_index(['sourceid' => $disabled->get_id()]);
-        $external = $generator->create_source(['contextid' => $contextid, 'sourcetype' => source::TYPE_EXTERNAL]);
-
-        $modes = \core\di::get(source_selection_service::class)
-            ->get_selectable_modes_for_sources([$indexed, $failed, $disabled, $external]);
-
-        $full = source_selection_store::MODE_FULL;
-        $search = source_selection_store::MODE_SEARCH;
-        $this->assertSame([
-            $indexed->get_id() => [$full, $search],
-            $failed->get_id() => [$full],
-            $disabled->get_id() => [],
-            $external->get_id() => [$search],
-        ], $modes);
-    }
-
-    /**
      * Selected sources of other courses are listed as external sources with the name of their course as origin, the
      * sources of the own course are not.
      */

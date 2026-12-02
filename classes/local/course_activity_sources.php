@@ -31,7 +31,7 @@ final class course_activity_sources {
     public function __construct(
         /** @var selectable_source[] The entries of the module sources in the order of the course page. */
         public readonly array $sources = [],
-        /** @var selectable_source_section[] The sections containing at least one entry, empty if the format has none. */
+        /** @var course_section_row[] The sections containing at least one entry, empty if the format has none. */
         public readonly array $sections = [],
     ) {
     }

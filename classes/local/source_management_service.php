@@ -238,51 +238,31 @@ class source_management_service {
             return [[], []];
         }
 
-        $cmids = array_map(static fn($cm): int => (int) $cm->id, $cms);
-        $modulesources = source::get_records_by_cmids($cmids);
+        $modulesources = source::get_records_by_cmids(array_keys($cms));
         $sourcebycmid = [];
         foreach ($modulesources as $modulesource) {
             $sourcebycmid[$modulesource->get_cmid()] = $modulesource;
         }
         $states = $this->statusservice->get_states($modulesources);
 
-        $structure = $this->coursestructure->get_sections($modinfo);
-        $usessections = $structure['usessections'];
+        $modulerows = $this->coursestructure->get_module_rows(
+            $modinfo,
+            fn(\core_course\cm_info $cm): bool => empty($cm->deletioninprogress)
+                && $this->contentreader->get_extractor_class($cm->modname) !== null
+        );
         $rows = [];
-        $sections = [];
-        foreach ($structure['sections'] as $section) {
-            $sectionhasrows = false;
-            foreach ($section['cms'] as $cm) {
-                if (!empty($cm->deletioninprogress)) {
-                    continue;
-                }
-                if ($this->contentreader->get_extractor_class((string) $cm->modname) === null) {
-                    continue;
-                }
-                $modulesource = $sourcebycmid[(int) $cm->id] ?? null;
-                $rows[] = [
-                    'cmId' => (int) $cm->id,
-                    'modName' => (string) $cm->modname,
-                    'modDisplayName' => $this->get_module_display_name((string) $cm->modname),
-                    'iconUrl' => $cm->get_icon_url()->out(false),
-                    'name' => format_string($cm->name, true, ['context' => $cm->context]),
-                    // Modules without view page (e.g. text and media areas) have no url.
-                    'url' => $cm->url?->out(false),
-                    'sectionId' => $usessections ? $section['id'] : null,
-                    'sourceId' => $modulesource ? $modulesource->get_id() : 0,
-                    'enabled' => $modulesource ? $modulesource->get_enabled() : false,
-                    'indexState' => $modulesource
-                        ? $states[$modulesource->get_id()]->to_array()
-                        : index_state::unmanaged()->to_array(),
-                ];
-                $sectionhasrows = true;
-            }
-            if ($usessections && $sectionhasrows) {
-                $sections[] = ['id' => $section['id'], 'name' => $section['name']];
-            }
+        foreach ($modulerows->rows as $row) {
+            $modulesource = $sourcebycmid[$row->cmid] ?? null;
+            $rows[] = $row->to_array() + [
+                'sourceId' => $modulesource ? $modulesource->get_id() : 0,
+                'enabled' => $modulesource ? $modulesource->get_enabled() : false,
+                'indexState' => $modulesource
+                    ? $states[$modulesource->get_id()]->to_array()
+                    : index_state::unmanaged()->to_array(),
+            ];
         }
 
-        return [$rows, $sections];
+        return [$rows, array_map(static fn(course_section_row $section): array => $section->to_array(), $modulerows->sections)];
     }
 
     /**
@@ -436,18 +416,5 @@ class source_management_service {
             $modulesources[] = $modulesource;
         }
         return $modulesources;
-    }
-
-    /**
-     * Resolve the localized name of a module type.
-     *
-     * @param string $modname The module type, e.g. 'page'.
-     * @return string The localized name, the module type itself if the module has no name string.
-     */
-    private function get_module_display_name(string $modname): string {
-        if (get_string_manager()->string_exists('modulename', $modname)) {
-            return get_string('modulename', $modname);
-        }
-        return $modname;
     }
 }

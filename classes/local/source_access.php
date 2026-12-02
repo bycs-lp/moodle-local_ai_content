@@ -17,11 +17,11 @@
 namespace local_ai_content\local;
 
 /**
- * Access control utility for RAG sources.
+ * Decides which RAG sources a user may use.
  *
- * Determines which sources a user is actually allowed to retrieve from, so that a similarity search can be
- * restricted to permitted sources by their record id alone (the vector store payload no longer carries a
- * context id). Access is decided per source type:
+ * A source is usable if it is selectable (see {@see self::filter_usable()}) and the user is actually allowed to retrieve
+ * from it, so that a similarity search can be restricted to permitted sources by their record id alone (the vector store
+ * payload no longer carries a context id). Access is decided per source type:
  *  - Module sources: the related activity must be visible to the user (respecting availability restrictions and
  *    course/section visibility) and the user must hold the activity's view capability where the module defines one.
  *  - Document and external sources: the user must hold the local/ai_content:usesource capability in the context
@@ -36,7 +36,70 @@ namespace local_ai_content\local;
  */
 class source_access {
     /**
-     * Filters sources down to those the given user is allowed to retrieve from for RAG.
+     * Filters sources down to those the given user may use: selectable and accessible for the user.
+     *
+     * A source is selectable if it can be selected with at least one selection mode or, if requested modes are given, with
+     * its requested mode (see {@see get_selectable_modes()}). The data needed for the checks is loaded for all sources at
+     * once. All callers deciding which sources may be listed, selected or retrieved from use this method.
+     *
+     * @param source[] $sources the sources to check
+     * @param ?int $userid the user to check access for, or null for the current user
+     * @param ?array<int, string> $requestedmodes the requested selection mode (source_selection_store::MODE_*) of every
+     *  source indexed by source id, null to accept any selection mode
+     * @return array<int, string[]> the selection modes of the usable sources indexed by source id, in the order of $sources
+     */
+    public function filter_usable(array $sources, ?int $userid = null, ?array $requestedmodes = null): array {
+        $selectablemodes = $this->get_selectable_modes($sources);
+        $selectable = array_filter($sources, static fn(source $source): bool => $requestedmodes === null
+            ? $selectablemodes[$source->get_id()] !== []
+            : in_array($requestedmodes[$source->get_id()], $selectablemodes[$source->get_id()], true));
+
+        $usable = [];
+        foreach ($this->filter_accessible_sources($selectable, $userid) as $source) {
+            $usable[$source->get_id()] = $selectablemodes[$source->get_id()];
+        }
+        return $usable;
+    }
+
+    /**
+     * Return the selection modes several sources can be selected with.
+     *
+     * Only enabled (shared) sources can be selected. The complete content can be added for Moodle sources (module/document),
+     * which have content of their own. Searching needs retrievable vectors: Moodle sources once they have been indexed with
+     * at least one embedding model, external sources always as their vectors are managed outside of Moodle. Whether a source
+     * can be searched with the embedding model of a user is only decided on retrieval. Whether the sources are indexed is
+     * read with one query for all sources.
+     *
+     * @param source[] $sources the sources
+     * @return array<int, string[]> the selection modes (source_selection_store::MODE_*) indexed by source id, empty for
+     *  sources which cannot be selected
+     */
+    private function get_selectable_modes(array $sources): array {
+        $indexablesourceids = [];
+        foreach ($sources as $source) {
+            if ($source->get_enabled() && $source->get_sourcetype() !== source::TYPE_EXTERNAL) {
+                $indexablesourceids[] = $source->get_id();
+            }
+        }
+        $indexed = array_flip(model_index::get_indexed_sourceids($indexablesourceids));
+
+        $modes = [];
+        foreach ($sources as $source) {
+            if (!$source->get_enabled()) {
+                $modes[$source->get_id()] = [];
+            } else if ($source->get_sourcetype() === source::TYPE_EXTERNAL) {
+                $modes[$source->get_id()] = [source_selection_store::MODE_SEARCH];
+            } else if (isset($indexed[$source->get_id()])) {
+                $modes[$source->get_id()] = [source_selection_store::MODE_FULL, source_selection_store::MODE_SEARCH];
+            } else {
+                $modes[$source->get_id()] = [source_selection_store::MODE_FULL];
+            }
+        }
+        return $modes;
+    }
+
+    /**
+     * Filters sources down to those the given user is allowed to retrieve from.
      *
      * The data needed for the checks (courses of the course modules, contexts) is loaded for all sources at once.
      *
@@ -44,7 +107,7 @@ class source_access {
      * @param ?int $userid the user to check access for, or null for the current user
      * @return source[] the sources the user may retrieve from, with their keys preserved
      */
-    public function filter_accessible_sources(array $sources, ?int $userid = null): array {
+    private function filter_accessible_sources(array $sources, ?int $userid): array {
         global $USER;
 
         $userid = $userid ?? (int) $USER->id;
@@ -60,17 +123,6 @@ class source_access {
         return array_filter($sources, fn(source $source): bool => $source->get_sourcetype() === source::TYPE_MODULE
             ? $this->user_can_access_module_source($source, $courseidbycmid[$source->get_cmid()] ?? null, $userid)
             : $this->user_can_access_context_source($source, $userid));
-    }
-
-    /**
-     * Whether the given user may retrieve from a single source.
-     *
-     * @param source $source the source to check
-     * @param ?int $userid the user to check access for, or null for the current user
-     * @return bool true if the user may retrieve from the source
-     */
-    public function can_access_source(source $source, ?int $userid = null): bool {
-        return $this->filter_accessible_sources([$source], $userid) !== [];
     }
 
     /**

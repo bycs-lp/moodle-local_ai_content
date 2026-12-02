@@ -171,7 +171,7 @@ class source {
      * Retrieve source instances by cmid list.
      *
      * @param int[] $cmids Course module ids.
-     * @return self[] The module sources of the course modules.
+     * @return self[] The module sources of the course modules, indexed by record id.
      */
     public static function get_records_by_cmids(array $cmids): array {
         global $DB;
@@ -183,7 +183,7 @@ class source {
         $records = $DB->get_records_list('local_ai_content_sources', 'cmid', $cmids);
         $instances = [];
         foreach ($records as $record) {
-            $instances[] = self::from_record($record);
+            $instances[(int) $record->id] = self::from_record($record);
         }
         return $instances;
     }
@@ -192,7 +192,7 @@ class source {
      * Retrieve source instances attached to any of the given context ids.
      *
      * @param int[] $contextids Moodle context ids.
-     * @return self[] The sources of the contexts.
+     * @return self[] The sources of the contexts, indexed by record id.
      */
     public static function get_records_by_contextids(array $contextids): array {
         global $DB;
@@ -204,7 +204,7 @@ class source {
         $records = $DB->get_records_list('local_ai_content_sources', 'contextid', $contextids);
         $instances = [];
         foreach ($records as $record) {
-            $instances[] = self::from_record($record);
+            $instances[(int) $record->id] = self::from_record($record);
         }
         return $instances;
     }

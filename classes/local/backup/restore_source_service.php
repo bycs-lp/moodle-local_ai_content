@@ -19,7 +19,6 @@ namespace local_ai_content\local\backup;
 use local_ai_content\local\source;
 use local_ai_content\local\source_access;
 use local_ai_content\local\source_citation;
-use local_ai_content\local\source_selection_service;
 use local_ai_content\local\source_selection_store;
 
 /**
@@ -52,10 +51,8 @@ class restore_source_service {
      * Constructor.
      */
     public function __construct(
-        /** @var source_access Checks whether a user may retrieve from a source. */
+        /** @var source_access Decides which sources a user may use. */
         private readonly source_access $sourceaccess,
-        /** @var source_selection_service Service deciding which sources can be selected. */
-        private readonly source_selection_service $selectionservice,
         /** @var source_selection_store Store of the source selections of contexts. */
         private readonly source_selection_store $selectionstore,
     ) {
@@ -120,8 +117,9 @@ class restore_source_service {
      * Restore the selection of a context.
      *
      * Restored copies are selected by their new id. All other sources are only kept as references if the backup has been
-     * created on this site and the source still exists, is selectable and accessible for the restoring user. Without
-     * course references only references to global sources (system context) are kept. Both keep their backed up mode.
+     * created on this site and the source still exists, is selectable with its backed up mode and accessible for the
+     * restoring user (see {@see source_access::filter_usable()}). Without course references only references to global
+     * sources (system context) are kept. Both keep their backed up mode.
      * Contexts already having a selection (e.g. existing contexts on import) keep it.
      *
      * @param int $contextid The id of the restored context.
@@ -157,11 +155,15 @@ class restore_source_service {
 
         // Ids of another site may belong to unrelated sources of this site.
         if ($samesite) {
-            foreach (source::get_records_by_ids(array_keys($referencemodes)) as $sourceid => $reference) {
-                if ($this->is_kept_reference($reference, $coursereferences, $userid)) {
-                    $selection[$sourceid] = $referencemodes[$sourceid];
-                }
+            $references = source::get_records_by_ids(array_keys($referencemodes));
+            if (!$coursereferences) {
+                $references = array_filter(
+                    $references,
+                    static fn(source $source): bool => $source->get_contextid() === \core\context\system::instance()->id
+                );
             }
+            $usable = $this->sourceaccess->filter_usable($references, $userid, $referencemodes);
+            $selection += array_intersect_key($referencemodes, $usable);
         }
 
         if (!empty($selection)) {
@@ -189,21 +191,6 @@ class restore_source_service {
             return $olduserid;
         }
         return $restorerid;
-    }
-
-    /**
-     * Whether a reference to an existing source is kept in a restored selection.
-     *
-     * @param source $source The referenced source.
-     * @param bool $coursereferences Whether references to sources of courses are kept.
-     * @param int $userid The restoring user.
-     * @return bool True if the reference is kept.
-     */
-    private function is_kept_reference(source $source, bool $coursereferences, int $userid): bool {
-        if (!$coursereferences && $source->get_contextid() !== \core\context\system::instance()->id) {
-            return false;
-        }
-        return $this->selectionservice->is_selectable($source) && $this->sourceaccess->can_access_source($source, $userid);
     }
 
     /**

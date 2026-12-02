@@ -31,7 +31,7 @@ final class source_access_test extends \advanced_testcase {
      * Sources of all types are checked together: visible activities and documents of courses the user is enrolled in and
      * global documents are accessible, hidden activities, missing course modules and documents of other courses are not.
      */
-    public function test_filter_accessible_sources(): void {
+    public function test_filter_usable_checks_access(): void {
         $this->resetAfterTest();
         $course = $this->getDataGenerator()->create_course();
         $othercourse = $this->getDataGenerator()->create_course();
@@ -55,10 +55,49 @@ final class source_access_test extends \advanced_testcase {
             'globaldocument' => $generator->create_source(['contextid' => \context_system::instance()->id]),
         ];
 
-        $accessible = \core\di::get(source_access::class)->filter_accessible_sources($sources, (int) $user->id);
+        $usable = \core\di::get(source_access::class)->filter_usable($sources, (int) $user->id);
 
-        $this->assertSame(['visiblemodule', 'coursedocument', 'globaldocument'], array_keys($accessible));
-        $this->assertTrue(\core\di::get(source_access::class)->can_access_source($sources['visiblemodule'], (int) $user->id));
-        $this->assertFalse(\core\di::get(source_access::class)->can_access_source($sources['hiddenmodule'], (int) $user->id));
+        $this->assertSame([
+            $sources['visiblemodule']->get_id(),
+            $sources['coursedocument']->get_id(),
+            $sources['globaldocument']->get_id(),
+        ], array_keys($usable));
+    }
+
+    /**
+     * The selection modes of several sources are determined together, each source gets its own modes. Sources which cannot
+     * be selected or not with their requested mode are dropped.
+     */
+    public function test_filter_usable_returns_selectable_modes(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $contextid = \context_system::instance()->id;
+        /** @var \local_ai_content_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_ai_content');
+        $indexed = $generator->create_source(['contextid' => $contextid]);
+        $generator->create_model_index(['sourceid' => $indexed->get_id()]);
+        $failed = $generator->create_source(['contextid' => $contextid]);
+        $generator->create_model_index(['sourceid' => $failed->get_id(), 'status' => model_index::STATUS_FAILED]);
+        $disabled = $generator->create_source(['contextid' => $contextid, 'enabled' => false]);
+        $generator->create_model_index(['sourceid' => $disabled->get_id()]);
+        $external = $generator->create_source(['contextid' => $contextid, 'sourcetype' => source::TYPE_EXTERNAL]);
+        $sources = [$indexed, $failed, $disabled, $external];
+        $full = source_selection_store::MODE_FULL;
+        $search = source_selection_store::MODE_SEARCH;
+        $access = \core\di::get(source_access::class);
+
+        $this->assertSame([
+            $indexed->get_id() => [$full, $search],
+            $failed->get_id() => [$full],
+            $external->get_id() => [$search],
+        ], $access->filter_usable($sources));
+
+        $requestedmodes = [
+            $indexed->get_id() => $search,
+            $failed->get_id() => $search,
+            $disabled->get_id() => $full,
+            $external->get_id() => $full,
+        ];
+        $this->assertSame([$indexed->get_id() => [$full, $search]], $access->filter_usable($sources, null, $requestedmodes));
     }
 }
