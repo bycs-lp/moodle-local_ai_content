@@ -392,7 +392,7 @@ class index_service {
         $response = $this->vecstorefactory->get_vecstore_by_id($source->get_vecstoreid())->get_document(
             $index->get_embeddingmodel(),
             $source->get_id(),
-            [rag_manager::PAYLOAD_CHUNK => range(max(1, $first - 1), $first + $pagesize - 1)],
+            chunk_payload::chunk_filter(range(max(1, $first - 1), $first + $pagesize - 1)),
         );
         if ($response->get_code() !== 200) {
             throw new \moodle_exception(
@@ -407,9 +407,9 @@ class index_service {
         $chunks = [];
         $maxchunks = 0;
         foreach ($response->get_queryresponse()->get_matches() as $record) {
-            $metadata = $record->get_metadata();
-            $chunks[(int) $metadata[rag_manager::PAYLOAD_CHUNK]] = $record->get_content();
-            $maxchunks = (int) $metadata[rag_manager::PAYLOAD_MAXCHUNKS];
+            $payload = chunk_payload::from_record($record);
+            $chunks[$payload->get_chunk()] = $record->get_content();
+            $maxchunks = $payload->get_maxchunks();
         }
         ksort($chunks);
 

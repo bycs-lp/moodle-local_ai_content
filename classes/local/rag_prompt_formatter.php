@@ -132,8 +132,7 @@ EOF;
      * @return string the location, empty if the chunk carries no usable locator
      */
     public function format_location(vector_record $match, ?source $source): string {
-        // The locator is an optional payload value, mainly provided by vectors of external sources.
-        $locator = trim((string) ($match->get_metadata()[rag_manager::PAYLOAD_LOCATOR] ?? ''));
+        $locator = trim(chunk_payload::from_record($match)->get_locator());
         if ($locator === '') {
             return '';
         }

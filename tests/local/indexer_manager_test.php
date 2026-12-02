@@ -213,7 +213,7 @@ final class indexer_manager_test extends \advanced_testcase {
             $this->assertSame($this->get_vector($chunk), json_decode($record->get_vector(), true));
             $this->assertSame(7, $record->get_documentid());
             $this->assertSame(
-                [rag_manager::PAYLOAD_CHUNK => $i + 1, rag_manager::PAYLOAD_MAXCHUNKS => count($expectedchunks)],
+                (new chunk_payload($i + 1, count($expectedchunks)))->to_metadata(),
                 $record->get_metadata()
             );
         }

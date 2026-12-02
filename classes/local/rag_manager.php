@@ -52,18 +52,6 @@ class rag_manager {
     /** @var int Minimum number of nearest neighbours fetched per vector store query as candidates for the RAG content. */
     private const CANDIDATES_PER_QUERY = 30;
 
-    /** @var string Payload key of the 1-based index of the chunk within its source. */
-    const PAYLOAD_CHUNK = 'chunk';
-
-    /** @var string Payload key of the number of chunks of the source. */
-    const PAYLOAD_MAXCHUNKS = 'maxchunks';
-
-    /** @var string Payload key of the vector-level locator of a chunk (e.g. a page number or media timestamp). */
-    const PAYLOAD_LOCATOR = 'locator';
-
-    /** @var string Payload key of an optional per-chunk deep link. */
-    const PAYLOAD_URL = 'url';
-
     /** @var string Key of the RAG result in the result data of the request. */
     const RESULT_DATA_KEY = 'ragresult';
 

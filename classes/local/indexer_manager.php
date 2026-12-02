@@ -158,7 +158,7 @@ class indexer_manager {
                 $embeddedchunk['vector'],
                 $embeddedchunk['chunk'],
                 $sourceid,
-                [rag_manager::PAYLOAD_CHUNK => $chunkcount, rag_manager::PAYLOAD_MAXCHUNKS => $maxchunks]
+                (new chunk_payload($chunkcount, $maxchunks))->to_metadata()
             );
             $chunkcount++;
         }

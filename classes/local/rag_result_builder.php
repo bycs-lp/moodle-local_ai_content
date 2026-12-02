@@ -69,13 +69,13 @@ class rag_result_builder {
         }
 
         // A per-chunk deep link takes precedence over the source-level canonical URL.
-        $chunkurl = self::get_payload_string($match, rag_manager::PAYLOAD_URL);
-        $url = $chunkurl !== '' ? $chunkurl : $citation->get_url();
+        $payload = chunk_payload::from_record($match);
+        $url = $payload->get_url() !== '' ? $payload->get_url() : $citation->get_url();
         $this->add_reference(new source_reference(
             $match->get_documentid(),
             $title,
             $url,
-            self::get_payload_string($match, rag_manager::PAYLOAD_LOCATOR)
+            $payload->get_locator()
         ));
         return $title;
     }
@@ -117,17 +117,5 @@ class rag_result_builder {
         if (!array_key_exists($key, $this->references)) {
             $this->references[$key] = $reference;
         }
-    }
-
-    /**
-     * Returns a string value from the payload of a match.
-     *
-     * @param vector_record $match the query match
-     * @param string $key the payload key
-     * @return string the value, empty if the payload does not contain it
-     */
-    private static function get_payload_string(vector_record $match, string $key): string {
-        // Locator and url are optional payload values, mainly provided by vectors of external sources.
-        return (string) ($match->get_metadata()[$key] ?? '');
     }
 }
