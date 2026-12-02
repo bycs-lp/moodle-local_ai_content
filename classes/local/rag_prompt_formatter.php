@@ -64,6 +64,18 @@ The following documents are the complete contents of sources selected by the use
 EOF;
 
     /**
+     * @var array<string, string> Prefixes of the location inside a source per locator type, see {@see format_location()}.
+     *
+     * These are no language strings on purpose: they are only part of the prompt sent to the AI model, never shown in the
+     * UI, and are kept in English like the pre-prompts, so the prompt does not depend on the language of the current user.
+     */
+    private const LOCATION_PREFIXES = [
+        source_citation::LOCATOR_PAGE => 'page ',
+        source_citation::LOCATOR_SECTION => 'section ',
+        source_citation::LOCATOR_TIMESTAMP => 'timestamp ',
+    ];
+
+    /**
      * Builds the prompt context of the retrieved excerpts.
      *
      * @param string $excerpts the excerpt blocks, see {@see format_excerpt()}
@@ -136,14 +148,12 @@ EOF;
         if ($locator === '') {
             return '';
         }
-        return match ($source?->get_citation()?->get_locatortype() ?? '') {
-            source_citation::LOCATOR_PAGE => 'page ' . $locator,
-            source_citation::LOCATOR_SECTION => 'section ' . $locator,
-            source_citation::LOCATOR_TIMESTAMP => 'timestamp ' . $locator,
+        $locatortype = $source?->get_citation()?->get_locatortype() ?? '';
+        if ($locatortype === source_citation::LOCATOR_CHAR) {
             // A character offset does not help the model to understand the context.
-            source_citation::LOCATOR_CHAR => '',
-            default => $locator,
-        };
+            return '';
+        }
+        return (self::LOCATION_PREFIXES[$locatortype] ?? '') . $locator;
     }
 
     /**

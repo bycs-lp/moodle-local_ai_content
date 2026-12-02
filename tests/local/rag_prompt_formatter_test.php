@@ -64,4 +64,43 @@ final class rag_prompt_formatter_test extends \advanced_testcase {
         $this->assertStringNotContainsStringIgnoringCase('</ retrieved_excerpts', $excerpt);
         $this->assertStringContainsString('‹/excerpt>', $excerpt);
     }
+
+    /**
+     * Data provider for test_format_location.
+     *
+     * @return array Datasets with locator type, locator and expected location.
+     */
+    public static function format_location_provider(): array {
+        return [
+            'page' => ['locatortype' => source_citation::LOCATOR_PAGE, 'locator' => ' 4 ', 'expected' => 'page 4'],
+            'section' => ['locatortype' => source_citation::LOCATOR_SECTION, 'locator' => '2.1', 'expected' => 'section 2.1'],
+            'timestamp' => [
+                'locatortype' => source_citation::LOCATOR_TIMESTAMP,
+                'locator' => '00:01:30',
+                'expected' => 'timestamp 00:01:30',
+            ],
+            'char' => ['locatortype' => source_citation::LOCATOR_CHAR, 'locator' => '1200', 'expected' => ''],
+            'no_locatortype' => ['locatortype' => '', 'locator' => 'Chapter 3', 'expected' => 'Chapter 3'],
+            'no_citation' => ['locatortype' => null, 'locator' => 'Chapter 3', 'expected' => 'Chapter 3'],
+            'empty_locator' => ['locatortype' => source_citation::LOCATOR_PAGE, 'locator' => ' ', 'expected' => ''],
+        ];
+    }
+
+    /**
+     * The location is built from the locator of the chunk and the locator type of the source.
+     *
+     * @param ?string $locatortype The locator type of the source citation, null for a source without citation.
+     * @param string $locator The locator stored with the chunk.
+     * @param string $expected The expected location.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('format_location_provider')]
+    public function test_format_location(?string $locatortype, string $locator, string $expected): void {
+        $source = new source();
+        if ($locatortype !== null) {
+            $source->set_citation(source_citation::create(locatortype: $locatortype));
+        }
+        $match = new \local_ai_manager\local\vector_record('', 'Chunk text', 1, (new chunk_payload(1, 1, $locator))->to_metadata());
+
+        $this->assertSame($expected, \core\di::get(rag_prompt_formatter::class)->format_location($match, $source));
+    }
 }
