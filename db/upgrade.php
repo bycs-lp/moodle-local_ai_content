@@ -56,7 +56,7 @@ function xmldb_local_ai_content_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026072201, 'local', 'ai_content');
     }
 
-    if ($oldversion < 2026113000) {
+    if ($oldversion < 2026120100) {
         // Create the table storing the sources shared with AI.
         $table = new xmldb_table('local_ai_content_sources');
         $table->add_field('id', XMLDB_TYPE_INTEGER, '10', null, XMLDB_NOTNULL, XMLDB_SEQUENCE, null);
@@ -125,7 +125,7 @@ function xmldb_local_ai_content_upgrade($oldversion) {
             $dbman->create_table($table);
         }
 
-        upgrade_plugin_savepoint(true, 2026113000, 'local', 'ai_content');
+        upgrade_plugin_savepoint(true, 2026120100, 'local', 'ai_content');
     }
 
     return true;
