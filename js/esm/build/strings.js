@@ -1,4 +1,4 @@
-import{Suspense as a,use as i}from"react";import{getComponentStrings as s,getString as l,getStrings as c}from"@moodle/lms/core/stringUtils";import{Fragment as g,jsx as t}from"react/jsx-runtime";/**
+import{Suspense as i,use as c}from"react";import{requireAsync as l}from"@moodle/lms/core/amd";import{cacheStrings as g,getString as m,getStrings as d}from"@moodle/lms/core/stringUtils";import{Fragment as y,jsx as o}from"react/jsx-runtime";/**
  * Preloading of the language strings used by the React UIs of this plugin.
  *
  * Wrap the root of a UI in StringsProvider once; afterwards every use(pluginString(...)) or use(getString(...)) of a
@@ -8,4 +8,4 @@ import{Suspense as a,use as i}from"react";import{getComponentStrings as s,getStr
  * @copyright  2026 ISB Bayern
  * @author     Philipp Memmel
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- */const r="local_ai_content",d=["actions","add","back","cancel","content","delete","description","loading","name","next","previous","required","savechanges","status"];let o=null;const p=()=>(o??=Promise.all([s(r),c(d.map(e=>({key:e,component:"core"}))).catch(()=>null)]),o),P=(e,n)=>l(e,r,n);function u({children:e}){return i(p()),t(g,{children:e})}function N({children:e,fallback:n=null}){return t(a,{fallback:n,children:t(u,{children:e})})}export{r as COMPONENT,N as StringsProvider,P as pluginString};
+ */const t="local_ai_content",p=["actions","add","back","cancel","content","delete","description","loading","name","next","previous","required","savechanges","status"],u=async()=>{const e=await(await l("core/ajax")).call([{methodname:"core_get_component_strings",args:{component:t}}])[0];g(e.map(({stringid:a,string:s})=>({key:a,component:t,value:s})))};let r=null;const S=()=>(r??=Promise.all([u().catch(()=>null),d(p.map(n=>({key:n,component:"core"}))).catch(()=>null)]),r),f=(n,e)=>m(n,t,e);function P({children:n}){return c(S()),o(y,{children:n})}function N({children:n,fallback:e=null}){return o(i,{fallback:e,children:o(P,{children:n})})}export{t as COMPONENT,N as StringsProvider,f as pluginString};

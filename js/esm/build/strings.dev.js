@@ -13,8 +13,9 @@ import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import { Suspense, use } from "react";
+import { requireAsync } from "@moodle/lms/core/amd";
 import {
-  getComponentStrings,
+  cacheStrings,
   getString,
   getStrings
 } from "@moodle/lms/core/stringUtils";
@@ -35,11 +36,18 @@ const CORE_STRINGS = [
   "savechanges",
   "status"
 ];
+const loadComponentStrings = /* @__PURE__ */ __name(async () => {
+  const ajax = await requireAsync("core/ajax");
+  const strings = await ajax.call([
+    { methodname: "core_get_component_strings", args: { component: COMPONENT } }
+  ])[0];
+  cacheStrings(strings.map(({ stringid, string }) => ({ key: stringid, component: COMPONENT, value: string })));
+}, "loadComponentStrings");
 let preloadPromise = null;
 const preloadStrings = /* @__PURE__ */ __name(() => {
   preloadPromise ??= Promise.all([
-    getComponentStrings(COMPONENT),
     // A failed preload is not fatal: strings missing in the cache are then fetched one by one when used.
+    loadComponentStrings().catch(() => null),
     getStrings(CORE_STRINGS.map((key) => ({ key, component: "core" }))).catch(() => null)
   ]);
   return preloadPromise;
@@ -49,7 +57,7 @@ function Preloaded({ children }) {
   use(preloadStrings());
   return /* @__PURE__ */ jsxDEV(Fragment, { children }, void 0, false, {
     fileName: "public/local/ai_content/js/esm/src/strings.tsx",
-    lineNumber: 94,
+    lineNumber: 119,
     columnNumber: 12
   }, this);
 }
@@ -57,11 +65,11 @@ __name(Preloaded, "Preloaded");
 function StringsProvider({ children, fallback = null }) {
   return /* @__PURE__ */ jsxDEV(Suspense, { fallback, children: /* @__PURE__ */ jsxDEV(Preloaded, { children }, void 0, false, {
     fileName: "public/local/ai_content/js/esm/src/strings.tsx",
-    lineNumber: 106,
+    lineNumber: 131,
     columnNumber: 13
   }, this) }, void 0, false, {
     fileName: "public/local/ai_content/js/esm/src/strings.tsx",
-    lineNumber: 105,
+    lineNumber: 130,
     columnNumber: 9
   }, this);
 }

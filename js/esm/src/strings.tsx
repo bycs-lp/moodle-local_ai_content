@@ -26,12 +26,24 @@
  */
 
 import {Suspense, use, type ReactNode} from 'react';
+import {requireAsync} from '@moodle/lms/core/amd';
 import {
-    getComponentStrings,
+    cacheStrings,
     getString,
     getStrings,
     type StringParams,
 } from '@moodle/lms/core/stringUtils';
+
+/** The used part of the AMD module core/ajax. */
+type AjaxModule = {
+    call: (requests: Array<{methodname: string; args: Record<string, unknown>}>) => Array<Promise<unknown>>;
+};
+
+/** A string as returned by the external function core_get_component_strings. */
+type ComponentString = {
+    stringid: string;
+    string: string;
+};
 
 /** Component of the language strings. */
 export const COMPONENT = 'local_ai_content';
@@ -54,6 +66,19 @@ const CORE_STRINGS = [
     'status',
 ];
 
+/**
+ * Load all strings of this plugin into the string cache.
+ *
+ * Uses the external function instead of getComponentStrings() of core/stringUtils, which Moodle 5.3 does not provide.
+ */
+const loadComponentStrings = async (): Promise<void> => {
+    const ajax = await requireAsync<AjaxModule>('core/ajax');
+    const strings = await ajax.call([
+        {methodname: 'core_get_component_strings', args: {component: COMPONENT}},
+    ])[0] as ComponentString[];
+    cacheStrings(strings.map(({stringid, string}) => ({key: stringid, component: COMPONENT, value: string})));
+};
+
 /** The preload promise, created once per page. */
 let preloadPromise: Promise<unknown> | null = null;
 
@@ -65,8 +90,8 @@ let preloadPromise: Promise<unknown> | null = null;
 /* eslint-disable-next-line @typescript-eslint/promise-function-async -- use() needs the stable cached promise. */
 const preloadStrings = (): Promise<unknown> => {
     preloadPromise ??= Promise.all([
-        getComponentStrings(COMPONENT),
         // A failed preload is not fatal: strings missing in the cache are then fetched one by one when used.
+        loadComponentStrings().catch(() => null),
         getStrings(CORE_STRINGS.map(key => ({key, component: 'core'}))).catch(() => null),
     ]);
     return preloadPromise;
