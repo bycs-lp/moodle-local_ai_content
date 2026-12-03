@@ -34,6 +34,7 @@ import {usePreviewDialog} from './source_manager/preview_dialog';
 import {useOverviewFilter} from './source_manager/use_overview_filter';
 import {useRowSelection} from './source_manager/use_row_selection';
 import {type SourceOverviewHandle, useSourceOverview} from './source_manager/use_source_overview';
+import {useStatusAnnouncements} from './source_manager/use_status_announcements';
 import MoodleString from '@moodle/lms/core/String';
 
 type Props = {
@@ -87,6 +88,7 @@ function SourceManagerPage({contextid, overview, payload}: Props & {
     const {sectionsWithModules, expanded, filtered, changeFilter, toggleSection} = useOverviewFilter(payload);
     const documentDialog = useDocumentDialog(contextid, overview);
     const previewDialog = usePreviewDialog(contextid);
+    const statusAnnouncement = useStatusAnnouncements(payload);
 
     const {modules} = payload;
     const {editableDocuments, selectedRows, indexableSourceIds} = selection;
@@ -131,6 +133,7 @@ function SourceManagerPage({contextid, overview, payload}: Props & {
 
     return (
         <div className='local_ai_content-source-manager'>
+            <div className='visually-hidden' role='status' aria-live='polite' aria-atomic='true'>{statusAnnouncement}</div>
             {payload.indexingUnavailableReason !== null && (
                 <div className='alert alert-info' role='status'>
                     <MoodleString

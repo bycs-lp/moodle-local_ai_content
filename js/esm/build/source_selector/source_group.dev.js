@@ -124,9 +124,9 @@ function SourceGroup({ titleIdentifier, emptyIdentifier, sources, sections = [],
         lineNumber: 146,
         columnNumber: 40
       }, this),
-      /* @__PURE__ */ jsxDEV("h6", { className: "mb-0 flex-grow-1", children: title }, void 0, false, {
+      /* @__PURE__ */ jsxDEV("h3", { className: "h6 mb-0 flex-grow-1", children: title }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_selector/source_group.tsx",
-        lineNumber: 147,
+        lineNumber: 148,
         columnNumber: 17
       }, this),
       actions
@@ -137,11 +137,11 @@ function SourceGroup({ titleIdentifier, emptyIdentifier, sources, sections = [],
     }, this),
     sources.length === 0 && /* @__PURE__ */ jsxDEV("div", { className: "text-muted small mt-2", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: emptyIdentifier, component: COMPONENT }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_selector/source_group.tsx",
-      lineNumber: 151,
+      lineNumber: 152,
       columnNumber: 56
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_selector/source_group.tsx",
-      lineNumber: 151,
+      lineNumber: 152,
       columnNumber: 17
     }, this),
     sectionsWithSources.length > 0 && sectionsWithSources.map((entry) => /* @__PURE__ */ jsxDEV(
@@ -157,18 +157,18 @@ function SourceGroup({ titleIdentifier, emptyIdentifier, sources, sections = [],
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/source_selector/source_group.tsx",
-        lineNumber: 154,
+        lineNumber: 155,
         columnNumber: 17
       },
       this
     )),
     visible.length > 0 && sectionsWithSources.length === 0 && /* @__PURE__ */ jsxDEV("ul", { className: "list-unstyled mb-0", children: visible.map((source) => /* @__PURE__ */ jsxDEV(SourceRow, { source, context }, source.id, false, {
       fileName: "public/local/ai_content/js/esm/src/source_selector/source_group.tsx",
-      lineNumber: 165,
+      lineNumber: 166,
       columnNumber: 44
     }, this)) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_selector/source_group.tsx",
-      lineNumber: 164,
+      lineNumber: 165,
       columnNumber: 17
     }, this)
   ] }, void 0, true, {

@@ -144,7 +144,8 @@ export function SourceGroup({titleIdentifier, emptyIdentifier, sources, sections
         <section className='mb-4'>
             <div className='d-flex align-items-center gap-2 pb-1 border-bottom'>
                 {visible.length > 0 && <BulkCheckbox id={`${groupId}-all`} name={title} sources={visible} context={context} />}
-                <h6 className='mb-0 flex-grow-1'>{title}</h6>
+                {/* The modal title is an h2, so the groups are h3 in the size of an h6. */}
+                <h3 className='h6 mb-0 flex-grow-1'>{title}</h3>
                 {actions}
             </div>
             {sources.length === 0 && (

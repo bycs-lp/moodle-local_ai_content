@@ -20,15 +20,16 @@ import { usePreviewDialog } from "./source_manager/preview_dialog";
 import { useOverviewFilter } from "./source_manager/use_overview_filter";
 import { useRowSelection } from "./source_manager/use_row_selection";
 import { useSourceOverview } from "./source_manager/use_source_overview";
+import { useStatusAnnouncements } from "./source_manager/use_status_announcements";
 import MoodleString from "@moodle/lms/core/String";
 function SourceManager(props) {
   return /* @__PURE__ */ jsxDEV(StringsProvider, { children: /* @__PURE__ */ jsxDEV(SourceManagerContent, { ...props }, void 0, false, {
     fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-    lineNumber: 52,
+    lineNumber: 53,
     columnNumber: 13
   }, this) }, void 0, false, {
     fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-    lineNumber: 51,
+    lineNumber: 52,
     columnNumber: 9
   }, this);
 }
@@ -38,21 +39,21 @@ function SourceManagerContent({ contextid }) {
   if (!overview.payload) {
     return overview.error === null ? /* @__PURE__ */ jsxDEV("div", { className: "text-muted", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "loading" }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-      lineNumber: 68,
+      lineNumber: 69,
       columnNumber: 43
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-      lineNumber: 68,
+      lineNumber: 69,
       columnNumber: 15
     }, this) : /* @__PURE__ */ jsxDEV("div", { className: "alert alert-danger", role: "alert", children: overview.error }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-      lineNumber: 69,
+      lineNumber: 70,
       columnNumber: 15
     }, this);
   }
   return /* @__PURE__ */ jsxDEV(SourceManagerPage, { contextid, overview, payload: overview.payload }, void 0, false, {
     fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-    lineNumber: 72,
+    lineNumber: 73,
     columnNumber: 12
   }, this);
 }
@@ -63,6 +64,7 @@ function SourceManagerPage({ contextid, overview, payload }) {
   const { sectionsWithModules, expanded, filtered, changeFilter, toggleSection } = useOverviewFilter(payload);
   const documentDialog = useDocumentDialog(contextid, overview);
   const previewDialog = usePreviewDialog(contextid);
+  const statusAnnouncement = useStatusAnnouncements(payload);
   const { modules } = payload;
   const { editableDocuments, selectedRows, indexableSourceIds } = selection;
   const rowActions = {
@@ -100,6 +102,11 @@ function SourceManagerPage({ contextid, overview, payload }) {
     onDelete: documentDialog.confirmDelete
   };
   return /* @__PURE__ */ jsxDEV("div", { className: "local_ai_content-source-manager", children: [
+    /* @__PURE__ */ jsxDEV("div", { className: "visually-hidden", role: "status", "aria-live": "polite", "aria-atomic": "true", children: statusAnnouncement }, void 0, false, {
+      fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
+      lineNumber: 136,
+      columnNumber: 13
+    }, this),
     payload.indexingUnavailableReason !== null && /* @__PURE__ */ jsxDEV("div", { className: "alert alert-info", role: "status", children: /* @__PURE__ */ jsxDEV(
       MoodleString,
       {
@@ -110,23 +117,23 @@ function SourceManagerPage({ contextid, overview, payload }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-        lineNumber: 136,
+        lineNumber: 139,
         columnNumber: 21
       },
       this
     ) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-      lineNumber: 135,
+      lineNumber: 138,
       columnNumber: 17
     }, this),
     /* @__PURE__ */ jsxDEV(SourceFilter, { id: "local_ai_content-source-manager-filter", onChange: changeFilter }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-      lineNumber: 145,
+      lineNumber: 148,
       columnNumber: 13
     }, this),
     filtered.noMatch && /* @__PURE__ */ jsxDEV(NoFilterMatch, {}, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-      lineNumber: 146,
+      lineNumber: 149,
       columnNumber: 34
     }, this),
     filtered.showModules && /* @__PURE__ */ jsxDEV(
@@ -146,7 +153,7 @@ function SourceManagerPage({ contextid, overview, payload }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-        lineNumber: 149,
+        lineNumber: 152,
         columnNumber: 17
       },
       this
@@ -166,7 +173,7 @@ function SourceManagerPage({ contextid, overview, payload }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-        lineNumber: 163,
+        lineNumber: 166,
         columnNumber: 17
       },
       this
@@ -186,14 +193,14 @@ function SourceManagerPage({ contextid, overview, payload }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-        lineNumber: 174,
+        lineNumber: 177,
         columnNumber: 17
       },
       this
     ),
     error !== null && !documentDialog.isOpen && /* @__PURE__ */ jsxDEV("div", { className: "alert alert-danger", role: "alert", children: error }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-      lineNumber: 185,
+      lineNumber: 188,
       columnNumber: 58
     }, this),
     selectedRows.length > 0 && /* @__PURE__ */ jsxDEV(
@@ -220,7 +227,7 @@ function SourceManagerPage({ contextid, overview, payload }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-        lineNumber: 188,
+        lineNumber: 191,
         columnNumber: 17
       },
       this
@@ -229,7 +236,7 @@ function SourceManagerPage({ contextid, overview, payload }) {
     previewDialog.portal
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-    lineNumber: 133,
+    lineNumber: 135,
     columnNumber: 9
   }, this);
 }

@@ -117,7 +117,7 @@ export function ImportFlow({contextId, state, defaultMode, onClose}: {
         return (
             <div className='local_ai_content-source-selector'>
                 <div className='d-flex justify-content-between align-items-center mb-3'>
-                    <h6 className='mb-0'><MoodleString identifier='selector_choosecourse' component={COMPONENT} /></h6>
+                    <h3 className='h6 mb-0'><MoodleString identifier='selector_choosecourse' component={COMPONENT} /></h3>
                     <StringButton
                         variant='ghost'
                         identifier='back'
@@ -162,9 +162,9 @@ export function ImportFlow({contextId, state, defaultMode, onClose}: {
     return (
         <div className='local_ai_content-source-selector'>
             <div className='d-flex justify-content-between align-items-center mb-3'>
-                <h6 className='mb-0'>
+                <h3 className='h6 mb-0'>
                     <MoodleString identifier='selector_importtitle' component={COMPONENT} params={selectedCourse?.name ?? ''} />
-                </h6>
+                </h3>
                 <StringButton
                     variant='ghost'
                     identifier='selector_changecourse'

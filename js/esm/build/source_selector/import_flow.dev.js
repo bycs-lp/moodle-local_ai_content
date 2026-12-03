@@ -71,10 +71,10 @@ function ImportFlow({ contextId, state, defaultMode, onClose }) {
   if (importable === null) {
     return /* @__PURE__ */ jsxDEV("div", { className: "local_ai_content-source-selector", children: [
       /* @__PURE__ */ jsxDEV("div", { className: "d-flex justify-content-between align-items-center mb-3", children: [
-        /* @__PURE__ */ jsxDEV("h6", { className: "mb-0", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_choosecourse", component: COMPONENT }, void 0, false, {
+        /* @__PURE__ */ jsxDEV("h3", { className: "h6 mb-0", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_choosecourse", component: COMPONENT }, void 0, false, {
           fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
           lineNumber: 120,
-          columnNumber: 42
+          columnNumber: 45
         }, this) }, void 0, false, {
           fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
           lineNumber: 120,
@@ -171,7 +171,7 @@ function ImportFlow({ contextId, state, defaultMode, onClose }) {
   }), "rowContext");
   return /* @__PURE__ */ jsxDEV("div", { className: "local_ai_content-source-selector", children: [
     /* @__PURE__ */ jsxDEV("div", { className: "d-flex justify-content-between align-items-center mb-3", children: [
-      /* @__PURE__ */ jsxDEV("h6", { className: "mb-0", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_importtitle", component: COMPONENT, params: selectedCourse?.name ?? "" }, void 0, false, {
+      /* @__PURE__ */ jsxDEV("h3", { className: "h6 mb-0", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_importtitle", component: COMPONENT, params: selectedCourse?.name ?? "" }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
         lineNumber: 166,
         columnNumber: 21

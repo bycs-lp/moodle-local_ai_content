@@ -110,7 +110,8 @@ export function GroupHeader({titleIdentifier, children}: {
 }) {
     return (
         <div className='d-flex align-items-center gap-2 pb-1 mb-2 border-bottom'>
-            <h5 className='mb-0 flex-grow-1'><MoodleString identifier={titleIdentifier} component={COMPONENT} /></h5>
+            {/* The groups are the sections directly below the page heading (h1), so they are h2 in the size of an h5. */}
+            <h2 className='h5 mb-0 flex-grow-1'><MoodleString identifier={titleIdentifier} component={COMPONENT} /></h2>
             {children}
         </div>
     );

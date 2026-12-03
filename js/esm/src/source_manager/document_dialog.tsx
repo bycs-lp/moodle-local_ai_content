@@ -22,7 +22,12 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {useEffect, useRef, useState} from 'react';
+import {
+    type RefObject,
+    useEffect,
+    useRef,
+    useState,
+} from 'react';
 import {createPortal} from 'react-dom';
 import {
     createDocument,
@@ -53,13 +58,15 @@ type NotificationModule = {
 /**
  * Renders the fields of a document, shown in the document modal.
  */
-function DocumentForm({draft, showValidation, error, onChange}: {
+function DocumentForm({draft, showValidation, error, nameReference, onChange}: {
     draft: DocumentDraft;
     showValidation: boolean;
     error: string | null;
+    nameReference: RefObject<HTMLInputElement | null>;
     onChange: (draft: DocumentDraft) => void;
 }) {
     const nameInvalid = showValidation && draft.name.trim() === '';
+
     return (
         <>
             <div className='mb-3'>
@@ -67,15 +74,22 @@ function DocumentForm({draft, showValidation, error, onChange}: {
                     <MoodleString identifier='name' />
                 </label>
                 <input
+                    ref={nameReference}
                     id='local_ai_content-document-name'
                     className={`form-control${nameInvalid ? ' is-invalid' : ''}`}
                     value={draft.name}
                     required
+                    aria-invalid={nameInvalid}
+                    aria-describedby={nameInvalid ? 'local_ai_content-document-name-feedback' : undefined}
                     onChange={event => {
                         onChange({...draft, name: event.target.value});
                     }}
                 />
-                {nameInvalid && <div className='invalid-feedback'><MoodleString identifier='required' /></div>}
+                {nameInvalid && (
+                    <div id='local_ai_content-document-name-feedback' className='invalid-feedback'>
+                        <MoodleString identifier='required' />
+                    </div>
+                )}
             </div>
             <div className='mb-3'>
                 <label className='form-label' htmlFor='local_ai_content-document-description'>
@@ -124,6 +138,7 @@ export function useDocumentDialog(contextid: number, overview: SourceOverviewHan
     const modal = useModal();
     /** The save handler of the modal; the modal is created once, but the handler needs the current draft. */
     const saveReference = useRef<() => void>(() => undefined);
+    const nameReference = useRef<HTMLInputElement>(null);
 
     const open = async (document: DocumentDraft) => {
         setDraft(document);
@@ -148,6 +163,7 @@ export function useDocumentDialog(contextid: number, overview: SourceOverviewHan
 
         if (draft.name.trim() === '') {
             setShowValidation(true);
+            nameReference.current?.focus();
             return;
         }
 
@@ -206,7 +222,13 @@ export function useDocumentDialog(contextid: number, overview: SourceOverviewHan
             void confirmDelete(document);
         },
         portal: draft !== null && modal.bodyRoot !== null && createPortal(
-            <DocumentForm draft={draft} showValidation={showValidation} error={overview.error} onChange={setDraft} />,
+            <DocumentForm
+                draft={draft}
+                showValidation={showValidation}
+                error={overview.error}
+                nameReference={nameReference}
+                onChange={setDraft}
+            />,
             modal.bodyRoot,
         ),
     };
