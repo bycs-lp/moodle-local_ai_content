@@ -12,19 +12,14 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import { COMPONENT } from "../strings";
-import Fetch from "@moodle/lms/core/fetch";
+import { getImportableCourses } from "../api/selection";
 import { getString } from "@moodle/lms/core/stringUtils";
 const MAX_RESULTS = 1e3;
 const transport = /* @__PURE__ */ __name(async (selector, query, callback) => {
   const select = document.querySelector(selector);
   const search = query.trim();
   try {
-    const response = await Fetch.performGet(
-      COMPONENT,
-      `contexts/${select.dataset.contextid}/source-selections/importable-courses`,
-      { params: { search, pagesize: String(MAX_RESULTS) } }
-    );
-    const data = await response.json();
+    const data = await getImportableCourses(Number(select.dataset.contextid), search, MAX_RESULTS);
     if (data.pagination.totalItems > MAX_RESULTS) {
       callback(await getString("selector_coursesearch_toomany", COMPONENT, data.pagination.totalItems));
     } else if (data.items.length === 0 && search === "") {

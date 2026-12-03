@@ -25,63 +25,8 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import Fetch from '@moodle/lms/core/fetch';
-
-/** How a selected source is used: search the relevant passages or add the complete content. */
-export type SelectionMode = 'search' | 'full';
-
-/** A single selectable source returned by the API. */
-export type SourceOption = {
-    id: number;
-    cmId: number | null;
-    name: string;
-    sourceType: string;
-    /** Human-readable type of the source, for module sources the activity type. */
-    typeName: string;
-    /** Url of the activity icon for module sources, empty otherwise. */
-    iconUrl: string;
-    /** Name of the course or system the source belongs to. */
-    origin: string;
-    /** The modes the source can be selected with. */
-    modes: SelectionMode[];
-    /** Number of characters of the content, null if unknown. */
-    contentLength: number | null;
-    /** Id of the course section of an activity in a course format with sections, null otherwise. */
-    sectionId: number | null;
-    /** Whether the content changed since the source was indexed with the embedding model of the current user. */
-    outdated: boolean;
-};
-
-/** A course section containing selectable activities. */
-export type CourseSection = {
-    id: number;
-    name: string;
-};
-
-/** A selected source with the mode it is used with. */
-export type SelectedSource = {
-    id: number;
-    mode: SelectionMode;
-};
-
-/** The available sources and the selection of a context, as returned by GET /contexts/{contextId}/source-selections. */
-export type ContextSourceSelection = {
-    globalDocuments: SourceOption[];
-    courseActivities: SourceOption[];
-    /** The document sources of the course of the context. */
-    courseDocuments: SourceOption[];
-    externalSources: SourceOption[];
-    /** The sections of the course activities in course order, empty if the course format has no sections. */
-    courseSections: CourseSection[];
-    /** The selected sources with their mode, sorted by id. */
-    selectedSources: SelectedSource[];
-    /** Whether the current user may change the selection of the context. */
-    canSelect: boolean;
-    /** Number of characters of a complete content above which a warning is shown, 0 for no warning. */
-    fullContentWarnChars: number;
-    /** Number of characters of all complete contents above which a warning is shown, 0 for no warning. */
-    fullContentTotalWarnChars: number;
-};
+import {getSourceSelection, saveSourceSelection} from '../api/selection';
+import type {ContextSourceSelection, SelectedSource} from '../api/types';
 
 /** Callback being notified about changes of the selected source ids of a context. */
 export type SelectionListener = (sourceIds: number[]) => void;
@@ -134,8 +79,7 @@ export const loadSourceSelection = async (contextId: number, reload = false): Pr
         return cached;
     }
 
-    const promise = Fetch.performGet('local_ai_content', `contexts/${contextId}/source-selections`)
-        .then(async (response: Response) => response.json() as Promise<ContextSourceSelection>)
+    const promise = getSourceSelection(contextId)
         .then((selection: ContextSourceSelection) => {
             setSelection(contextId, selection.selectedSources);
             return selection;
@@ -180,9 +124,7 @@ export const saveSelection = async (contextId: number, selectedSources: Selected
     const promise = previous
         // A failed previous save must not prevent this one.
         .catch(() => undefined)
-        .then(async () => Fetch.performPut('local_ai_content', `contexts/${contextId}/source-selections`, {
-            body: {selectedSources},
-        }))
+        .then(async () => saveSourceSelection(contextId, selectedSources))
         .then(() => {
             // The cached source lists (e.g. external sources) depend on the selection, so reload them next time.
             loadPromises.delete(contextId);

@@ -1,0 +1,47 @@
+var __defProp = Object.defineProperty;
+var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
+/**
+ * Types and pure helpers of the source selector.
+ *
+ * @module     local_ai_content/source_selector/helpers
+ * @copyright  2026 ISB Bayern
+ * @author     Philipp Memmel
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+import { matchesFilter } from "../source_ui";
+const PAGE_CHARS = 3e3;
+const MODES = ["full", "search"];
+const MODE_ICONS = {
+  full: "fa-file-lines",
+  search: "fa-magnifying-glass"
+};
+const chooseMode = /* @__PURE__ */ __name((source, preferred) => source.modes.includes(preferred) ? preferred : source.modes[0], "chooseMode");
+const getSizeString = /* @__PURE__ */ __name((length) => {
+  if (length === null) {
+    return ["selector_size_unknown", void 0];
+  }
+  if (length < PAGE_CHARS) {
+    return ["selector_size_lessthanpage", void 0];
+  }
+  const pages = Math.round(length / PAGE_CHARS);
+  return pages <= 1 ? ["selector_size_page", void 0] : ["selector_size_pages", pages];
+}, "getSizeString");
+const filterSources = /* @__PURE__ */ __name((filter, sources, sections = []) => {
+  const grouped = sections.some((section) => sources.some((source) => source.sectionId === section.id));
+  if (!grouped) {
+    return { visible: sources.filter((source) => matchesFilter(filter, source.name, source.typeName)), sectionsWithSources: [] };
+  }
+  const sectionsWithSources = sections.map((section) => ({
+    section,
+    sources: sources.filter((source) => source.sectionId === section.id && matchesFilter(filter, source.name, source.typeName, section.name))
+  })).filter((entry) => entry.sources.length > 0);
+  return { visible: sectionsWithSources.flatMap((entry) => entry.sources), sectionsWithSources };
+}, "filterSources");
+export {
+  MODES,
+  MODE_ICONS,
+  chooseMode,
+  filterSources,
+  getSizeString
+};
+//# sourceMappingURL=helpers.dev.js.map

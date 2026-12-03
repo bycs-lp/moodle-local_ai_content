@@ -26,7 +26,8 @@
  */
 
 import {COMPONENT} from '../strings';
-import Fetch from '@moodle/lms/core/fetch';
+import {getImportableCourses} from '../api/selection';
+import type {ImportableCourse} from '../api/types';
 import {getString} from '@moodle/lms/core/stringUtils';
 
 /**
@@ -35,19 +36,6 @@ import {getString} from '@moodle/lms/core/stringUtils';
  * still want to pick them from a list; with more matching courses the user has to refine the search.
  */
 const MAX_RESULTS = 1000;
-
-/** A course of the search result. */
-type Course = {
-    id: number;
-    name: string;
-    shortName: string;
-};
-
-/** Shape of the GET /contexts/{contextId}/source-selections/importable-courses response. */
-type ImportableCoursesResponse = {
-    items: Course[];
-    pagination: {page: number; pageSize: number; totalItems: number};
-};
 
 /**
  * Search the courses matching the query.
@@ -62,17 +50,12 @@ type ImportableCoursesResponse = {
 export const transport = async (
     selector: string,
     query: string,
-    callback: (results: Course[] | string) => void,
+    callback: (results: ImportableCourse[] | string) => void,
 ): Promise<void> => {
     const select = document.querySelector<HTMLSelectElement>(selector)!;
     const search = query.trim();
     try {
-        const response = await Fetch.performGet(
-            COMPONENT,
-            `contexts/${select.dataset.contextid}/source-selections/importable-courses`,
-            {params: {search, pagesize: String(MAX_RESULTS)}},
-        );
-        const data = await response.json() as ImportableCoursesResponse;
+        const data = await getImportableCourses(Number(select.dataset.contextid), search, MAX_RESULTS);
         if (data.pagination.totalItems > MAX_RESULTS) {
             callback(await getString('selector_coursesearch_toomany', COMPONENT, data.pagination.totalItems));
         } else if (data.items.length === 0 && search === '') {
@@ -94,7 +77,7 @@ export const transport = async (
  */
 export const processResults = (
     selector: string,
-    results: Course[] | string,
+    results: ImportableCourse[] | string,
 ): Array<{value: number; label: string}> | string => {
     if (typeof results === 'string') {
         return results;

@@ -57,7 +57,7 @@ type ModalEventsModule = {
 };
 
 /** Options for opening a modal. */
-type ModalOptions = {
+export type ModalOptions = {
     title: string;
     /** Label of the save button. Without it, the modal only has a close button. */
     saveLabel?: string;

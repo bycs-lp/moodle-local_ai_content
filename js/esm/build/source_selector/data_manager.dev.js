@@ -11,7 +11,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  * @author     Philipp Memmel
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import Fetch from "@moodle/lms/core/fetch";
+import { getSourceSelection, saveSourceSelection } from "../api/selection";
 const loadPromises = /* @__PURE__ */ new Map();
 const savePromises = /* @__PURE__ */ new Map();
 const selections = /* @__PURE__ */ new Map();
@@ -33,7 +33,7 @@ const loadSourceSelection = /* @__PURE__ */ __name(async (contextId, reload = fa
   if (cached && !reload) {
     return cached;
   }
-  const promise = Fetch.performGet("local_ai_content", `contexts/${contextId}/source-selections`).then(async (response) => response.json()).then((selection) => {
+  const promise = getSourceSelection(contextId).then((selection) => {
     setSelection(contextId, selection.selectedSources);
     return selection;
   }).catch((error) => {
@@ -52,9 +52,7 @@ const getSelectedSourceIds = /* @__PURE__ */ __name(async (contextId) => {
 const saveSelection = /* @__PURE__ */ __name(async (contextId, selectedSources) => {
   setSelection(contextId, selectedSources);
   const previous = savePromises.get(contextId) ?? Promise.resolve();
-  const promise = previous.catch(() => void 0).then(async () => Fetch.performPut("local_ai_content", `contexts/${contextId}/source-selections`, {
-    body: { selectedSources }
-  })).then(() => {
+  const promise = previous.catch(() => void 0).then(async () => saveSourceSelection(contextId, selectedSources)).then(() => {
     loadPromises.delete(contextId);
   });
   savePromises.set(contextId, promise);
