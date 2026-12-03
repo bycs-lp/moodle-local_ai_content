@@ -134,7 +134,6 @@ export function ModuleTable({
             <table className={TABLE_CLASSES}>
                 <TableHeader
                     firstColumnIdentifier='manager_column_activity'
-                    withActions
                     checkbox={(
                         <SelectAllCheckbox
                             id='module-select-all'

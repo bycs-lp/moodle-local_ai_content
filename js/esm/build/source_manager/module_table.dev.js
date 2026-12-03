@@ -172,7 +172,6 @@ function ModuleTable({
         TableHeader,
         {
           firstColumnIdentifier: "manager_column_activity",
-          withActions: true,
           checkbox: /* @__PURE__ */ jsxDEV(
             SelectAllCheckbox,
             {
@@ -186,7 +185,7 @@ function ModuleTable({
             false,
             {
               fileName: "public/local/ai_content/js/esm/src/source_manager/module_table.tsx",
-              lineNumber: 139,
+              lineNumber: 138,
               columnNumber: 25
             },
             this
@@ -221,13 +220,13 @@ function ModuleTable({
                 false,
                 {
                   fileName: "public/local/ai_content/js/esm/src/source_manager/module_table.tsx",
-                  lineNumber: 156,
+                  lineNumber: 155,
                   columnNumber: 41
                 },
                 this
               ) }, void 0, false, {
                 fileName: "public/local/ai_content/js/esm/src/source_manager/module_table.tsx",
-                lineNumber: 155,
+                lineNumber: 154,
                 columnNumber: 37
               }, this),
               /* @__PURE__ */ jsxDEV("td", { colSpan: 5, children: /* @__PURE__ */ jsxDEV(
@@ -243,43 +242,43 @@ function ModuleTable({
                 false,
                 {
                   fileName: "public/local/ai_content/js/esm/src/source_manager/module_table.tsx",
-                  lineNumber: 166,
+                  lineNumber: 165,
                   columnNumber: 41
                 },
                 this
               ) }, void 0, false, {
                 fileName: "public/local/ai_content/js/esm/src/source_manager/module_table.tsx",
-                lineNumber: 165,
+                lineNumber: 164,
                 columnNumber: 37
               }, this)
             ] }, void 0, true, {
               fileName: "public/local/ai_content/js/esm/src/source_manager/module_table.tsx",
-              lineNumber: 154,
+              lineNumber: 153,
               columnNumber: 33
             }, this),
             isExpanded && rows.map((row) => renderRow(row))
           ] }, section.id, true, {
             fileName: "public/local/ai_content/js/esm/src/source_manager/module_table.tsx",
-            lineNumber: 153,
+            lineNumber: 152,
             columnNumber: 29
           }, this);
         }),
         modules.length === 0 && /* @__PURE__ */ jsxDEV("tr", { children: /* @__PURE__ */ jsxDEV("td", { colSpan: 6, className: "text-muted", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "manager_noactivities", component: COMPONENT }, void 0, false, {
           fileName: "public/local/ai_content/js/esm/src/source_manager/module_table.tsx",
-          lineNumber: 182,
+          lineNumber: 181,
           columnNumber: 33
         }, this) }, void 0, false, {
           fileName: "public/local/ai_content/js/esm/src/source_manager/module_table.tsx",
-          lineNumber: 181,
+          lineNumber: 180,
           columnNumber: 29
         }, this) }, void 0, false, {
           fileName: "public/local/ai_content/js/esm/src/source_manager/module_table.tsx",
-          lineNumber: 180,
+          lineNumber: 179,
           columnNumber: 25
         }, this)
       ] }, void 0, true, {
         fileName: "public/local/ai_content/js/esm/src/source_manager/module_table.tsx",
-        lineNumber: 148,
+        lineNumber: 147,
         columnNumber: 17
       }, this)
     ] }, void 0, true, {

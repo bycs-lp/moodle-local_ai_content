@@ -158,7 +158,6 @@ export function DocumentGroup({
                 <table className={TABLE_CLASSES}>
                     <TableHeader
                         firstColumnIdentifier='manager_column_document'
-                        withActions
                         checkbox={editableIds.length > 0 && (
                             <SelectAllCheckbox
                                 id={`document-select-all-${scope}`}

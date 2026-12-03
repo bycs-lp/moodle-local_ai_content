@@ -220,7 +220,6 @@ function DocumentGroup({
         TableHeader,
         {
           firstColumnIdentifier: "manager_column_document",
-          withActions: true,
           checkbox: editableIds.length > 0 && /* @__PURE__ */ jsxDEV(
             SelectAllCheckbox,
             {
@@ -234,7 +233,7 @@ function DocumentGroup({
             false,
             {
               fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-              lineNumber: 163,
+              lineNumber: 162,
               columnNumber: 29
             },
             this
@@ -269,13 +268,13 @@ function DocumentGroup({
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-          lineNumber: 174,
+          lineNumber: 173,
           columnNumber: 29
         },
         this
       )) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-        lineNumber: 172,
+        lineNumber: 171,
         columnNumber: 21
       }, this)
     ] }, void 0, true, {

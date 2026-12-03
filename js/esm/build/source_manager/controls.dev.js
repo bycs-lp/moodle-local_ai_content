@@ -63,69 +63,65 @@ function RowCheckbox({ id, name, checked, disabled, onChange }) {
   );
 }
 __name(RowCheckbox, "RowCheckbox");
-function TableHeader({ checkbox, firstColumnIdentifier, withActions }) {
+function TableHeader({ checkbox, firstColumnIdentifier }) {
   return /* @__PURE__ */ jsxDEV("thead", { children: /* @__PURE__ */ jsxDEV("tr", { className: "border-bottom", children: [
     /* @__PURE__ */ jsxDEV("th", { children: checkbox }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
-      lineNumber: 94,
+      lineNumber: 93,
       columnNumber: 17
     }, this),
     /* @__PURE__ */ jsxDEV("th", { children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: firstColumnIdentifier, component: COMPONENT }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
-      lineNumber: 95,
+      lineNumber: 94,
       columnNumber: 21
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
-      lineNumber: 95,
+      lineNumber: 94,
       columnNumber: 17
     }, this),
     /* @__PURE__ */ jsxDEV("th", { children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "manager_column_shared", component: COMPONENT }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
-      lineNumber: 96,
+      lineNumber: 95,
       columnNumber: 21
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
-      lineNumber: 96,
+      lineNumber: 95,
       columnNumber: 17
     }, this),
     /* @__PURE__ */ jsxDEV("th", { children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "status" }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
-      lineNumber: 97,
+      lineNumber: 96,
       columnNumber: 21
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
-      lineNumber: 97,
+      lineNumber: 96,
       columnNumber: 17
     }, this),
     /* @__PURE__ */ jsxDEV("th", { children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "manager_column_lastindexed", component: COMPONENT }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
+      lineNumber: 97,
+      columnNumber: 21
+    }, this) }, void 0, false, {
+      fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
+      lineNumber: 97,
+      columnNumber: 17
+    }, this),
+    /* @__PURE__ */ jsxDEV("th", { children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "actions" }, void 0, false, {
+      fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
       lineNumber: 98,
       columnNumber: 21
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
       lineNumber: 98,
       columnNumber: 17
-    }, this),
-    withActions ? /* @__PURE__ */ jsxDEV("th", { children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "actions" }, void 0, false, {
-      fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
-      lineNumber: 100,
-      columnNumber: 36
-    }, this) }, void 0, false, {
-      fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
-      lineNumber: 100,
-      columnNumber: 32
-    }, this) : /* @__PURE__ */ jsxDEV("td", {}, void 0, false, {
-      fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
-      lineNumber: 100,
-      columnNumber: 81
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
-    lineNumber: 93,
+    lineNumber: 92,
     columnNumber: 13
   }, this) }, void 0, false, {
     fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
-    lineNumber: 92,
+    lineNumber: 91,
     columnNumber: 9
   }, this);
 }
@@ -134,17 +130,17 @@ function GroupHeader({ titleIdentifier, children }) {
   return /* @__PURE__ */ jsxDEV("div", { className: "d-flex align-items-center gap-2 pb-1 mb-2 border-bottom", children: [
     /* @__PURE__ */ jsxDEV("h5", { className: "mb-0 flex-grow-1", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: titleIdentifier, component: COMPONENT }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
-      lineNumber: 115,
+      lineNumber: 113,
       columnNumber: 46
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
-      lineNumber: 115,
+      lineNumber: 113,
       columnNumber: 13
     }, this),
     children
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
-    lineNumber: 114,
+    lineNumber: 112,
     columnNumber: 9
   }, this);
 }
@@ -158,7 +154,7 @@ function CreateDocumentButton({ disabled, onClick }) {
       onClick,
       startIcon: /* @__PURE__ */ jsxDEV("i", { className: "icon fa fa-plus", "aria-hidden": "true" }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
-        lineNumber: 130,
+        lineNumber: 128,
         columnNumber: 24
       }, this),
       label: use(pluginString("manager_createdocument"))
@@ -167,7 +163,7 @@ function CreateDocumentButton({ disabled, onClick }) {
     false,
     {
       fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
-      lineNumber: 126,
+      lineNumber: 124,
       columnNumber: 9
     },
     this
@@ -186,7 +182,7 @@ function DocumentActionButton({ labelIdentifier, icon, variant, name, disabled, 
       title: label,
       startIcon: /* @__PURE__ */ jsxDEV("i", { className: `icon fa ${icon} m-0`, "aria-hidden": "true" }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
-        lineNumber: 155,
+        lineNumber: 153,
         columnNumber: 24
       }, this)
     },
@@ -194,7 +190,7 @@ function DocumentActionButton({ labelIdentifier, icon, variant, name, disabled, 
     false,
     {
       fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
-      lineNumber: 149,
+      lineNumber: 147,
       columnNumber: 9
     },
     this
@@ -215,7 +211,7 @@ function PreviewButton({ name, state, onClick }) {
       title: searchable ? label : notSearchableLabel,
       startIcon: /* @__PURE__ */ jsxDEV("i", { className: "icon fa fa-magnifying-glass m-0", "aria-hidden": "true" }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
-        lineNumber: 174,
+        lineNumber: 172,
         columnNumber: 24
       }, this)
     },
@@ -223,7 +219,7 @@ function PreviewButton({ name, state, onClick }) {
     false,
     {
       fileName: "public/local/ai_content/js/esm/src/source_manager/controls.tsx",
-      lineNumber: 168,
+      lineNumber: 166,
       columnNumber: 9
     },
     this

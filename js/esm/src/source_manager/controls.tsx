@@ -83,10 +83,9 @@ export function RowCheckbox({id, name, checked, disabled, onChange}: {
 /**
  * Renders the header cells of a source table.
  */
-export function TableHeader({checkbox, firstColumnIdentifier, withActions}: {
+export function TableHeader({checkbox, firstColumnIdentifier}: {
     checkbox: ReactNode;
     firstColumnIdentifier: string;
-    withActions: boolean;
 }) {
     return (
         <thead>
@@ -96,8 +95,7 @@ export function TableHeader({checkbox, firstColumnIdentifier, withActions}: {
                 <th><MoodleString identifier='manager_column_shared' component={COMPONENT} /></th>
                 <th><MoodleString identifier='status' /></th>
                 <th><MoodleString identifier='manager_column_lastindexed' component={COMPONENT} /></th>
-                {/* Without actions an empty column keeps the columns aligned with the other tables. */}
-                {withActions ? <th><MoodleString identifier='actions' /></th> : <td />}
+                <th><MoodleString identifier='actions' /></th>
             </tr>
         </thead>
     );
