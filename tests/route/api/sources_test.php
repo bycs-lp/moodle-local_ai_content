@@ -16,9 +16,9 @@
 
 namespace local_ai_content\route\api;
 
-use core\tests\router\route_testcase;
 use GuzzleHttp\Psr7\Utils;
 use local_ai_content\local\source;
+use local_ai_content\tests\route\api_route_testcase;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -33,7 +33,7 @@ use Psr\Http\Message\ResponseInterface;
 #[\PHPUnit\Framework\Attributes\CoversClass(sources::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_ai_content\route\parameters\path_source::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_ai_content\route\responses\validation_failed_response::class)]
-final class sources_test extends route_testcase {
+final class sources_test extends api_route_testcase {
     /** @var \stdClass The course. */
     private \stdClass $course;
 

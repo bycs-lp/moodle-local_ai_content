@@ -16,9 +16,9 @@
 
 namespace local_ai_content\route\api;
 
-use core\tests\router\route_testcase;
 use GuzzleHttp\Psr7\Utils;
 use local_ai_content\local\source;
+use local_ai_content\tests\route\api_route_testcase;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -31,7 +31,7 @@ use Psr\Http\Message\ResponseInterface;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(source_overview::class)]
-final class source_overview_test extends route_testcase {
+final class source_overview_test extends api_route_testcase {
     /** @var \stdClass The course. */
     private \stdClass $course;
 

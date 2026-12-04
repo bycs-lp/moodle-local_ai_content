@@ -16,8 +16,8 @@
 
 namespace local_ai_content\route\api;
 
-use core\tests\router\route_testcase;
 use GuzzleHttp\Psr7\Utils;
+use local_ai_content\tests\route\api_route_testcase;
 
 /**
  * Tests for the routes of the source selection of a context.
@@ -32,7 +32,7 @@ use GuzzleHttp\Psr7\Utils;
 #[\PHPUnit\Framework\Attributes\CoversClass(importable_courses::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(importable_sources::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_ai_content\route\parameters\path_context::class)]
-final class source_selection_test extends route_testcase {
+final class source_selection_test extends api_route_testcase {
     /** @var \stdClass The course. */
     private \stdClass $course;
 

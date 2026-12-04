@@ -16,8 +16,8 @@
 
 namespace local_ai_content\route\api;
 
-use core\tests\router\route_testcase;
 use GuzzleHttp\Psr7\Utils;
+use local_ai_content\tests\route\api_route_testcase;
 use Psr\Http\Message\ResponseInterface;
 
 /**
@@ -31,7 +31,7 @@ use Psr\Http\Message\ResponseInterface;
  */
 #[\PHPUnit\Framework\Attributes\CoversClass(index_states::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_ai_content\local\sort_order::class)]
-final class index_states_test extends route_testcase {
+final class index_states_test extends api_route_testcase {
     /** @var int The id of the course context. */
     private int $contextid;
 
