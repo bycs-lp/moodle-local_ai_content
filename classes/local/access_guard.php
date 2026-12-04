@@ -82,11 +82,11 @@ class access_guard {
     }
 
     /**
-     * Require login and the capability to manage the sources of the course the given context belongs to.
+     * Require login, course access and the capability to manage the sources of the course the given context belongs to.
      *
      * @param \context $context The active context.
      * @return \context_course The context of the course whose sources are managed.
-     * @throws access_denied_exception If the context does not belong to a course.
+     * @throws access_denied_exception If the context does not belong to a course or the user may not access the course.
      */
     public function require_manage_access(\context $context): \context_course {
         global $PAGE;
@@ -96,6 +96,8 @@ class access_guard {
             throw new access_denied_exception('nopermissions', 'error', '', get_capability_string(self::CAP_MANAGESOURCES));
         }
         $this->require_capability(self::CAP_MANAGESOURCES, $coursecontext);
+        // The capability may be granted in a parent context (e.g. a course category) without access to the course.
+        $this->require_course_access($coursecontext);
         // The responses use output APIs (e.g. activity icons), which need the page context.
         $PAGE->set_context($coursecontext);
         return $coursecontext;
@@ -152,7 +154,8 @@ class access_guard {
     }
 
     /**
-     * Require login and the capability to manage sources in the context of the given source.
+     * Require login and the capability to manage sources in the context of the given source, for sources of a course also
+     * course access.
      *
      * @param source $source Source to validate access for.
      */
@@ -161,5 +164,9 @@ class access_guard {
 
         $context = \context_helper::instance_by_id($source->get_contextid(), MUST_EXIST);
         $this->require_capability(self::CAP_MANAGESOURCES, $context);
+        $coursecontext = $context->get_course_context(false);
+        if ($coursecontext !== false) {
+            $this->require_course_access($coursecontext);
+        }
     }
 }
