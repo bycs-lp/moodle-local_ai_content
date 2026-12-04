@@ -22,8 +22,9 @@ namespace local_ai_content\local;
  * A source is usable if it is selectable (see {@see self::filter_usable()}) and the user is actually allowed to retrieve
  * from it, so that a similarity search can be restricted to permitted sources by their record id alone (the vector store
  * payload no longer carries a context id). Access is decided per source type:
- *  - Module sources: the related activity must be visible to the user (respecting availability restrictions and
- *    course/section visibility) and the user must hold the activity's view capability where the module defines one.
+ *  - Module sources: the user must be able to access the course of the activity and hold local/ai_content:usesource
+ *    there, the related activity must be visible to the user (respecting availability restrictions and section
+ *    visibility) and the user must hold the activity's view capability where the module defines one.
  *  - Document and external sources: the user must hold the local/ai_content:usesource capability in the context
  *    the source is attached to, or local/ai_content:useglobalsources for global sources (system context).
  *
@@ -128,8 +129,10 @@ class source_access {
     /**
      * Whether the user may retrieve from a module source.
      *
-     * The related activity must be visible to the user (which already accounts for availability restrictions and
-     * course/section visibility) and, where the module defines a view capability, the user must hold it.
+     * The user must be able to access the course of the activity and hold local/ai_content:usesource there, because the
+     * visibility of the activity does not cover course access: the view capabilities of many modules are granted to all
+     * authenticated users. The related activity must be visible to the user (which already accounts for availability
+     * restrictions and section visibility) and, where the module defines a view capability, the user must hold it.
      *
      * @param source $source the module source to check
      * @param ?int $courseid the course of the course module, null if the course module does not exist
@@ -140,7 +143,11 @@ class source_access {
         if ($courseid === null) {
             return false;
         }
-        $cminfo = get_fast_modinfo($courseid, $userid)->get_cm($source->get_cmid());
+        $modinfo = get_fast_modinfo($courseid, $userid);
+        if (!$this->user_can_use_course($modinfo->get_course(), $userid)) {
+            return false;
+        }
+        $cminfo = $modinfo->get_cm($source->get_cmid());
         // The uservisible flag respects course/section visibility and availability restrictions for this user.
         if (!$cminfo->uservisible) {
             return false;
@@ -175,5 +182,18 @@ class source_access {
             return has_capability('local/ai_content:useglobalsources', $context, $userid);
         }
         return has_capability('local/ai_content:usesource', $context, $userid);
+    }
+
+    /**
+     * Whether the user may use the sources of a course: course access (enrolment, guest access or viewing capability,
+     * respecting the course visibility) and local/ai_content:usesource in the course context.
+     *
+     * @param \stdClass $course the course
+     * @param int $userid the user to check access for
+     * @return bool true if the user may use the sources of the course
+     */
+    protected function user_can_use_course(\stdClass $course, int $userid): bool {
+        return has_capability('local/ai_content:usesource', \context_course::instance($course->id), $userid)
+            && can_access_course($course, $userid);
     }
 }

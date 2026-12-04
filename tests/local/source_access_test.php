@@ -65,6 +65,38 @@ final class source_access_test extends \advanced_testcase {
     }
 
     /**
+     * Visible activities are only accessible in courses the user can access, although every authenticated user holds the
+     * view capability of modules like mod_page.
+     */
+    public function test_filter_usable_requires_course_access_for_modules(): void {
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $othercourse = $this->getDataGenerator()->create_course();
+        $hiddencourse = $this->getDataGenerator()->create_course(['visible' => 0]);
+        $user = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $this->getDataGenerator()->enrol_user($user->id, $hiddencourse->id, 'student');
+        /** @var \local_ai_content_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_ai_content');
+        $modulesource = function (\stdClass $course) use ($generator): source {
+            $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+            return $generator->create_source([
+                'contextid' => \context_course::instance($course->id)->id,
+                'sourcetype' => source::TYPE_MODULE,
+                'cmid' => $page->cmid,
+            ]);
+        };
+        $sources = [
+            'enrolledcourse' => $modulesource($course),
+            'othercourse' => $modulesource($othercourse),
+            'hiddencourse' => $modulesource($hiddencourse),
+        ];
+
+        $usable = \core\di::get(source_access::class)->filter_usable($sources, (int) $user->id);
+
+        $this->assertSame([$sources['enrolledcourse']->get_id()], array_keys($usable));
+    }
+
+    /**
      * The selection modes of several sources are determined together, each source gets its own modes. Sources which cannot
      * be selected or not with their requested mode are dropped.
      */
