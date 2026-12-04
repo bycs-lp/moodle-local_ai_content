@@ -37,16 +37,45 @@ class validation_failed_response extends exception_response {
         return 422;
     }
 
+    #[\Override]
+    protected static function get_response_description(): string {
+        // Abstract in Moodle 5.3, \core\router\util::get_status_description() only exists since Moodle 6.0.
+        return 'Unprocessable Content';
+    }
+
     /**
-     * Add the field details of the validation failure to the problem object.
+     * Add the field details of the validation failure to the problem object (Moodle 6.0 and later).
+     *
+     * No #[\Override]: the parent method only exists since Moodle 6.0.
      *
      * @param \Exception $exception The validation failure, a {@see validation_failed_exception}.
      * @param ServerRequestInterface $request The request.
      * @return array The problem object.
      */
-    #[\Override]
     protected static function get_response_payload(\Exception $exception, ServerRequestInterface $request): array {
-        $data = parent::get_response_payload($exception, $request);
+        return self::add_details(parent::get_response_payload($exception, $request), $exception);
+    }
+
+    /**
+     * Add the field details of the validation failure to the payload (Moodle 5.3, deprecated since Moodle 6.0).
+     *
+     * @param \Exception $exception The validation failure, a {@see validation_failed_exception}.
+     * @param mixed ...$extra Additional data passed by the core.
+     * @return array The payload.
+     */
+    #[\Override]
+    protected static function get_payload_data(\Exception $exception, ...$extra): array {
+        return self::add_details(parent::get_payload_data($exception, ...$extra), $exception);
+    }
+
+    /**
+     * Add the field details of a validation failure to the payload.
+     *
+     * @param array $data The payload created by the core.
+     * @param \Exception $exception The validation failure, a {@see validation_failed_exception}.
+     * @return array The payload including the field details.
+     */
+    private static function add_details(array $data, \Exception $exception): array {
         if ($exception instanceof validation_failed_exception) {
             $data['details'] = [[
                 'field' => $exception->field,

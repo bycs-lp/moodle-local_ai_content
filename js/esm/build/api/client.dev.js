@@ -29,8 +29,9 @@ class ApiError extends Error {
 const toApiError = /* @__PURE__ */ __name(async (response) => {
   try {
     const problem = await response.json();
-    if (problem.detail !== void 0 && problem.detail !== "") {
-      return new ApiError(response.status, problem.detail);
+    const message = problem.detail ?? problem.message;
+    if (message !== void 0 && message !== "") {
+      return new ApiError(response.status, message);
     }
   } catch {
   }

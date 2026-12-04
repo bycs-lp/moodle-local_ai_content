@@ -56,10 +56,11 @@ type RequestOptions = {
  */
 const toApiError = async (response: Response): Promise<ApiError> => {
     try {
-        // Error responses of the router follow RFC 9457 and carry the message in "detail".
-        const problem = await response.json() as {detail?: string};
-        if (problem.detail !== undefined && problem.detail !== '') {
-            return new ApiError(response.status, problem.detail);
+        // Error responses of the router carry the message in "detail" (RFC 9457, Moodle 6.0+) or "message" (Moodle 5.3).
+        const problem = await response.json() as {detail?: string; message?: string};
+        const message = problem.detail ?? problem.message;
+        if (message !== undefined && message !== '') {
+            return new ApiError(response.status, message);
         }
     } catch {
         // Responses not created by Moodle (e.g. of a proxy) may have no JSON body.
