@@ -66,6 +66,9 @@ final class chunk_payload_test extends \basic_testcase {
         $typed = chunk_payload::from_record(new vector_record('', 'Content', 0, ['chunk' => '2', 'locator' => 12]));
         $this->assertSame(2, $typed->get_chunk());
         $this->assertSame('12', $typed->get_locator());
+
+        $script = chunk_payload::from_record(new vector_record('', 'Content', 0, ['url' => 'javascript:alert(1)']));
+        $this->assertSame('', $script->get_url());
     }
 
     /**

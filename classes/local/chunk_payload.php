@@ -73,7 +73,8 @@ class chunk_payload {
             (int) ($metadata[self::KEY_CHUNK] ?? 0),
             (int) ($metadata[self::KEY_MAXCHUNKS] ?? 0),
             (string) ($metadata[self::KEY_LOCATOR] ?? ''),
-            (string) ($metadata[self::KEY_URL] ?? ''),
+            // The deep link is shown in the UI, so invalid URLs (e.g. javascript:) of external vectors are dropped.
+            clean_param((string) ($metadata[self::KEY_URL] ?? ''), PARAM_URL),
         );
     }
 

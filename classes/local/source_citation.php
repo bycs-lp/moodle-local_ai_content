@@ -100,7 +100,7 @@ class source_citation {
     ): self {
         $citation = new self();
         $citation->title = $title;
-        $citation->url = $url;
+        $citation->set_url($url);
         $citation->author = $author;
         $citation->publisher = $publisher;
         $citation->date = $date;
@@ -201,10 +201,13 @@ class source_citation {
     /**
      * Standard setter.
      *
+     * The URL is linked in the UI, but may come from untrusted data (e.g. a restored backup), so URLs which are no valid
+     * http(s)/ftp or relative URL (e.g. javascript: URLs) are dropped.
+     *
      * @param string $url the canonical URL of the source
      */
     public function set_url(string $url): void {
-        $this->url = $url;
+        $this->url = clean_param($url, PARAM_URL);
     }
 
     /**
