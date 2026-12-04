@@ -11,12 +11,17 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 import { requireAsync } from "@moodle/lms/core/amd";
 import { getString } from "@moodle/lms/core/stringUtils";
 const BODY_REGION = "local_ai_content-modal-body";
+const escapeHtml = /* @__PURE__ */ __name((text) => {
+  const element = document.createElement("span");
+  element.textContent = text;
+  return element.innerHTML;
+}, "escapeHtml");
 const openModal = /* @__PURE__ */ __name(async (options) => {
   const withSave = options.saveLabel !== void 0;
   const modalType = await requireAsync(withSave ? "core/modal_save_cancel" : "core/modal_cancel");
   const modalEvents = await requireAsync("core/modal_events");
   const modal = await modalType.create({
-    title: options.title,
+    title: escapeHtml(options.title),
     body: "",
     large: true,
     removeOnClose: true,
@@ -43,6 +48,7 @@ const closeModal = /* @__PURE__ */ __name(async (modal) => {
 }, "closeModal");
 export {
   closeModal,
+  escapeHtml,
   openModal
 };
 //# sourceMappingURL=modal.dev.js.map

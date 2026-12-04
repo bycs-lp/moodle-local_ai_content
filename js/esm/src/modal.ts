@@ -58,6 +58,7 @@ type ModalEventsModule = {
 
 /** Options for opening a modal. */
 export type ModalOptions = {
+    /** Plain text, it is escaped as core modals render the title as HTML. */
     title: string;
     /** Label of the save button. Without it, the modal only has a close button. */
     saveLabel?: string;
@@ -71,6 +72,18 @@ export type ModalOptions = {
 const BODY_REGION = 'local_ai_content-modal-body';
 
 /**
+ * Escape plain text for core modals and notifications, which render their title and texts as HTML.
+ *
+ * @param text The plain text, e.g. a string containing the name of a source.
+ * @returns The HTML representing the text.
+ */
+export const escapeHtml = (text: string): string => {
+    const element = document.createElement('span');
+    element.textContent = text;
+    return element.innerHTML;
+};
+
+/**
  * Open a large Moodle core modal and provide a mount target for React content.
  *
  * @param options Title, save button and callbacks of the modal.
@@ -82,7 +95,7 @@ export const openModal = async (options: ModalOptions): Promise<{modal: MoodleMo
     const modalEvents = await requireAsync<ModalEventsModule>('core/modal_events');
 
     const modal = await modalType.create({
-        title: options.title,
+        title: escapeHtml(options.title),
         body: '',
         large: true,
         removeOnClose: true,

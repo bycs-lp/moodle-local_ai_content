@@ -36,6 +36,7 @@ import {
     updateDocument,
 } from '../api/sources';
 import type {DocumentFields, DocumentSource} from '../api/types';
+import {escapeHtml} from '../modal';
 import {pluginString} from '../strings';
 import {useModal} from '../use_modal';
 import type {Scope} from './helpers';
@@ -192,7 +193,8 @@ export function useDocumentDialog(contextid: number, overview: SourceOverviewHan
         try {
             await notification.deleteCancelPromise(
                 await pluginString('manager_deletedocument'),
-                await pluginString('manager_deletedocument_confirm', document.name),
+                // The question is rendered as HTML.
+                escapeHtml(await pluginString('manager_deletedocument_confirm', document.name)),
                 await getString('delete', 'core'),
             );
         } catch {
