@@ -16,35 +16,53 @@ import {
 function useModal() {
   const [bodyRoot, setBodyRoot] = useState(null);
   const modalReference = useRef(null);
+  const openingReference = useRef(false);
+  const unmountedReference = useRef(false);
   const open = /* @__PURE__ */ __name(async (options) => {
-    const result = await openModal({
-      ...options,
-      onHidden() {
-        options.onHidden?.();
-        setBodyRoot(null);
-        modalReference.current = null;
+    if (openingReference.current || modalReference.current) {
+      return;
+    }
+    openingReference.current = true;
+    try {
+      const result = await openModal({
+        ...options,
+        onHidden() {
+          options.onHidden?.();
+          setBodyRoot(null);
+          modalReference.current = null;
+        }
+      });
+      if (unmountedReference.current) {
+        await closeModal(result.modal);
+        return;
       }
-    });
-    modalReference.current = result.modal;
-    setBodyRoot(result.bodyRoot);
+      modalReference.current = result.modal;
+      setBodyRoot(result.bodyRoot);
+    } finally {
+      openingReference.current = false;
+    }
   }, "open");
   const close = /* @__PURE__ */ __name(async () => {
     if (modalReference.current) {
       await closeModal(modalReference.current);
     }
   }, "close");
-  useEffect(() => () => {
-    if (!modalReference.current) {
-      return;
-    }
-    void closeModal(modalReference.current);
-    modalReference.current = null;
+  useEffect(() => {
+    unmountedReference.current = false;
+    return () => {
+      unmountedReference.current = true;
+      if (!modalReference.current) {
+        return;
+      }
+      void closeModal(modalReference.current);
+      modalReference.current = null;
+    };
   }, []);
   return {
     bodyRoot,
     open,
     close,
-    isOpen: /* @__PURE__ */ __name(() => modalReference.current !== null, "isOpen")
+    isOpen: /* @__PURE__ */ __name(() => openingReference.current || modalReference.current !== null, "isOpen")
   };
 }
 __name(useModal, "useModal");

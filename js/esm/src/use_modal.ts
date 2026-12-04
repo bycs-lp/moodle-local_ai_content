@@ -50,18 +50,36 @@ export type ModalHandle = {
 export function useModal(): ModalHandle {
     const [bodyRoot, setBodyRoot] = useState<HTMLElement | null>(null);
     const modalReference = useRef<MoodleModal | null>(null);
+    const openingReference = useRef<boolean>(false);
+    const unmountedReference = useRef<boolean>(false);
 
     const open = async (options: ModalOptions) => {
-        const result = await openModal({
-            ...options,
-            onHidden() {
-                options.onHidden?.();
-                setBodyRoot(null);
-                modalReference.current = null;
-            },
-        });
-        modalReference.current = result.modal;
-        setBodyRoot(result.bodyRoot);
+        // A second call while the modal is open or being opened, e.g. by a double click, must not open another modal.
+        if (openingReference.current || modalReference.current) {
+            return;
+        }
+
+        openingReference.current = true;
+        try {
+            const result = await openModal({
+                ...options,
+                onHidden() {
+                    options.onHidden?.();
+                    setBodyRoot(null);
+                    modalReference.current = null;
+                },
+            });
+            if (unmountedReference.current) {
+                // The component was unmounted while the modal was being opened.
+                await closeModal(result.modal);
+                return;
+            }
+
+            modalReference.current = result.modal;
+            setBodyRoot(result.bodyRoot);
+        } finally {
+            openingReference.current = false;
+        }
     };
 
     const close = async () => {
@@ -70,19 +88,24 @@ export function useModal(): ModalHandle {
         }
     };
 
-    useEffect(() => () => {
-        if (!modalReference.current) {
-            return;
-        }
+    useEffect(() => {
+        unmountedReference.current = false;
+        return () => {
+            unmountedReference.current = true;
+            if (!modalReference.current) {
+                return;
+            }
 
-        void closeModal(modalReference.current);
-        modalReference.current = null;
+            void closeModal(modalReference.current);
+            modalReference.current = null;
+        };
     }, []);
 
     return {
         bodyRoot,
         open,
         close,
-        isOpen: () => modalReference.current !== null,
+        isOpen: () => openingReference.current || modalReference.current !== null,
     };
 }
+

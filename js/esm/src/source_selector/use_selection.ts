@@ -22,7 +22,12 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {useEffect, useRef, useState} from 'react';
+import {
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+} from 'react';
 import type {ContextSourceSelection, SelectionMode, SourceOption} from '../api/types';
 import {pluginString} from '../strings';
 import {loadSourceSelection, saveSelection} from './data_manager';
@@ -95,46 +100,81 @@ export function useSelection(contextId: number, defaultMode: SelectionMode): Sel
     const [saveSuccess, setSaveSuccess] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
     const pendingSaves = useRef<number>(0);
+    /** The latest selection, so changes made before the next render build on each other. */
+    const selectionReference = useRef<Selection>(selection);
+    /** Counts the loads, so a load finishing late does not replace the result of a later one. */
+    const loadCounterReference = useRef<number>(0);
 
-    const showError = (identifier: string) => {
+    const showError = useCallback((identifier: string) => {
         pluginString(identifier).then(setError).catch(() => undefined);
+    }, []);
+
+    /**
+     * Replace the selection.
+     *
+     * @param next The new selection.
+     */
+    const applySelection = (next: Selection) => {
+        selectionReference.current = next;
+        setSelection(next);
     };
+
+    /**
+     * Apply the sources and the selection of a context loaded from the server.
+     *
+     * @param loaded The loaded source selection.
+     */
+    const applyLoaded = useCallback((loaded: ContextSourceSelection) => {
+        const {externalSources: loadedExternalSources, selectedSources, ...loadedSources} = loaded;
+        setSources(loadedSources);
+        setExternalSources(loadedExternalSources);
+        const loadedSelection = new Map(selectedSources.map(source => [source.id, source.mode]));
+        selectionReference.current = loadedSelection;
+        setSelection(loadedSelection);
+    }, []);
 
     /**
      * Load the sources and the selection of the context into the component state.
      *
      * @param reload Whether to bypass the cache of the data manager.
      */
-    const loadSelection = (reload: boolean) => {
+    const loadSelection = useCallback((reload: boolean) => {
+        loadCounterReference.current++;
+        const load = loadCounterReference.current;
         setLoading(true);
         setError(null);
 
         loadSourceSelection(contextId, reload)
             .then(loaded => {
-                const {externalSources: loadedExternalSources, selectedSources, ...loadedSources} = loaded;
-                setSources(loadedSources);
-                setExternalSources(loadedExternalSources);
-                setSelection(new Map(selectedSources.map(source => [source.id, source.mode])));
-                setLoading(false);
+                if (load === loadCounterReference.current) {
+                    applyLoaded(loaded);
+                    setLoading(false);
+                }
+
                 return loaded;
             })
             .catch(() => {
+                if (load !== loadCounterReference.current) {
+                    return;
+                }
+
                 showError('selector_loaderror');
                 setLoading(false);
             });
-    };
+    }, [contextId, applyLoaded, showError]);
 
     useEffect(() => {
         loadSelection(false);
-    }, [contextId]);
+    }, [loadSelection]);
 
     /**
-     * Apply a new selection and persist it immediately.
+     * Change the selection and persist it immediately.
      *
-     * @param next The new selection.
+     * @param change Computes the new selection from the current one.
      */
-    const updateSelection = async (next: Selection) => {
-        setSelection(next);
+    const updateSelection = async (change: (current: Selection) => Selection) => {
+        const next = change(selectionReference.current);
+        applySelection(next);
         setSaveSuccess(false);
         setError(null);
         setSaving(true);
@@ -144,11 +184,9 @@ export function useSelection(contextId: number, defaultMode: SelectionMode): Sel
             setSaveSuccess(true);
         } catch {
             showError('selector_saveerror');
-            // Roll back to the selection actually stored on the server.
+            // Roll back to the sources and the selection actually stored on the server.
             try {
-                const stored = await loadSourceSelection(contextId, true);
-                setExternalSources(stored.externalSources);
-                setSelection(new Map(stored.selectedSources.map(source => [source.id, source.mode])));
+                applyLoaded(await loadSourceSelection(contextId, true));
             } catch {
                 // Keep the error message, the selection is reloaded the next time the selector is opened.
             }
@@ -161,41 +199,45 @@ export function useSelection(contextId: number, defaultMode: SelectionMode): Sel
     };
 
     const toggle = (source: SourceOption) => {
-        const next = new Map(selection);
-        if (next.has(source.id)) {
-            next.delete(source.id);
-        } else {
-            next.set(source.id, chooseMode(source, defaultMode));
-        }
+        void updateSelection(current => {
+            const next = new Map(current);
+            if (next.has(source.id)) {
+                next.delete(source.id);
+            } else {
+                next.set(source.id, chooseMode(source, defaultMode));
+            }
 
-        void updateSelection(next);
+            return next;
+        });
     };
 
     const toggleAll = (toggled: SourceOption[]) => {
-        const next = new Map(selection);
-        const allSelected = toggled.every(source => next.has(source.id));
-        for (const source of toggled) {
-            if (allSelected) {
-                next.delete(source.id);
-            } else if (!next.has(source.id)) {
-                next.set(source.id, chooseMode(source, defaultMode));
+        void updateSelection(current => {
+            const next = new Map(current);
+            const allSelected = toggled.every(source => next.has(source.id));
+            for (const source of toggled) {
+                if (allSelected) {
+                    next.delete(source.id);
+                } else if (!next.has(source.id)) {
+                    next.set(source.id, chooseMode(source, defaultMode));
+                }
             }
-        }
 
-        void updateSelection(next);
+            return next;
+        });
     };
 
     const changeMode = (source: SourceOption, newMode: SelectionMode) => {
-        const next = new Map(selection);
-        next.set(source.id, newMode);
-        void updateSelection(next);
+        void updateSelection(current => new Map(current).set(source.id, newMode));
     };
 
     const removeExternal = (source: SourceOption) => {
         setExternalSources(previous => previous.filter(external => external.id !== source.id));
-        const next = new Map(selection);
-        next.delete(source.id);
-        void updateSelection(next);
+        void updateSelection(current => {
+            const next = new Map(current);
+            next.delete(source.id);
+            return next;
+        });
     };
 
     const addExternal = (importable: SourceOption[], staged: Selection) => {
@@ -209,12 +251,14 @@ export function useSelection(contextId: number, defaultMode: SelectionMode): Sel
             return [...previous, ...added].sort((a, b) => a.name.localeCompare(b.name));
         });
 
-        const next = new Map(selection);
-        for (const [id, stagedMode] of staged) {
-            next.set(id, stagedMode);
-        }
+        void updateSelection(current => {
+            const next = new Map(current);
+            for (const [id, stagedMode] of staged) {
+                next.set(id, stagedMode);
+            }
 
-        void updateSelection(next);
+            return next;
+        });
     };
 
     return {

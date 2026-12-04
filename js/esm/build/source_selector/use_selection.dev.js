@@ -8,7 +8,12 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  * @author     Philipp Memmel
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState
+} from "react";
 import { pluginString } from "../strings";
 import { loadSourceSelection, saveSelection } from "./data_manager";
 import { chooseMode } from "./helpers";
@@ -30,29 +35,48 @@ function useSelection(contextId, defaultMode) {
   const [saveSuccess, setSaveSuccess] = useState(false);
   const [error, setError] = useState(null);
   const pendingSaves = useRef(0);
-  const showError = /* @__PURE__ */ __name((identifier) => {
+  const selectionReference = useRef(selection);
+  const loadCounterReference = useRef(0);
+  const showError = useCallback((identifier) => {
     pluginString(identifier).then(setError).catch(() => void 0);
-  }, "showError");
-  const loadSelection = /* @__PURE__ */ __name((reload) => {
+  }, []);
+  const applySelection = /* @__PURE__ */ __name((next) => {
+    selectionReference.current = next;
+    setSelection(next);
+  }, "applySelection");
+  const applyLoaded = useCallback((loaded) => {
+    const { externalSources: loadedExternalSources, selectedSources, ...loadedSources } = loaded;
+    setSources(loadedSources);
+    setExternalSources(loadedExternalSources);
+    const loadedSelection = new Map(selectedSources.map((source) => [source.id, source.mode]));
+    selectionReference.current = loadedSelection;
+    setSelection(loadedSelection);
+  }, []);
+  const loadSelection = useCallback((reload) => {
+    loadCounterReference.current++;
+    const load = loadCounterReference.current;
     setLoading(true);
     setError(null);
     loadSourceSelection(contextId, reload).then((loaded) => {
-      const { externalSources: loadedExternalSources, selectedSources, ...loadedSources } = loaded;
-      setSources(loadedSources);
-      setExternalSources(loadedExternalSources);
-      setSelection(new Map(selectedSources.map((source) => [source.id, source.mode])));
-      setLoading(false);
+      if (load === loadCounterReference.current) {
+        applyLoaded(loaded);
+        setLoading(false);
+      }
       return loaded;
     }).catch(() => {
+      if (load !== loadCounterReference.current) {
+        return;
+      }
       showError("selector_loaderror");
       setLoading(false);
     });
-  }, "loadSelection");
+  }, [contextId, applyLoaded, showError]);
   useEffect(() => {
     loadSelection(false);
-  }, [contextId]);
-  const updateSelection = /* @__PURE__ */ __name(async (next) => {
-    setSelection(next);
+  }, [loadSelection]);
+  const updateSelection = /* @__PURE__ */ __name(async (change) => {
+    const next = change(selectionReference.current);
+    applySelection(next);
     setSaveSuccess(false);
     setError(null);
     setSaving(true);
@@ -63,9 +87,7 @@ function useSelection(contextId, defaultMode) {
     } catch {
       showError("selector_saveerror");
       try {
-        const stored = await loadSourceSelection(contextId, true);
-        setExternalSources(stored.externalSources);
-        setSelection(new Map(stored.selectedSources.map((source) => [source.id, source.mode])));
+        applyLoaded(await loadSourceSelection(contextId, true));
       } catch {
       }
     } finally {
@@ -76,36 +98,40 @@ function useSelection(contextId, defaultMode) {
     }
   }, "updateSelection");
   const toggle = /* @__PURE__ */ __name((source) => {
-    const next = new Map(selection);
-    if (next.has(source.id)) {
-      next.delete(source.id);
-    } else {
-      next.set(source.id, chooseMode(source, defaultMode));
-    }
-    void updateSelection(next);
-  }, "toggle");
-  const toggleAll = /* @__PURE__ */ __name((toggled) => {
-    const next = new Map(selection);
-    const allSelected = toggled.every((source) => next.has(source.id));
-    for (const source of toggled) {
-      if (allSelected) {
+    void updateSelection((current) => {
+      const next = new Map(current);
+      if (next.has(source.id)) {
         next.delete(source.id);
-      } else if (!next.has(source.id)) {
+      } else {
         next.set(source.id, chooseMode(source, defaultMode));
       }
-    }
-    void updateSelection(next);
+      return next;
+    });
+  }, "toggle");
+  const toggleAll = /* @__PURE__ */ __name((toggled) => {
+    void updateSelection((current) => {
+      const next = new Map(current);
+      const allSelected = toggled.every((source) => next.has(source.id));
+      for (const source of toggled) {
+        if (allSelected) {
+          next.delete(source.id);
+        } else if (!next.has(source.id)) {
+          next.set(source.id, chooseMode(source, defaultMode));
+        }
+      }
+      return next;
+    });
   }, "toggleAll");
   const changeMode = /* @__PURE__ */ __name((source, newMode) => {
-    const next = new Map(selection);
-    next.set(source.id, newMode);
-    void updateSelection(next);
+    void updateSelection((current) => new Map(current).set(source.id, newMode));
   }, "changeMode");
   const removeExternal = /* @__PURE__ */ __name((source) => {
     setExternalSources((previous) => previous.filter((external) => external.id !== source.id));
-    const next = new Map(selection);
-    next.delete(source.id);
-    void updateSelection(next);
+    void updateSelection((current) => {
+      const next = new Map(current);
+      next.delete(source.id);
+      return next;
+    });
   }, "removeExternal");
   const addExternal = /* @__PURE__ */ __name((importable, staged) => {
     const { globalDocuments, courseActivities, courseDocuments } = sources;
@@ -115,11 +141,13 @@ function useSelection(contextId, defaultMode) {
       const added = importable.filter((source) => staged.has(source.id) && !existingIds.has(source.id) && !localIds.has(source.id));
       return [...previous, ...added].sort((a, b) => a.name.localeCompare(b.name));
     });
-    const next = new Map(selection);
-    for (const [id, stagedMode] of staged) {
-      next.set(id, stagedMode);
-    }
-    void updateSelection(next);
+    void updateSelection((current) => {
+      const next = new Map(current);
+      for (const [id, stagedMode] of staged) {
+        next.set(id, stagedMode);
+      }
+      return next;
+    });
   }, "addExternal");
   return {
     loading,

@@ -8,7 +8,12 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  * @author     Philipp Memmel
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import { useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState
+} from "react";
 import { getIndexStates, indexSources } from "../api/indexing";
 import { getSourceOverview, setSharing } from "../api/sources";
 import { COMPONENT, pluginString } from "../strings";
@@ -25,7 +30,7 @@ function useSourceOverview(contextid) {
     ...payload.courseDocuments
   ].some((row) => isActive(row.indexState));
   const pollIntervalMs = payload === null ? 0 : payload.pollIntervalSeconds * 1e3;
-  const logDebugInfo = /* @__PURE__ */ __name((states) => {
+  const logDebugInfo = useCallback((states) => {
     for (const state of states) {
       if (state.debugInfo === "" || loggedDebugInfoReference.current[state.sourceId] === state.debugInfo) {
         continue;
@@ -34,16 +39,16 @@ function useSourceOverview(contextid) {
       Log.debug(`Indexing failed for source ${state.sourceId}:
 ${state.debugInfo}`, COMPONENT);
     }
-  }, "logDebugInfo");
-  const applyPayload = /* @__PURE__ */ __name((data) => {
+  }, []);
+  const applyPayload = useCallback((data) => {
     logDebugInfo([
       ...data.modules,
       ...data.globalDocuments,
       ...data.courseDocuments
     ].map((row) => row.indexState));
     setPayload(data);
-  }, "applyPayload");
-  const applyIndexStates = /* @__PURE__ */ __name((states) => {
+  }, [logDebugInfo]);
+  const applyIndexStates = useCallback((states) => {
     logDebugInfo(states);
     const byId = new Map(states.map((state) => [state.sourceId, state]));
     const merge = /* @__PURE__ */ __name((row, sourceId) => {
@@ -56,7 +61,7 @@ ${state.debugInfo}`, COMPONENT);
       globalDocuments: current.globalDocuments.map((row) => merge(row, row.id)),
       courseDocuments: current.courseDocuments.map((row) => merge(row, row.id))
     });
-  }, "applyIndexStates");
+  }, [logDebugInfo]);
   const runAction = /* @__PURE__ */ __name(async (action, errorIdentifier = "manager_actionerror") => {
     setSaving(true);
     setError(null);
@@ -77,21 +82,41 @@ ${state.debugInfo}`, COMPONENT);
     applyIndexStates(await indexSources(contextid, sourceIds));
   }, "manager_indexerror"), "index");
   useEffect(() => {
-    getSourceOverview(contextid).then(applyPayload).catch(async (error_) => {
-      setError(await pluginString("manager_loaderror", errorMessage(error_)));
+    let cancelled = false;
+    getSourceOverview(contextid).then((data) => {
+      if (cancelled) {
+        return;
+      }
+      applyPayload(data);
+    }).catch(async (error_) => {
+      const message = await pluginString("manager_loaderror", errorMessage(error_));
+      if (cancelled) {
+        return;
+      }
+      setError(message);
     });
-  }, [contextid]);
+    return () => {
+      cancelled = true;
+    };
+  }, [contextid, applyPayload]);
   useEffect(() => {
     if (!hasActiveTasks) {
       return void 0;
     }
+    let cancelled = false;
     const timer = setInterval(() => {
-      getIndexStates(contextid).then(applyIndexStates).catch(() => void 0);
+      getIndexStates(contextid).then((states) => {
+        if (cancelled) {
+          return;
+        }
+        applyIndexStates(states);
+      }).catch(() => void 0);
     }, pollIntervalMs);
     return () => {
+      cancelled = true;
       clearInterval(timer);
     };
-  }, [hasActiveTasks, contextid, pollIntervalMs]);
+  }, [hasActiveTasks, contextid, pollIntervalMs, applyIndexStates]);
   return {
     payload,
     saving,

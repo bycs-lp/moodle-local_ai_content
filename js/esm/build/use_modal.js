@@ -1,8 +1,8 @@
-import{useEffect as s,useRef as a,useState as c}from"react";import{closeModal as t,openModal as i}from"./modal";/**
+import{useEffect as i,useRef as t,useState as f}from"react";import{closeModal as l,openModal as p}from"./modal";/**
  * React hook managing a Moodle core modal with React content.
  *
  * @module     local_ai_content/use_modal
  * @copyright  2026 ISB Bayern
  * @author     Philipp Memmel
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- */function m(){const[r,e]=c(null),o=a(null),d=async n=>{const l=await i({...n,onHidden(){n.onHidden?.(),e(null),o.current=null}});o.current=l.modal,e(l.bodyRoot)},u=async()=>{o.current&&await t(o.current)};return s(()=>()=>{o.current&&(t(o.current),o.current=null)},[]),{bodyRoot:r,open:d,close:u,isOpen:()=>o.current!==null}}export{m as useModal};
+ */function y(){const[a,u]=f(null),e=t(null),n=t(!1),o=t(!1),d=async c=>{if(!(n.current||e.current)){n.current=!0;try{const r=await p({...c,onHidden(){c.onHidden?.(),u(null),e.current=null}});if(o.current){await l(r.modal);return}e.current=r.modal,u(r.bodyRoot)}finally{n.current=!1}}},s=async()=>{e.current&&await l(e.current)};return i(()=>(o.current=!1,()=>{o.current=!0,e.current&&(l(e.current),e.current=null)}),[]),{bodyRoot:a,open:d,close:s,isOpen:()=>n.current||e.current!==null}}export{y as useModal};

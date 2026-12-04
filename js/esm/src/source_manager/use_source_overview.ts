@@ -22,7 +22,12 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {useEffect, useRef, useState} from 'react';
+import {
+    useCallback,
+    useEffect,
+    useRef,
+    useState,
+} from 'react';
 import {getIndexStates, indexSources} from '../api/indexing';
 import {getSourceOverview, setSharing} from '../api/sources';
 import type {IndexState, SourceOverview} from '../api/types';
@@ -78,7 +83,7 @@ export function useSourceOverview(contextid: number): SourceOverviewHandle {
      *
      * The backend only fills them while developer debugging is enabled.
      */
-    const logDebugInfo = (states: IndexState[]) => {
+    const logDebugInfo = useCallback((states: IndexState[]) => {
         for (const state of states) {
             if (state.debugInfo === '' || loggedDebugInfoReference.current[state.sourceId] === state.debugInfo) {
                 continue;
@@ -87,19 +92,19 @@ export function useSourceOverview(contextid: number): SourceOverviewHandle {
             loggedDebugInfoReference.current[state.sourceId] = state.debugInfo;
             Log.debug(`Indexing failed for source ${state.sourceId}:\n${state.debugInfo}`, COMPONENT);
         }
-    };
+    }, []);
 
-    const applyPayload = (data: SourceOverview) => {
+    const applyPayload = useCallback((data: SourceOverview) => {
         logDebugInfo([
             ...data.modules,
             ...data.globalDocuments,
             ...data.courseDocuments,
         ].map(row => row.indexState));
         setPayload(data);
-    };
+    }, [logDebugInfo]);
 
     /** Update the index states of the listed sources. */
-    const applyIndexStates = (states: IndexState[]) => {
+    const applyIndexStates = useCallback((states: IndexState[]) => {
         logDebugInfo(states);
         const byId = new Map(states.map(state => [state.sourceId, state]));
         const merge = <T extends {indexState: IndexState}>(row: T, sourceId: number): T => {
@@ -113,7 +118,7 @@ export function useSourceOverview(contextid: number): SourceOverviewHandle {
             globalDocuments: current.globalDocuments.map(row => merge(row, row.id)),
             courseDocuments: current.courseDocuments.map(row => merge(row, row.id)),
         });
-    };
+    }, [logDebugInfo]);
 
     const runAction = async (action: () => Promise<void>, errorIdentifier = 'manager_actionerror'): Promise<boolean> => {
         setSaving(true);
@@ -140,29 +145,55 @@ export function useSourceOverview(contextid: number): SourceOverviewHandle {
         }, 'manager_indexerror');
 
     useEffect(() => {
+        // A response arriving after unmounting or for a previous course is ignored.
+        let cancelled = false;
         getSourceOverview(contextid)
-            .then(applyPayload)
+            .then(data => {
+                if (cancelled) {
+                    return;
+                }
+
+                applyPayload(data);
+            })
             .catch(async (error_: unknown) => {
-                setError(await pluginString('manager_loaderror', errorMessage(error_)));
+                const message = await pluginString('manager_loaderror', errorMessage(error_));
+                if (cancelled) {
+                    return;
+                }
+
+                setError(message);
             });
-    }, [contextid]);
+
+        return () => {
+            cancelled = true;
+        };
+    }, [contextid, applyPayload]);
 
     useEffect(() => {
         if (!hasActiveTasks) {
             return undefined;
         }
 
+        // A poll arriving after the polling stopped is ignored.
+        let cancelled = false;
         const timer = setInterval(() => {
             getIndexStates(contextid)
-                .then(applyIndexStates)
+                .then(states => {
+                    if (cancelled) {
+                        return;
+                    }
+
+                    applyIndexStates(states);
+                })
                 // A failed poll is repeated with the next interval.
                 .catch(() => undefined);
         }, pollIntervalMs);
 
         return () => {
+            cancelled = true;
             clearInterval(timer);
         };
-    }, [hasActiveTasks, contextid, pollIntervalMs]);
+    }, [hasActiveTasks, contextid, pollIntervalMs, applyIndexStates]);
 
     return {
         payload,
