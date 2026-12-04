@@ -16,6 +16,7 @@
 
 namespace local_ai_content\task;
 
+use local_ai_content\local\access_guard;
 use local_ai_content\local\embedding_model_resolver;
 use local_ai_content\local\indexer_manager;
 use local_ai_content\local\model_index;
@@ -41,6 +42,7 @@ class index_source_adhoc extends \core\task\adhoc_task {
      * Execute source indexing.
      */
     public function execute(): void {
+        global $USER;
         $this->start_stored_progress();
 
         $data = $this->get_custom_data();
@@ -57,6 +59,16 @@ class index_source_adhoc extends \core\task\adhoc_task {
             $index->set_error(null);
             $index->set_debuginfo(null);
             $index->store();
+
+            // The task runs as the user who started the indexing, who may have lost the permission since.
+            if (!\core\di::get(access_guard::class)->can_manage_source($source, (int) $USER->id)) {
+                throw new \moodle_exception(
+                    'nopermissions',
+                    'error',
+                    '',
+                    get_capability_string('local/ai_content:managesources')
+                );
+            }
             $this->progress->update_full(10, get_string('indexingstatus_running', 'local_ai_content'));
 
             // The AI tool of the user may have been changed since the task has been queued.

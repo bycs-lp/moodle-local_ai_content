@@ -208,4 +208,25 @@ final class index_source_adhoc_test extends \advanced_testcase {
         $this->assertStringNotContainsString('#0 ', (string) $reloaded->get_error());
         $this->assertStringContainsString('#0 ', (string) $reloaded->get_debuginfo());
     }
+
+    /**
+     * A task of a user who is no longer allowed to manage the source fails without indexing.
+     */
+    public function test_execute_fails_without_permission(): void {
+        $this->resetAfterTest();
+        $this->setUser($this->getDataGenerator()->create_user());
+
+        $index = $this->create_index();
+        ob_start();
+        try {
+            $this->queue_active_task($index)->execute();
+            $this->fail('The indexing task must fail without permission.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('nopermissions', $e->errorcode);
+        } finally {
+            ob_end_clean();
+        }
+
+        $this->assertSame(model_index::STATUS_FAILED, model_index::get($index->get_sourceid(), self::MODEL)->get_status());
+    }
 }

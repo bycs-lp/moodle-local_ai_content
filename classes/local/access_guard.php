@@ -160,13 +160,30 @@ class access_guard {
      * @param source $source Source to validate access for.
      */
     public function require_manage_access_for_source(source $source): void {
+        global $USER;
         require_login();
 
-        $context = \context_helper::instance_by_id($source->get_contextid(), MUST_EXIST);
-        $this->require_capability(self::CAP_MANAGESOURCES, $context);
-        $coursecontext = $context->get_course_context(false);
-        if ($coursecontext !== false) {
-            $this->require_course_access($coursecontext);
+        if (!$this->can_manage_source($source, (int) $USER->id)) {
+            throw new access_denied_exception('nopermissions', 'error', '', get_capability_string(self::CAP_MANAGESOURCES));
         }
+    }
+
+    /**
+     * Whether a user may manage a source: the capability to manage sources in the context of the source and, for sources
+     * of a course, course access.
+     *
+     * Also used by tasks running as the user, which must not call require_login().
+     *
+     * @param source $source The source.
+     * @param int $userid The user to check.
+     * @return bool True if the user may manage the source.
+     */
+    public function can_manage_source(source $source, int $userid): bool {
+        $context = \context_helper::instance_by_id($source->get_contextid(), MUST_EXIST);
+        if (!has_capability(self::CAP_MANAGESOURCES, $context, $userid)) {
+            return false;
+        }
+        $coursecontext = $context->get_course_context(false);
+        return $coursecontext === false || can_access_course(get_course($coursecontext->instanceid), $userid);
     }
 }
