@@ -1,13 +1,57 @@
 {
-  "content_preview": {
+  "ContentPreview": {
     "eject": "risky",
     "wrap": "risky"
   },
-  "source_manager": {
+  "SourceManager": {
     "eject": "risky",
     "wrap": "risky"
   },
-  "source_selector": {
+  "sourceManager/BulkActions": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceManager/DocumentGroup": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceManager/ModuleTable": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceManager/SharingStatus": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceManager/useDocumentDialog": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceManager/usePreviewDialog": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "SourceSelector": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceSelector/CourseAutocomplete": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceSelector/ImportFlow": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceSelector/MainView": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceSelector/SourceGroup": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceSelector/SourceRow": {
     "eject": "risky",
     "wrap": "risky"
   }

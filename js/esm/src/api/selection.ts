@@ -16,7 +16,7 @@
 /**
  * REST calls reading and storing the source selection of a context.
  *
- * Callers keeping the selection state use the data manager local_ai_content/source_selector/data_manager.
+ * Callers keeping the selection state use the data manager local_ai_content/sourceSelector/dataManager.
  *
  * @module     local_ai_content/api/selection
  * @copyright  2026 ISB Bayern

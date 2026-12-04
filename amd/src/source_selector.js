@@ -16,7 +16,7 @@
 /**
  * AMD access to the source selection data manager for frontends not using ESM/React.
  *
- * Thin wrapper around the ESM module @moodle/lms/local_ai_content/source_selector/data_manager, so AMD and
+ * Thin wrapper around the ESM module @moodle/lms/local_ai_content/sourceSelector/dataManager, so AMD and
  * ESM consumers share the same state.
  *
  * @module     local_ai_content/source_selector
@@ -25,7 +25,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import DataManager from 'core/esm!@moodle/lms/local_ai_content/source_selector/data_manager';
+import DataManager from 'core/esm!@moodle/lms/local_ai_content/sourceSelector/dataManager';
 
 /**
  * Load the available sources and the selected source ids of a context.

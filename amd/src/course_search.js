@@ -17,7 +17,7 @@
  * AMD ajax handler of core/form-autocomplete searching the courses to add sources from.
  *
  * core/form-autocomplete loads its ajax handler with RequireJS, so this thin wrapper delegates to the ESM module
- * @moodle/lms/local_ai_content/source_selector/course_search.
+ * @moodle/lms/local_ai_content/sourceSelector/courseSearch.
  *
  * @module     local_ai_content/course_search
  * @copyright  2026 ISB Bayern
@@ -25,7 +25,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import CourseSearch from 'core/esm!@moodle/lms/local_ai_content/source_selector/course_search';
+import CourseSearch from 'core/esm!@moodle/lms/local_ai_content/sourceSelector/courseSearch';
 
 /**
  * Search the courses matching the query.
