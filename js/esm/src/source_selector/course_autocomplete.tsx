@@ -28,9 +28,10 @@
 import {useEffect, useRef} from 'react';
 import {COMPONENT, pluginString} from '../strings';
 import {requireAsync} from '@moodle/lms/core/amd';
+import Pending from '@moodle/lms/core/pending';
 import MoodleString from '@moodle/lms/core/String';
 
-/** The used function of core/form-autocomplete. */
+/** The used function of core/form-autocomplete, see modal.ts for why AMD modules are typed locally. */
 type AutocompleteModule = {
     // eslint-disable-next-line max-params -- Signature of core/form-autocomplete.
     enhanceField: (
@@ -44,7 +45,10 @@ type AutocompleteModule = {
     ) => Promise<unknown>;
 };
 
-/** The used part of jQuery: core/form-autocomplete reports changes as jQuery events only. */
+/**
+ * The used part of jQuery: core/form-autocomplete reports changes as jQuery events only. jQuery has no type declarations
+ * in Moodle, so it is typed locally.
+ */
 type JqueryModule = (element: Element) => {on: (event: string, handler: () => void) => void};
 
 /** A selected course. */
@@ -76,6 +80,7 @@ export function CourseAutocomplete({contextId, onChange}: Props) {
     const id = `local_ai_content-course-search-${contextId}`;
 
     useEffect(() => {
+        // The container is rendered before the effect runs.
         const container = containerReference.current!;
         const select = document.createElement('select');
         select.id = id;
@@ -83,31 +88,36 @@ export function CourseAutocomplete({contextId, onChange}: Props) {
         container.append(select);
 
         let cancelled = false;
+        const pending = new Pending('local_ai_content/course_autocomplete:enhance');
         void (async () => {
-            const [autocomplete, jquery] = await Promise.all([
-                requireAsync<AutocompleteModule>('core/form-autocomplete'),
-                requireAsync<JqueryModule>('jquery'),
-            ]);
-            if (cancelled) {
-                return;
-            }
+            try {
+                const [autocomplete, jquery] = await Promise.all([
+                    requireAsync<AutocompleteModule>('core/form-autocomplete'),
+                    requireAsync<JqueryModule>('jquery'),
+                ]);
+                if (cancelled) {
+                    return;
+                }
 
-            await autocomplete.enhanceField(
-                `#${id}`,
-                false,
-                'local_ai_content/course_search',
-                pluginString('selector_coursesearch'),
-                false,
-                true,
-                pluginString('selector_coursesearch_nocourse'),
-            );
-            jquery(select).on('change', () => {
-                const option = select.selectedOptions.item(0);
-                // The empty option is selected while no course is chosen.
-                onChangeReference.current(option === null || option.value === ''
-                    ? null
-                    : {id: Number(option.value), name: option.text});
-            });
+                await autocomplete.enhanceField(
+                    `#${id}`,
+                    false,
+                    'local_ai_content/course_search',
+                    pluginString('selector_coursesearch'),
+                    false,
+                    true,
+                    pluginString('selector_coursesearch_nocourse'),
+                );
+                jquery(select).on('change', () => {
+                    const option = select.selectedOptions.item(0);
+                    // The empty option is selected while no course is chosen.
+                    onChangeReference.current(option === null || option.value === ''
+                        ? null
+                        : {id: Number(option.value), name: option.text});
+                });
+            } finally {
+                pending.resolve();
+            }
         })();
 
         return () => {

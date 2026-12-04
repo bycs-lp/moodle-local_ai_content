@@ -34,7 +34,7 @@ import {
     type StringParams,
 } from '@moodle/lms/core/stringUtils';
 
-/** The used part of the AMD module core/ajax. */
+/** The used part of the AMD module core/ajax, see modal.ts for why AMD modules are typed locally. */
 type AjaxModule = {
     call: (requests: Array<{methodname: string; args: Record<string, unknown>}>) => Array<Promise<unknown>>;
 };

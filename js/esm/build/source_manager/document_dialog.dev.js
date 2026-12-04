@@ -25,6 +25,7 @@ import { escapeHtml } from "../modal";
 import { pluginString } from "../strings";
 import { useModal } from "../use_modal";
 import { requireAsync } from "@moodle/lms/core/amd";
+import Pending from "@moodle/lms/core/pending";
 import MoodleString from "@moodle/lms/core/String";
 import { getString } from "@moodle/lms/core/stringUtils";
 function DocumentForm({ draft, showValidation, error, nameReference, onChange }) {
@@ -33,11 +34,11 @@ function DocumentForm({ draft, showValidation, error, nameReference, onChange })
     /* @__PURE__ */ jsxDEV("div", { className: "mb-3", children: [
       /* @__PURE__ */ jsxDEV("label", { className: "form-label", htmlFor: "local_ai_content-document-name", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "name" }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_manager/document_dialog.tsx",
-        lineNumber: 75,
+        lineNumber: 76,
         columnNumber: 21
       }, this) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_manager/document_dialog.tsx",
-        lineNumber: 74,
+        lineNumber: 75,
         columnNumber: 17
       }, this),
       /* @__PURE__ */ jsxDEV(
@@ -58,33 +59,33 @@ function DocumentForm({ draft, showValidation, error, nameReference, onChange })
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/source_manager/document_dialog.tsx",
-          lineNumber: 77,
+          lineNumber: 78,
           columnNumber: 17
         },
         this
       ),
       nameInvalid && /* @__PURE__ */ jsxDEV("div", { id: "local_ai_content-document-name-feedback", className: "invalid-feedback", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "required" }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_manager/document_dialog.tsx",
-        lineNumber: 91,
+        lineNumber: 92,
         columnNumber: 25
       }, this) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_manager/document_dialog.tsx",
-        lineNumber: 90,
+        lineNumber: 91,
         columnNumber: 21
       }, this)
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/document_dialog.tsx",
-      lineNumber: 73,
+      lineNumber: 74,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV("div", { className: "mb-3", children: [
       /* @__PURE__ */ jsxDEV("label", { className: "form-label", htmlFor: "local_ai_content-document-description", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "description" }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_manager/document_dialog.tsx",
-        lineNumber: 97,
+        lineNumber: 98,
         columnNumber: 21
       }, this) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_manager/document_dialog.tsx",
-        lineNumber: 96,
+        lineNumber: 97,
         columnNumber: 17
       }, this),
       /* @__PURE__ */ jsxDEV(
@@ -101,24 +102,24 @@ function DocumentForm({ draft, showValidation, error, nameReference, onChange })
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/source_manager/document_dialog.tsx",
-          lineNumber: 99,
+          lineNumber: 100,
           columnNumber: 17
         },
         this
       )
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/document_dialog.tsx",
-      lineNumber: 95,
+      lineNumber: 96,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV("div", { className: "mb-3", children: [
       /* @__PURE__ */ jsxDEV("label", { className: "form-label", htmlFor: "local_ai_content-document-content", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "content" }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_manager/document_dialog.tsx",
-        lineNumber: 110,
+        lineNumber: 111,
         columnNumber: 21
       }, this) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_manager/document_dialog.tsx",
-        lineNumber: 109,
+        lineNumber: 110,
         columnNumber: 17
       }, this),
       /* @__PURE__ */ jsxDEV(
@@ -136,24 +137,24 @@ function DocumentForm({ draft, showValidation, error, nameReference, onChange })
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/source_manager/document_dialog.tsx",
-          lineNumber: 112,
+          lineNumber: 113,
           columnNumber: 17
         },
         this
       )
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/document_dialog.tsx",
-      lineNumber: 108,
+      lineNumber: 109,
       columnNumber: 13
     }, this),
     error !== null && /* @__PURE__ */ jsxDEV("div", { className: "alert alert-danger mb-0", role: "alert", children: error }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/document_dialog.tsx",
-      lineNumber: 122,
+      lineNumber: 123,
       columnNumber: 32
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/source_manager/document_dialog.tsx",
-    lineNumber: 72,
+    lineNumber: 73,
     columnNumber: 9
   }, this);
 }
@@ -207,14 +208,21 @@ function useDocumentDialog(contextid, overview) {
     };
   });
   const confirmDelete = /* @__PURE__ */ __name(async (document) => {
-    const notification = await requireAsync("core/notification");
+    const pending = new Pending("local_ai_content/document_dialog:confirmdelete");
+    let confirmation;
     try {
-      await notification.deleteCancelPromise(
+      const notification = await requireAsync("core/notification");
+      confirmation = notification.deleteCancelPromise(
         await pluginString("manager_deletedocument"),
         // The question is rendered as HTML.
         escapeHtml(await pluginString("manager_deletedocument_confirm", document.name)),
         await getString("delete", "core")
       );
+    } finally {
+      pending.resolve();
+    }
+    try {
+      await confirmation;
     } catch {
       return;
     }
@@ -260,7 +268,7 @@ function useDocumentDialog(contextid, overview) {
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/source_manager/document_dialog.tsx",
-          lineNumber: 228,
+          lineNumber: 238,
           columnNumber: 13
         },
         this

@@ -42,6 +42,7 @@ import {useModal} from '../use_modal';
 import type {Scope} from './helpers';
 import type {SourceOverviewHandle} from './use_source_overview';
 import {requireAsync} from '@moodle/lms/core/amd';
+import Pending from '@moodle/lms/core/pending';
 import MoodleString from '@moodle/lms/core/String';
 import {getString} from '@moodle/lms/core/stringUtils';
 
@@ -51,7 +52,7 @@ type DocumentDraft = DocumentFields & {
     scope: Scope;
 };
 
-/** The parts of the AMD module core/notification used here. */
+/** The parts of the AMD module core/notification used here, see modal.ts for why AMD modules are typed locally. */
 type NotificationModule = {
     deleteCancelPromise: (title: string, question: string, deleteLabel: string) => Promise<void>;
 };
@@ -190,14 +191,23 @@ export function useDocumentDialog(contextid: number, overview: SourceOverviewHan
     });
 
     const confirmDelete = async (document: DocumentSource) => {
-        const notification = await requireAsync<NotificationModule>('core/notification');
+        const pending = new Pending('local_ai_content/document_dialog:confirmdelete');
+        let confirmation: Promise<void>;
         try {
-            await notification.deleteCancelPromise(
+            const notification = await requireAsync<NotificationModule>('core/notification');
+            confirmation = notification.deleteCancelPromise(
                 await pluginString('manager_deletedocument'),
                 // The question is rendered as HTML.
                 escapeHtml(await pluginString('manager_deletedocument_confirm', document.name)),
                 await getString('delete', 'core'),
             );
+        } finally {
+            // Only the preparation is pending, not the decision of the user.
+            pending.resolve();
+        }
+
+        try {
+            await confirmation;
         } catch {
             // Cancelled.
             return;

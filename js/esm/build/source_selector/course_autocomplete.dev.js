@@ -15,6 +15,7 @@ import { jsxDEV } from "react/jsx-dev-runtime";
 import { useEffect, useRef } from "react";
 import { COMPONENT, pluginString } from "../strings";
 import { requireAsync } from "@moodle/lms/core/amd";
+import Pending from "@moodle/lms/core/pending";
 import MoodleString from "@moodle/lms/core/String";
 function CourseAutocomplete({ contextId, onChange }) {
   const containerReference = useRef(null);
@@ -28,27 +29,32 @@ function CourseAutocomplete({ contextId, onChange }) {
     select.dataset.contextid = String(contextId);
     container.append(select);
     let cancelled = false;
+    const pending = new Pending("local_ai_content/course_autocomplete:enhance");
     void (async () => {
-      const [autocomplete, jquery] = await Promise.all([
-        requireAsync("core/form-autocomplete"),
-        requireAsync("jquery")
-      ]);
-      if (cancelled) {
-        return;
+      try {
+        const [autocomplete, jquery] = await Promise.all([
+          requireAsync("core/form-autocomplete"),
+          requireAsync("jquery")
+        ]);
+        if (cancelled) {
+          return;
+        }
+        await autocomplete.enhanceField(
+          `#${id}`,
+          false,
+          "local_ai_content/course_search",
+          pluginString("selector_coursesearch"),
+          false,
+          true,
+          pluginString("selector_coursesearch_nocourse")
+        );
+        jquery(select).on("change", () => {
+          const option = select.selectedOptions.item(0);
+          onChangeReference.current(option === null || option.value === "" ? null : { id: Number(option.value), name: option.text });
+        });
+      } finally {
+        pending.resolve();
       }
-      await autocomplete.enhanceField(
-        `#${id}`,
-        false,
-        "local_ai_content/course_search",
-        pluginString("selector_coursesearch"),
-        false,
-        true,
-        pluginString("selector_coursesearch_nocourse")
-      );
-      jquery(select).on("change", () => {
-        const option = select.selectedOptions.item(0);
-        onChangeReference.current(option === null || option.value === "" ? null : { id: Number(option.value), name: option.text });
-      });
     })();
     return () => {
       cancelled = true;
@@ -58,21 +64,21 @@ function CourseAutocomplete({ contextId, onChange }) {
   return /* @__PURE__ */ jsxDEV("div", { className: "mb-3", children: [
     /* @__PURE__ */ jsxDEV("label", { className: "form-label", htmlFor: id, children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_course", component: COMPONENT }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_selector/course_autocomplete.tsx",
-      lineNumber: 123,
+      lineNumber: 133,
       columnNumber: 17
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_selector/course_autocomplete.tsx",
-      lineNumber: 122,
+      lineNumber: 132,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV("div", { ref: containerReference }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_selector/course_autocomplete.tsx",
-      lineNumber: 126,
+      lineNumber: 136,
       columnNumber: 13
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/source_selector/course_autocomplete.tsx",
-    lineNumber: 121,
+    lineNumber: 131,
     columnNumber: 9
   }, this);
 }
