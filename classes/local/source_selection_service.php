@@ -194,7 +194,8 @@ class source_selection_service {
     }
 
     /**
-     * Count the courses of the site matching the search term in one query, without checking any capability.
+     * Count the courses of the site matching the search term in one query, without checking any capability except for the
+     * visibility of hidden courses.
      *
      * Matches the search term like {@see get_courses_search()}: every word has to occur in the summary, the full name,
      * the ID number or the short name. Its +/- operators are not supported, so the number may differ for such terms.
@@ -208,6 +209,11 @@ class source_selection_service {
         $concat = $DB->sql_concat("COALESCE(c.summary, '')", "' '", 'c.fullname', "' '", 'c.idnumber', "' '", 'c.shortname');
         $conditions = ['c.id <> :siteid'];
         $params = ['siteid' => SITEID];
+        // Hidden courses are only counted for users who may see them site wide. Overrides in categories are ignored, the
+        // number only asks the user to refine the search.
+        if (!has_capability('moodle/course:viewhiddencourses', \context_system::instance())) {
+            $conditions[] = 'c.visible = 1';
+        }
         foreach (preg_split('/\s+/', $search, -1, PREG_SPLIT_NO_EMPTY) as $index => $term) {
             $conditions[] = $DB->sql_like($concat, ":term{$index}", false);
             $params["term{$index}"] = '%' . $DB->sql_like_escape($term) . '%';
