@@ -97,6 +97,37 @@ final class source_access_test extends \advanced_testcase {
     }
 
     /**
+     * Documents of a course are only accessible if the user can access the course, holding local/ai_content:usesource
+     * through a role in the course category or being enrolled in a hidden course is not enough.
+     */
+    public function test_filter_usable_requires_course_access_for_documents(): void {
+        $this->resetAfterTest();
+        $category = $this->getDataGenerator()->create_category();
+        $course = $this->getDataGenerator()->create_course(['category' => $category->id]);
+        $othercourse = $this->getDataGenerator()->create_course(['category' => $category->id]);
+        $hiddencourse = $this->getDataGenerator()->create_course(['category' => $category->id, 'visible' => 0]);
+        $user = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $this->getDataGenerator()->enrol_user($user->id, $hiddencourse->id, 'student');
+        $roleid = $this->getDataGenerator()->create_role();
+        assign_capability('local/ai_content:usesource', CAP_ALLOW, $roleid, \context_system::instance()->id);
+        $this->getDataGenerator()->role_assign($roleid, $user->id, \context_coursecat::instance($category->id)->id);
+        /** @var \local_ai_content_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_ai_content');
+        $document = static fn(\stdClass $course): source => $generator->create_source([
+            'contextid' => \context_course::instance($course->id)->id,
+        ]);
+        $sources = [
+            'enrolledcourse' => $document($course),
+            'othercourse' => $document($othercourse),
+            'hiddencourse' => $document($hiddencourse),
+        ];
+
+        $usable = \core\di::get(source_access::class)->filter_usable($sources, (int) $user->id);
+
+        $this->assertSame([$sources['enrolledcourse']->get_id()], array_keys($usable));
+    }
+
+    /**
      * The selection modes of several sources are determined together, each source gets its own modes. Sources which cannot
      * be selected or not with their requested mode are dropped.
      */

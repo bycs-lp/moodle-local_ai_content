@@ -26,7 +26,8 @@ namespace local_ai_content\local;
  *    there, the related activity must be visible to the user (respecting availability restrictions and section
  *    visibility) and the user must hold the activity's view capability where the module defines one.
  *  - Document and external sources: the user must hold the local/ai_content:usesource capability in the context
- *    the source is attached to, or local/ai_content:useglobalsources for global sources (system context).
+ *    the source is attached to and be able to access its course, or local/ai_content:useglobalsources for global
+ *    sources (system context).
  *
  * Obtain it via dependency injection.
  *
@@ -148,7 +149,7 @@ class source_access {
             return false;
         }
         $cminfo = $modinfo->get_cm($source->get_cmid());
-        // The uservisible flag respects course/section visibility and availability restrictions for this user.
+        // The uservisible flag respects section visibility and availability restrictions for this user.
         if (!$cminfo->uservisible) {
             return false;
         }
@@ -167,6 +168,8 @@ class source_access {
      * Whether the user may retrieve from a non-module source in the context it is attached to.
      *
      * Global sources (system context) require local/ai_content:useglobalsources, all others local/ai_content:usesource.
+     * Sources inside a course additionally require course access, because the capability can also be granted by a role
+     * assigned in a parent context (e.g. a course category) without enrolment or regardless of the course visibility.
      *
      * @param source $source the document or external source to check
      * @param int $userid the user to check access for
@@ -180,6 +183,10 @@ class source_access {
         }
         if ($context->contextlevel === CONTEXT_SYSTEM) {
             return has_capability('local/ai_content:useglobalsources', $context, $userid);
+        }
+        $coursecontext = $context->get_course_context(false);
+        if ($coursecontext !== false && !can_access_course(get_course($coursecontext->instanceid), $userid)) {
+            return false;
         }
         return has_capability('local/ai_content:usesource', $context, $userid);
     }
