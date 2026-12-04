@@ -93,5 +93,3 @@ class index_state_schema extends schema_object {
         ]);
     }
 }
-
-

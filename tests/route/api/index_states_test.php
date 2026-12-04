@@ -119,4 +119,3 @@ final class index_states_test extends route_testcase {
         $this->assert_valid_response($response, $status);
     }
 }
-

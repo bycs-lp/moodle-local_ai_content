@@ -70,4 +70,3 @@ class source_overview_schema extends schema_object {
         ]);
     }
 }
-

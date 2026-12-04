@@ -131,4 +131,3 @@ final class source_overview_test extends route_testcase {
         $this->assert_access_denied_response($response);
     }
 }
-

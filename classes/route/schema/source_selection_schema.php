@@ -55,4 +55,3 @@ class source_selection_schema extends schema_object {
         ]);
     }
 }
-

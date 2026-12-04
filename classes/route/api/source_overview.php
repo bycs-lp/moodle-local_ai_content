@@ -175,4 +175,3 @@ class source_overview {
         return $states;
     }
 }
-

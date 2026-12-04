@@ -53,4 +53,3 @@ class query_sort extends query_parameter {
         );
     }
 }
-

@@ -60,4 +60,3 @@ final class sort_order {
         return $this->descending ? -$result : $result;
     }
 }
-

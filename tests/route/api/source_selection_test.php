@@ -222,4 +222,3 @@ final class source_selection_test extends route_testcase {
         $this->assertSame(2, $payload->pagination->totalItems);
     }
 }
-

@@ -86,4 +86,3 @@ class validation_failed_response extends exception_response {
         return $data;
     }
 }
-

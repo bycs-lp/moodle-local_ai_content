@@ -46,4 +46,3 @@ class collection_schema extends schema_object {
         ]);
     }
 }
-

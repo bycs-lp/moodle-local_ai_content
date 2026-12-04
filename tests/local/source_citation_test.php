@@ -57,4 +57,3 @@ final class source_citation_test extends \basic_testcase {
         $this->assertSame($expected, $citation->get_url());
     }
 }
-

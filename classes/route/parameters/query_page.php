@@ -35,4 +35,3 @@ class query_page extends query_parameter {
         parent::__construct(name: 'page', type: param::INT, description: 'The page, starting at 1.', default: 1);
     }
 }
-

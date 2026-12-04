@@ -136,4 +136,3 @@ class importable_courses {
         );
     }
 }
-

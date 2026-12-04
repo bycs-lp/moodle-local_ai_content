@@ -155,4 +155,3 @@ class source_selection {
         );
     }
 }
-

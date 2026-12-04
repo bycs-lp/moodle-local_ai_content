@@ -137,4 +137,3 @@ class importable_sources {
         );
     }
 }
-

@@ -81,4 +81,3 @@ final class access_guard_test extends \advanced_testcase {
         }
     }
 }
-

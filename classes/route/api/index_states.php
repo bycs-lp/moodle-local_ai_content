@@ -191,4 +191,3 @@ class index_states {
         );
     }
 }
-

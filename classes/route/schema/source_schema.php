@@ -58,4 +58,3 @@ class source_schema extends schema_object {
         ]);
     }
 }
-

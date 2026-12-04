@@ -43,4 +43,3 @@ class selected_source_schema extends schema_object {
         ]);
     }
 }
-

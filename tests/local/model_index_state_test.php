@@ -44,4 +44,3 @@ final class model_index_state_test extends \advanced_testcase {
         $this->assertNull($nostate['lastIndexedLabel']);
     }
 }
-

@@ -74,4 +74,3 @@ class typed_scalar extends scalar_type {
         return $data;
     }
 }
-

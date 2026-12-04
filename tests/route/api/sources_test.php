@@ -223,5 +223,3 @@ final class sources_test extends route_testcase {
         $this->assertSame('sort', $this->decode_response($response)->details[0]->field);
     }
 }
-
-

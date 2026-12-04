@@ -43,4 +43,3 @@ class query_pagesize extends query_parameter {
         );
     }
 }
-

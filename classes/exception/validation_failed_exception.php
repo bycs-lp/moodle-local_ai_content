@@ -55,5 +55,3 @@ class validation_failed_exception extends moodle_exception implements response_a
         return validation_failed_response::class;
     }
 }
-
-
