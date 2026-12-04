@@ -16,7 +16,6 @@
 
 namespace local_ai_content\route\api;
 
-use core\exception\invalid_parameter_exception;
 use core\param;
 use core\router\route;
 use core\router\schema\objects\array_of_things;
@@ -27,6 +26,7 @@ use core\router\schema\response\content\json_media_type;
 use core\router\schema\response\payload_response;
 use core\router\schema\response\content\payload_response_type;
 use core\router\scope\scopeset;
+use local_ai_content\exception\validation_failed_exception;
 use local_ai_content\local\access_guard;
 use local_ai_content\local\source_selection_service;
 use local_ai_content\route\parameters\path_context;
@@ -286,8 +286,13 @@ class source_selection {
         $requestedmodes = [];
         // Body keys are client input, a missing list means no source.
         foreach ($body['selectedSources'] ?? [] as $selectedsource) {
-            if (!isset($selectedsource['id'], $selectedsource['mode'])) {
-                throw new invalid_parameter_exception('Every selected source needs an id and a mode.');
+            foreach (['id', 'mode'] as $field) {
+                if (!isset($selectedsource[$field])) {
+                    throw new validation_failed_exception(
+                        'selectedSources.' . $field,
+                        validation_failed_exception::CODE_REQUIRED,
+                    );
+                }
             }
             $requestedmodes[(int)$selectedsource['id']] = $selectedsource['mode'];
         }

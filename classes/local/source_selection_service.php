@@ -16,7 +16,7 @@
 
 namespace local_ai_content\local;
 
-use core\exception\invalid_parameter_exception;
+use local_ai_content\exception\validation_failed_exception;
 
 /**
  * Service for context-specific source selection.
@@ -446,14 +446,14 @@ class source_selection_service {
      * @param array<int, string> $requestedmodes The requested selection mode (source_selection_store::MODE_*) indexed by
      *  local_ai_content_sources record ID.
      * @return source_selection The selection which has actually been stored.
-     * @throws invalid_parameter_exception If a requested mode is unknown.
+     * @throws validation_failed_exception If a requested mode is unknown.
      */
     public function save_selection(int $contextid, array $requestedmodes): source_selection {
         global $USER;
 
         foreach ($requestedmodes as $mode) {
             if (!in_array($mode, [source_selection_store::MODE_SEARCH, source_selection_store::MODE_FULL], true)) {
-                throw new invalid_parameter_exception('Invalid source selection mode: ' . $mode);
+                throw new validation_failed_exception('selectedSources.mode', validation_failed_exception::CODE_INVALID);
             }
         }
         $sources = source::get_records_by_ids(array_keys($requestedmodes));

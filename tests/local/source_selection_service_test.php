@@ -329,7 +329,7 @@ final class source_selection_service_test extends \advanced_testcase {
         try {
             $service->save_selection($contextid, [$source->get_id() => 'unknown']);
             $this->fail('An unknown mode must be rejected.');
-        } catch (\core\exception\invalid_parameter_exception) {
+        } catch (\local_ai_content\exception\validation_failed_exception) {
             $this->assertSame(
                 [$source->get_id() => source_selection_store::MODE_SEARCH],
                 $service->get_selection($contextid)->modes

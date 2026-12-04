@@ -24,6 +24,7 @@ use core\router\schema\objects\schema_object;
 use core\router\schema\response\content\payload_response_type;
 use core\router\schema\response\payload_response;
 use core\router\scope\scopeset;
+use local_ai_content\exception\validation_failed_exception;
 use local_ai_content\local\access_guard;
 use local_ai_content\local\source;
 use local_ai_content\local\source_management_service;
@@ -136,7 +137,7 @@ class source_management {
         $coursecontext = $this->accessguard->require_manage_access($context);
         $body = (array)$request->getParsedBody();
         if (!array_key_exists('enabled', $body)) {
-            throw new \invalid_parameter_exception('Missing field enabled.');
+            throw new validation_failed_exception('enabled', validation_failed_exception::CODE_REQUIRED);
         }
 
         // Both lists are optional, e.g. only documents are changed.
@@ -144,7 +145,8 @@ class source_management {
             $coursecontext,
             array_map('intval', $body['cmIds'] ?? []),
             array_map('intval', $body['documentIds'] ?? []),
-            self::as_bool($body['enabled']),
+            // The router has cleaned the boolean to 0 or 1.
+            (bool) $body['enabled'],
         );
 
         return new payload_response(
@@ -195,13 +197,19 @@ class source_management {
     ): payload_response {
         $coursecontext = $this->accessguard->require_manage_access($context);
         $body = (array)$request->getParsedBody();
+        foreach (['scope', 'name'] as $field) {
+            if (!isset($body[$field]) || trim((string) $body[$field]) === '') {
+                throw new validation_failed_exception($field, validation_failed_exception::CODE_REQUIRED);
+            }
+        }
 
         $documentsource = $this->managementservice->create_document(
             $coursecontext,
-            clean_param((string)($body['scope'] ?? ''), PARAM_ALPHA),
-            clean_param((string)($body['name'] ?? ''), PARAM_TEXT),
-            clean_param((string)($body['description'] ?? ''), PARAM_RAW),
-            clean_param((string)($body['content'] ?? ''), PARAM_RAW),
+            (string) $body['scope'],
+            clean_param((string) $body['name'], PARAM_TEXT),
+            // Description and content are optional.
+            (string) ($body['description'] ?? ''),
+            (string) ($body['content'] ?? ''),
         );
 
         $location = '/api/rest/v2/local_ai_content/contexts/' . $context->id . '/document-sources/' . $documentsource->get_id();
@@ -389,21 +397,5 @@ class source_management {
             request: $request,
             response: $response,
         );
-    }
-
-    /**
-     * Normalize mixed bool-like payload values.
-     *
-     * @param mixed $value The payload value.
-     * @return bool The value as boolean.
-     */
-    private static function as_bool(mixed $value): bool {
-        if (is_bool($value)) {
-            return $value;
-        }
-        if (is_int($value)) {
-            return $value === 1;
-        }
-        return (int)clean_param((string)$value, PARAM_BOOL) === 1;
     }
 }

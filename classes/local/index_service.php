@@ -16,6 +16,8 @@
 
 namespace local_ai_content\local;
 
+use core\exception\not_found_exception;
+use local_ai_content\exception\validation_failed_exception;
 use local_ai_content\task\check_source_changes_adhoc;
 use local_ai_content\task\delete_vectors_adhoc;
 use local_ai_content\task\index_source_adhoc;
@@ -113,20 +115,28 @@ class index_service {
      *
      * @param int[] $sourceids The source record ids.
      * @return index_state[] The resulting states, one per source.
-     * @throws \invalid_parameter_exception If a source does not exist.
+     * @throws not_found_exception If a source does not exist.
+     * @throws validation_failed_exception If a source is disabled.
      */
     public function start_by_ids(array $sourceids): array {
         global $DB;
 
         $sources = source::get_records_by_ids($sourceids);
-        if (count($sources) !== count(array_unique($sourceids))) {
-            throw new \invalid_parameter_exception('Source not found.');
+        $missingids = array_diff($sourceids, array_keys($sources));
+        if (!empty($missingids)) {
+            throw new not_found_exception('source', (string) reset($missingids));
         }
         \context_helper::preload_contexts_by_id(
             array_unique(array_map(static fn(source $source): int => $source->get_contextid(), $sources))
         );
         foreach ($sources as $source) {
             $this->accessguard->require_manage_access_for_source($source);
+        }
+        foreach ($sources as $source) {
+            if (!$source->get_enabled()) {
+                // Only shared sources can be indexed.
+                throw new validation_failed_exception('sourceIds', validation_failed_exception::CODE_INVALID);
+            }
         }
 
         $transaction = $DB->start_delegated_transaction();

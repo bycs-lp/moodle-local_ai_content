@@ -16,6 +16,9 @@
 
 namespace local_ai_content\local;
 
+use core\exception\not_found_exception;
+use local_ai_content\exception\validation_failed_exception;
+
 /**
  * Service behind the source management of a course: module sources of the course and course/global document sources.
  *
@@ -194,14 +197,14 @@ class source_management_service {
      * @param int $page The page, starting at 1.
      * @param int $pagesize The number of chunks per page.
      * @return array The page, see {@see index_service::get_indexed_chunks()}.
-     * @throws \invalid_parameter_exception If the source is neither a source of the course nor a global document.
+     * @throws not_found_exception If the source is neither a source of the course nor a global document.
      */
     public function get_indexed_chunks(\context_course $coursecontext, source $source, int $page, int $pagesize): array {
         if (
             !in_array($source->get_sourcetype(), [source::TYPE_MODULE, source::TYPE_DOCUMENT], true)
             || !in_array($source->get_contextid(), [$coursecontext->id, SYSCONTEXTID], true)
         ) {
-            throw new \invalid_parameter_exception('Source not found.');
+            throw new not_found_exception('source', (string) $source->get_id());
         }
         return $this->indexservice->get_indexed_chunks($source, $page, $pagesize);
     }
@@ -329,11 +332,11 @@ class source_management_service {
      *
      * @param \context_course $coursecontext The context of the course whose sources are managed.
      * @param source $source The source.
-     * @throws \invalid_parameter_exception If the source is no document source.
+     * @throws not_found_exception If the source is no document source.
      */
     private function require_managed_document(\context_course $coursecontext, source $source): void {
         if ($source->get_sourcetype() !== source::TYPE_DOCUMENT) {
-            throw new \invalid_parameter_exception('Document source not found.');
+            throw new not_found_exception('document source', (string) $source->get_id());
         }
         $this->accessguard->require_document_manage_access($coursecontext, $source);
     }
@@ -344,7 +347,7 @@ class source_management_service {
      * @param \context_course $coursecontext The context of the course whose sources are managed.
      * @param int[] $sourceids The document source ids.
      * @return source[] The document sources, one per distinct id.
-     * @throws \invalid_parameter_exception If there is no document source with one of the ids.
+     * @throws not_found_exception If there is no document source with one of the ids.
      */
     private function load_managed_documents(\context_course $coursecontext, array $sourceids): array {
         $sources = source::get_records_by_ids($sourceids);
@@ -352,7 +355,7 @@ class source_management_service {
         foreach (array_unique($sourceids) as $sourceid) {
             $source = $sources[$sourceid] ?? null;
             if ($source === null) {
-                throw new \invalid_parameter_exception('Document source not found.');
+                throw new not_found_exception('document source', (string) $sourceid);
             }
             $this->require_managed_document($coursecontext, $source);
             $documents[] = $source;
@@ -366,7 +369,7 @@ class source_management_service {
      * @param \context_course $coursecontext The context of the course whose sources are managed.
      * @param string $scope One of the SCOPE_* constants.
      * @return int The context id.
-     * @throws \invalid_parameter_exception If the scope is unknown.
+     * @throws validation_failed_exception If the scope is unknown.
      */
     private function resolve_document_contextid(\context_course $coursecontext, string $scope): int {
         if ($scope === self::SCOPE_COURSE) {
@@ -378,7 +381,7 @@ class source_management_service {
             return SYSCONTEXTID;
         }
 
-        throw new \invalid_parameter_exception('Unsupported document scope: ' . $scope);
+        throw new validation_failed_exception('scope', validation_failed_exception::CODE_INVALID);
     }
 
     /**

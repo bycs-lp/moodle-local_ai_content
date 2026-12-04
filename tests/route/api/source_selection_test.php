@@ -108,14 +108,16 @@ final class source_selection_test extends route_testcase {
     /**
      * Data provider for test_save_source_selection_with_invalid_entry.
      *
-     * @return array Datasets with an invalid entry of the selected sources.
+     * @return array Datasets with an invalid entry of the selected sources, the expected HTTP status and, for validation
+     *  failures, the failed field.
      */
     public static function save_source_selection_with_invalid_entry_provider(): array {
         return [
-            'id is no integer' => ['entry' => ['id' => 'abc', 'mode' => 'full']],
-            'unknown mode' => ['entry' => ['id' => 1, 'mode' => 'unknown']],
-            'missing mode' => ['entry' => ['id' => 1]],
-            'missing id' => ['entry' => ['mode' => 'full']],
+            // The router rejects values not matching the schema of the request body as malformed.
+            'id is no integer' => ['entry' => ['id' => 'abc', 'mode' => 'full'], 'status' => 400, 'field' => null],
+            'unknown mode' => ['entry' => ['id' => 1, 'mode' => 'unknown'], 'status' => 422, 'field' => 'selectedSources.mode'],
+            'missing mode' => ['entry' => ['id' => 1], 'status' => 422, 'field' => 'selectedSources.mode'],
+            'missing id' => ['entry' => ['mode' => 'full'], 'status' => 422, 'field' => 'selectedSources.id'],
         ];
     }
 
@@ -123,15 +125,20 @@ final class source_selection_test extends route_testcase {
      * Invalid entries of the selected sources are rejected.
      *
      * @param array $entry The invalid entry.
+     * @param int $status The expected HTTP status.
+     * @param ?string $field The field reported as invalid, null if the request is rejected as malformed.
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('save_source_selection_with_invalid_entry_provider')]
-    public function test_save_source_selection_with_invalid_entry(array $entry): void {
+    public function test_save_source_selection_with_invalid_entry(array $entry, int $status, ?string $field): void {
         $this->resetAfterTest();
         $this->setUser($this->teacher);
 
         $response = $this->put_selection([$entry]);
 
-        $this->assert_invalid_parameter_response($response);
+        $this->assertSame($status, $response->getStatusCode());
+        if ($field !== null) {
+            $this->assertSame($field, $this->decode_response($response)->details[0]->field);
+        }
     }
 
     /**

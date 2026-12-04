@@ -26,6 +26,7 @@ use core\router\schema\response\content\payload_response_type;
 use core\router\schema\response\payload_response;
 use core\router\schema\response\response as route_response;
 use core\router\scope\scopeset;
+use local_ai_content\exception\validation_failed_exception;
 use local_ai_content\local\access_guard;
 use local_ai_content\local\index_service;
 use local_ai_content\local\index_state;
@@ -90,7 +91,7 @@ class source_index {
     ): payload_response {
         $body = (array)$request->getParsedBody();
         if (!array_key_exists('sourceIds', $body)) {
-            throw new \invalid_parameter_exception('Missing field sourceIds.');
+            throw new validation_failed_exception('sourceIds', validation_failed_exception::CODE_REQUIRED);
         }
 
         $states = $this->indexservice->start_by_ids(array_map('intval', $body['sourceIds']));
