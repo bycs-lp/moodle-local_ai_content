@@ -33,7 +33,12 @@ import {
     SelectAllCheckbox,
     TableHeader,
 } from './controls';
-import {type RowActions, type SectionModules, TABLE_CLASSES} from './helpers';
+import {
+    ID_PREFIX,
+    type RowActions,
+    type SectionModules,
+    TABLE_CLASSES,
+} from './helpers';
 import {SharingCells} from './sharing_status';
 import MoodleString from '@moodle/lms/core/String';
 
@@ -46,11 +51,12 @@ function ModuleRow({row, selected, actions, onSelect}: {
     actions: RowActions;
     onSelect: () => void;
 }) {
+    const checkboxId = `${ID_PREFIX}-module-select-${row.cmId}`;
     return (
         <tr>
             <td>
                 <RowCheckbox
-                    id={`module-select-${row.cmId}`}
+                    id={checkboxId}
                     name={row.name}
                     checked={selected}
                     disabled={actions.disabled}
@@ -59,7 +65,7 @@ function ModuleRow({row, selected, actions, onSelect}: {
             </td>
             <td>
                 <SourceLabel
-                    htmlFor={`module-select-${row.cmId}`}
+                    htmlFor={checkboxId}
                     iconUrl={row.iconUrl}
                     name={row.name}
                     details={row.modDisplayName}
@@ -67,7 +73,7 @@ function ModuleRow({row, selected, actions, onSelect}: {
                 />
             </td>
             <SharingCells
-                id={`module-enabled-${row.cmId}`}
+                id={`${ID_PREFIX}-module-enabled-${row.cmId}`}
                 name={row.name}
                 enabled={row.enabled}
                 state={row.indexState}
@@ -136,7 +142,7 @@ export function ModuleTable({
                     firstColumnIdentifier='manager_column_activity'
                     checkbox={(
                         <SelectAllCheckbox
-                            id='module-select-all'
+                            id={`${ID_PREFIX}-module-select-all`}
                             ids={visibleModules.map(row => row.cmId)}
                             selected={selected}
                             disabled={actions.disabled}
@@ -153,7 +159,7 @@ export function ModuleTable({
                                 <tr className='border-top'>
                                     <td>
                                         <SelectAllCheckbox
-                                            id={`module-select-section-${section.id}`}
+                                            id={`${ID_PREFIX}-module-select-section-${section.id}`}
                                             ids={rows.map(row => row.cmId)}
                                             selected={selected}
                                             disabled={actions.disabled}

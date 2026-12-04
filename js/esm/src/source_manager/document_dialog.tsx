@@ -130,11 +130,11 @@ function DocumentForm({draft, showValidation, error, nameReference, onChange}: {
  *
  * Failures are reported in the error of the source overview; while the modal is open, it shows them.
  *
- * @param contextid The id of the course context.
+ * @param contextId The id of the course context.
  * @param overview The sources of the source management.
  * @returns The callbacks opening the modal or the confirmation, whether the modal is open and its content.
  */
-export function useDocumentDialog(contextid: number, overview: SourceOverviewHandle) {
+export function useDocumentDialog(contextId: number, overview: SourceOverviewHandle) {
     const [draft, setDraft] = useState<DocumentDraft | null>(null);
     const [showValidation, setShowValidation] = useState<boolean>(false);
     const modal = useModal();
@@ -172,12 +172,12 @@ export function useDocumentDialog(contextid: number, overview: SourceOverviewHan
         const {id, scope, ...fields} = draft;
         const saved = await overview.runAction(async () => {
             if (id === null) {
-                await createDocument(contextid, scope, fields);
+                await createDocument(contextId, scope, fields);
             } else {
-                await updateDocument(contextid, id, fields);
+                await updateDocument(contextId, id, fields);
             }
 
-            overview.applyPayload(await getSourceOverview(contextid));
+            overview.applyPayload(await getSourceOverview(contextId));
         });
         if (saved) {
             await modal.close();
@@ -214,8 +214,8 @@ export function useDocumentDialog(contextid: number, overview: SourceOverviewHan
         }
 
         await overview.runAction(async () => {
-            await deleteDocument(contextid, document.id);
-            overview.applyPayload(await getSourceOverview(contextid));
+            await deleteDocument(contextId, document.id);
+            overview.applyPayload(await getSourceOverview(contextId));
         });
     };
 

@@ -24,7 +24,7 @@
 
 import {use, useRef, useState} from 'react';
 import {createPortal} from 'react-dom';
-import {Button} from '@moodlehq/design-system';
+import {Pagination} from '@moodlehq/design-system';
 import {getIndexedChunks} from '../api/indexing';
 import type {IndexState} from '../api/types';
 import ContentPreview from '../content_preview';
@@ -51,35 +51,25 @@ type PreviewState = {
  */
 function IndexedContentPreview({preview, onPage}: {preview: PreviewState; onPage: (page: number) => void}) {
     const {page, pageCount, content, error} = preview;
+    // The labels of all pages are resolved here, as the label formatter of the pagination cannot wait for strings.
+    const pageLabels = Array.from({length: pageCount}, (_, index) => use(getString('pagea', 'core', index + 1)));
     return (
         <>
             {preview.outdated && (
                 <div className='alert alert-warning'><MoodleString identifier='preview_outdated' component={COMPONENT} /></div>
             )}
             <ContentPreview content={content} error={error} />
-            {pageCount > 1 && (
-                <div className='d-flex align-items-center justify-content-between mt-2'>
-                    <Button
-                        variant='outline-secondary'
-                        label={use(getString('previous', 'core'))}
-                        disabled={page <= 1 || content === null}
-                        onClick={() => {
-                            onPage(page - 1);
-                        }}
-                    />
-                    <span className='small text-muted'>
-                        <MoodleString identifier='preview_page' component={COMPONENT} params={{page, pages: pageCount}} />
-                    </span>
-                    <Button
-                        variant='outline-secondary'
-                        label={use(getString('next', 'core'))}
-                        disabled={page >= pageCount || content === null}
-                        onClick={() => {
-                            onPage(page + 1);
-                        }}
-                    />
-                </div>
-            )}
+            <Pagination
+                className='mt-2'
+                totalPages={pageCount}
+                currentPage={page}
+                disabled={content === null}
+                ariaLabel={use(getString('pagedcontentnavigation', 'core'))}
+                previousPageLabel={use(getString('previouspage', 'core'))}
+                nextPageLabel={use(getString('nextpage', 'core'))}
+                pageLabelFormatter={labelledPage => pageLabels[labelledPage - 1]}
+                onPageChange={onPage}
+            />
         </>
     );
 }
@@ -87,10 +77,10 @@ function IndexedContentPreview({preview, onPage}: {preview: PreviewState; onPage
 /**
  * Manage the modal previewing the searchable text of a source.
  *
- * @param contextid The id of the course context.
+ * @param contextId The id of the course context.
  * @returns The callback opening the modal and its content.
  */
-export function usePreviewDialog(contextid: number) {
+export function usePreviewDialog(contextId: number) {
     /** The page shown in the preview modal. */
     const [preview, setPreview] = useState<PreviewState | null>(null);
     const modal = useModal();
@@ -112,7 +102,7 @@ export function usePreviewDialog(contextid: number) {
 
         let update: Partial<PreviewState>;
         try {
-            const {items, pagination} = await getIndexedChunks(contextid, sourceId, page);
+            const {items, pagination} = await getIndexedChunks(contextId, sourceId, page);
             update = {
                 content: items.map(item => item.content).join(''),
                 pageCount: Math.max(1, Math.ceil(pagination.totalItems / pagination.pageSize)),

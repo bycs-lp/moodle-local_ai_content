@@ -33,6 +33,9 @@ import {isFiltering, matchesFilter} from '../source_ui';
 /** The classes of all source tables; styles.css gives them the same column widths. */
 export const TABLE_CLASSES = 'table table-sm table-hover table-borderless align-middle local_ai_content-source-table';
 
+/** The prefix of the element ids of the source management, so they cannot collide with other ids of the page. */
+export const ID_PREFIX = 'local_ai_content-manager';
+
 /** Where a document belongs to. */
 export type Scope = 'course' | 'global';
 

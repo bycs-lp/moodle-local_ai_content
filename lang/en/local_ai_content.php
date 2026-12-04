@@ -115,7 +115,6 @@ $string['preview_loaderror'] = 'The text could not be loaded: {$a}';
 $string['preview_loading'] = 'Loading text …';
 $string['preview_notsearchable'] = 'The preview is available once the content has been made searchable.';
 $string['preview_outdated'] = 'The content has changed since it was made searchable. The preview shows the searchable version.';
-$string['preview_page'] = 'Page {$a->page} of {$a->pages}';
 $string['preview_show'] = 'Preview the text of "{$a}"';
 $string['preview_title'] = 'Searchable text: {$a}';
 $string['privacy:metadata:cache'] = 'Text extracted from files processed by AI features is cached by the content hash of the file. The cache contains no reference to a user and is removed when no file with this content remains or when the cache lifetime expires. If the cache lifetime is 0, nothing is cached.';

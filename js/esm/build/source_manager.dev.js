@@ -25,45 +25,45 @@ import MoodleString from "@moodle/lms/core/String";
 function SourceManager(props) {
   return /* @__PURE__ */ jsxDEV(StringsProvider, { children: /* @__PURE__ */ jsxDEV(SourceManagerContent, { ...props }, void 0, false, {
     fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-    lineNumber: 53,
+    lineNumber: 54,
     columnNumber: 13
   }, this) }, void 0, false, {
     fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-    lineNumber: 52,
+    lineNumber: 53,
     columnNumber: 9
   }, this);
 }
 __name(SourceManager, "SourceManager");
-function SourceManagerContent({ contextid }) {
-  const overview = useSourceOverview(contextid);
+function SourceManagerContent({ contextId }) {
+  const overview = useSourceOverview(contextId);
   if (!overview.payload) {
     return overview.error === null ? /* @__PURE__ */ jsxDEV("div", { className: "text-muted", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "loading" }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-      lineNumber: 69,
+      lineNumber: 70,
       columnNumber: 43
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-      lineNumber: 69,
+      lineNumber: 70,
       columnNumber: 15
     }, this) : /* @__PURE__ */ jsxDEV("div", { className: "alert alert-danger", role: "alert", children: overview.error }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-      lineNumber: 70,
+      lineNumber: 71,
       columnNumber: 15
     }, this);
   }
-  return /* @__PURE__ */ jsxDEV(SourceManagerPage, { contextid, overview, payload: overview.payload }, void 0, false, {
+  return /* @__PURE__ */ jsxDEV(SourceManagerPage, { contextId, overview, payload: overview.payload }, void 0, false, {
     fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-    lineNumber: 73,
+    lineNumber: 74,
     columnNumber: 12
   }, this);
 }
 __name(SourceManagerContent, "SourceManagerContent");
-function SourceManagerPage({ contextid, overview, payload }) {
+function SourceManagerPage({ contextId, overview, payload }) {
   const { saving, error } = overview;
   const selection = useRowSelection(payload);
   const { sectionsWithModules, expanded, filtered, changeFilter, toggleSection } = useOverviewFilter(payload);
-  const documentDialog = useDocumentDialog(contextid, overview);
-  const previewDialog = usePreviewDialog(contextid);
+  const documentDialog = useDocumentDialog(contextId, overview);
+  const previewDialog = usePreviewDialog(contextId);
   const statusAnnouncement = useStatusAnnouncements(payload);
   const { modules } = payload;
   const { editableDocuments, selectedRows, indexableSourceIds } = selection;
@@ -104,7 +104,7 @@ function SourceManagerPage({ contextid, overview, payload }) {
   return /* @__PURE__ */ jsxDEV("div", { className: "local_ai_content-source-manager", children: [
     /* @__PURE__ */ jsxDEV("div", { className: "visually-hidden", role: "status", "aria-live": "polite", "aria-atomic": "true", children: statusAnnouncement }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-      lineNumber: 136,
+      lineNumber: 137,
       columnNumber: 13
     }, this),
     payload.indexingUnavailableReason !== null && /* @__PURE__ */ jsxDEV("div", { className: "alert alert-info", role: "status", children: /* @__PURE__ */ jsxDEV(
@@ -117,23 +117,23 @@ function SourceManagerPage({ contextid, overview, payload }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-        lineNumber: 139,
+        lineNumber: 140,
         columnNumber: 21
       },
       this
     ) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-      lineNumber: 138,
+      lineNumber: 139,
       columnNumber: 17
     }, this),
     /* @__PURE__ */ jsxDEV(SourceFilter, { id: "local_ai_content-source-manager-filter", onChange: changeFilter }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-      lineNumber: 148,
+      lineNumber: 149,
       columnNumber: 13
     }, this),
     filtered.noMatch && /* @__PURE__ */ jsxDEV(NoFilterMatch, {}, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-      lineNumber: 149,
+      lineNumber: 150,
       columnNumber: 34
     }, this),
     filtered.showModules && /* @__PURE__ */ jsxDEV(
@@ -153,7 +153,7 @@ function SourceManagerPage({ contextid, overview, payload }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-        lineNumber: 152,
+        lineNumber: 153,
         columnNumber: 17
       },
       this
@@ -173,7 +173,7 @@ function SourceManagerPage({ contextid, overview, payload }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-        lineNumber: 166,
+        lineNumber: 167,
         columnNumber: 17
       },
       this
@@ -193,14 +193,14 @@ function SourceManagerPage({ contextid, overview, payload }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-        lineNumber: 177,
+        lineNumber: 178,
         columnNumber: 17
       },
       this
     ),
     error !== null && !documentDialog.isOpen && /* @__PURE__ */ jsxDEV("div", { className: "alert alert-danger", role: "alert", children: error }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-      lineNumber: 188,
+      lineNumber: 189,
       columnNumber: 58
     }, this),
     selectedRows.length > 0 && /* @__PURE__ */ jsxDEV(
@@ -227,7 +227,7 @@ function SourceManagerPage({ contextid, overview, payload }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-        lineNumber: 191,
+        lineNumber: 192,
         columnNumber: 17
       },
       this
@@ -236,7 +236,7 @@ function SourceManagerPage({ contextid, overview, payload }) {
     previewDialog.portal
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/source_manager.tsx",
-    lineNumber: 135,
+    lineNumber: 136,
     columnNumber: 9
   }, this);
 }

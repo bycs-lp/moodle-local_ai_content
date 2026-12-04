@@ -59,7 +59,7 @@ function ImportFlow({ contextId, state, defaultMode, onClose }) {
           nextStaged.set(source.id, selectedMode);
         }
       }
-      setImportable({ activities, documents });
+      setImportable({ course: selectedCourse, activities, documents });
       setStaged(nextStaged);
       setFilter("");
     } catch {
@@ -73,11 +73,11 @@ function ImportFlow({ contextId, state, defaultMode, onClose }) {
       /* @__PURE__ */ jsxDEV("div", { className: "d-flex justify-content-between align-items-center mb-3", children: [
         /* @__PURE__ */ jsxDEV("h3", { className: "h6 mb-0", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_choosecourse", component: COMPONENT }, void 0, false, {
           fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
-          lineNumber: 120,
+          lineNumber: 121,
           columnNumber: 45
         }, this) }, void 0, false, {
           fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
-          lineNumber: 120,
+          lineNumber: 121,
           columnNumber: 21
         }, this),
         /* @__PURE__ */ jsxDEV(
@@ -93,14 +93,14 @@ function ImportFlow({ contextId, state, defaultMode, onClose }) {
           false,
           {
             fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
-            lineNumber: 121,
+            lineNumber: 122,
             columnNumber: 21
           },
           this
         )
       ] }, void 0, true, {
         fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
-        lineNumber: 119,
+        lineNumber: 120,
         columnNumber: 17
       }, this),
       /* @__PURE__ */ jsxDEV(
@@ -113,7 +113,7 @@ function ImportFlow({ contextId, state, defaultMode, onClose }) {
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
-          lineNumber: 130,
+          lineNumber: 131,
           columnNumber: 17
         },
         this
@@ -132,28 +132,28 @@ function ImportFlow({ contextId, state, defaultMode, onClose }) {
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
-          lineNumber: 134,
+          lineNumber: 135,
           columnNumber: 17
         },
         this
       ),
       loading && /* @__PURE__ */ jsxDEV("div", { className: "text-muted small mt-2", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "loading" }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
-        lineNumber: 142,
+        lineNumber: 143,
         columnNumber: 68
       }, this) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
-        lineNumber: 142,
+        lineNumber: 143,
         columnNumber: 29
       }, this),
       /* @__PURE__ */ jsxDEV(SelectorError, { error }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
-        lineNumber: 144,
+        lineNumber: 145,
         columnNumber: 17
       }, this)
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
-      lineNumber: 118,
+      lineNumber: 119,
       columnNumber: 13
     }, this);
   }
@@ -171,13 +171,13 @@ function ImportFlow({ contextId, state, defaultMode, onClose }) {
   }), "rowContext");
   return /* @__PURE__ */ jsxDEV("div", { className: "local_ai_content-source-selector", children: [
     /* @__PURE__ */ jsxDEV("div", { className: "d-flex justify-content-between align-items-center mb-3", children: [
-      /* @__PURE__ */ jsxDEV("h3", { className: "h6 mb-0", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_importtitle", component: COMPONENT, params: selectedCourse?.name ?? "" }, void 0, false, {
+      /* @__PURE__ */ jsxDEV("h3", { className: "h6 mb-0", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_importtitle", component: COMPONENT, params: importable.course.name }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
-        lineNumber: 166,
+        lineNumber: 167,
         columnNumber: 21
       }, this) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
-        lineNumber: 165,
+        lineNumber: 166,
         columnNumber: 17
       }, this),
       /* @__PURE__ */ jsxDEV(
@@ -195,19 +195,19 @@ function ImportFlow({ contextId, state, defaultMode, onClose }) {
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
-          lineNumber: 168,
+          lineNumber: 169,
           columnNumber: 17
         },
         this
       )
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
-      lineNumber: 164,
+      lineNumber: 165,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV(SourceFilter, { id: `local_ai_content-source-selector-${contextId}-import-filter`, onChange: setFilter }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
-      lineNumber: 180,
+      lineNumber: 181,
       columnNumber: 13
     }, this),
     isFiltering(filter) && [
@@ -215,7 +215,7 @@ function ImportFlow({ contextId, state, defaultMode, onClose }) {
       filterSources(filter, importable.documents)
     ].every((result) => result.visible.length === 0) && /* @__PURE__ */ jsxDEV(NoFilterMatch, {}, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
-      lineNumber: 184,
+      lineNumber: 185,
       columnNumber: 63
     }, this),
     /* @__PURE__ */ jsxDEV(
@@ -231,7 +231,7 @@ function ImportFlow({ contextId, state, defaultMode, onClose }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
-        lineNumber: 185,
+        lineNumber: 186,
         columnNumber: 13
       },
       this
@@ -249,7 +249,7 @@ function ImportFlow({ contextId, state, defaultMode, onClose }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
-        lineNumber: 192,
+        lineNumber: 193,
         columnNumber: 13
       },
       this
@@ -268,7 +268,7 @@ function ImportFlow({ contextId, state, defaultMode, onClose }) {
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
-          lineNumber: 201,
+          lineNumber: 202,
           columnNumber: 17
         },
         this
@@ -289,24 +289,24 @@ function ImportFlow({ contextId, state, defaultMode, onClose }) {
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
-          lineNumber: 208,
+          lineNumber: 209,
           columnNumber: 17
         },
         this
       )
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
-      lineNumber: 200,
+      lineNumber: 201,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV(SelectorError, { error }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
-      lineNumber: 220,
+      lineNumber: 221,
       columnNumber: 13
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/source_selector/import_flow.tsx",
-    lineNumber: 163,
+    lineNumber: 164,
     columnNumber: 9
   }, this);
 }

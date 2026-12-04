@@ -30,8 +30,10 @@ const CORE_STRINGS = [
   "description",
   "loading",
   "name",
-  "next",
-  "previous",
+  "nextpage",
+  "pagea",
+  "pagedcontentnavigation",
+  "previouspage",
   "required",
   "savechanges",
   "status"
@@ -57,7 +59,7 @@ function Preloaded({ children }) {
   use(preloadStrings());
   return /* @__PURE__ */ jsxDEV(Fragment, { children }, void 0, false, {
     fileName: "public/local/ai_content/js/esm/src/strings.tsx",
-    lineNumber: 119,
+    lineNumber: 121,
     columnNumber: 12
   }, this);
 }
@@ -65,11 +67,11 @@ __name(Preloaded, "Preloaded");
 function StringsProvider({ children, fallback = null }) {
   return /* @__PURE__ */ jsxDEV(Suspense, { fallback, children: /* @__PURE__ */ jsxDEV(Preloaded, { children }, void 0, false, {
     fileName: "public/local/ai_content/js/esm/src/strings.tsx",
-    lineNumber: 131,
+    lineNumber: 133,
     columnNumber: 13
   }, this) }, void 0, false, {
     fileName: "public/local/ai_content/js/esm/src/strings.tsx",
-    lineNumber: 130,
+    lineNumber: 132,
     columnNumber: 9
   }, this);
 }

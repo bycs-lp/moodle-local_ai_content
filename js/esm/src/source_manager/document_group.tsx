@@ -34,7 +34,12 @@ import {
     SelectAllCheckbox,
     TableHeader,
 } from './controls';
-import {type RowActions, type Scope, TABLE_CLASSES} from './helpers';
+import {
+    ID_PREFIX,
+    type RowActions,
+    type Scope,
+    TABLE_CLASSES,
+} from './helpers';
 import {SharingCells} from './sharing_status';
 import MoodleString from '@moodle/lms/core/String';
 
@@ -49,12 +54,13 @@ function DocumentRow({row, selected, actions, onSelect, onEdit, onDelete}: {
     onEdit: () => void;
     onDelete: () => void;
 }) {
+    const checkboxId = `${ID_PREFIX}-document-select-${row.id}`;
     return (
         <tr>
             <td>
                 {row.canEdit && (
                     <RowCheckbox
-                        id={`document-select-${row.id}`}
+                        id={checkboxId}
                         name={row.name}
                         checked={selected}
                         disabled={actions.disabled}
@@ -63,10 +69,15 @@ function DocumentRow({row, selected, actions, onSelect, onEdit, onDelete}: {
                 )}
             </td>
             <td>
-                <SourceLabel htmlFor={`document-select-${row.id}`} iconUrl='' name={row.name} details={row.description} />
+                <SourceLabel
+                    htmlFor={row.canEdit ? checkboxId : undefined}
+                    iconUrl=''
+                    name={row.name}
+                    details={row.description}
+                />
             </td>
             <SharingCells
-                id={`document-enabled-${row.id}`}
+                id={`${ID_PREFIX}-document-enabled-${row.id}`}
                 name={row.name}
                 enabled={row.enabled}
                 state={row.indexState}
@@ -160,7 +171,7 @@ export function DocumentGroup({
                         firstColumnIdentifier='manager_column_document'
                         checkbox={editableIds.length > 0 && (
                             <SelectAllCheckbox
-                                id={`document-select-all-${scope}`}
+                                id={`${ID_PREFIX}-document-select-all-${scope}`}
                                 ids={editableIds}
                                 selected={selected}
                                 disabled={actions.disabled}

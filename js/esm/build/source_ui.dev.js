@@ -1,6 +1,6 @@
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
-import { jsxDEV } from "react/jsx-dev-runtime";
+import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
 /**
  * UI parts shared by the source selector and the source management, so both list sources alike.
  *
@@ -130,40 +130,50 @@ function SectionToggle({ name, expanded, controls, onToggle }) {
 }
 __name(SectionToggle, "SectionToggle");
 function SourceLabel({ htmlFor, iconUrl, name, details, url }) {
-  return /* @__PURE__ */ jsxDEV("label", { htmlFor, className: "flex-grow-1 mb-0 d-flex align-items-center gap-2", children: [
+  const content = /* @__PURE__ */ jsxDEV(Fragment, { children: [
     iconUrl === "" ? /* @__PURE__ */ jsxDEV("i", { className: "icon fa fa-file-lines fa-fw m-0", "aria-hidden": "true" }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_ui.tsx",
-      lineNumber: 174,
+      lineNumber: 175,
       columnNumber: 19
     }, this) : /* @__PURE__ */ jsxDEV("img", { src: iconUrl, className: "icon activityicon m-0", alt: "" }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_ui.tsx",
-      lineNumber: 175,
+      lineNumber: 176,
       columnNumber: 19
     }, this),
     /* @__PURE__ */ jsxDEV("span", { className: "d-flex flex-column", children: [
       url === void 0 || url === null ? /* @__PURE__ */ jsxDEV("span", { children: name }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_ui.tsx",
-        lineNumber: 177,
+        lineNumber: 178,
         columnNumber: 54
       }, this) : /* @__PURE__ */ jsxDEV("a", { href: url, children: name }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_ui.tsx",
-        lineNumber: 177,
+        lineNumber: 178,
         columnNumber: 76
       }, this),
       /* @__PURE__ */ jsxDEV("span", { className: "small text-muted", children: details }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_ui.tsx",
-        lineNumber: 178,
+        lineNumber: 179,
         columnNumber: 17
       }, this)
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/source_ui.tsx",
-      lineNumber: 176,
+      lineNumber: 177,
       columnNumber: 13
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/source_ui.tsx",
-    lineNumber: 172,
+    lineNumber: 173,
     columnNumber: 9
+  }, this);
+  const classes = "flex-grow-1 mb-0 d-flex align-items-center gap-2";
+  return htmlFor === void 0 ? /* @__PURE__ */ jsxDEV("div", { className: classes, children: content }, void 0, false, {
+    fileName: "public/local/ai_content/js/esm/src/source_ui.tsx",
+    lineNumber: 187,
+    columnNumber: 11
+  }, this) : /* @__PURE__ */ jsxDEV("label", { htmlFor, className: classes, children: content }, void 0, false, {
+    fileName: "public/local/ai_content/js/esm/src/source_ui.tsx",
+    lineNumber: 188,
+    columnNumber: 11
   }, this);
 }
 __name(SourceLabel, "SourceLabel");

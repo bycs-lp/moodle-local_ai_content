@@ -41,6 +41,7 @@ import MoodleString from '@moodle/lms/core/String';
 
 /** The sources of the chosen course, staged until they are added. */
 type ImportableState = {
+    course: SelectedCourse;
     activities: SourceOption[];
     documents: SourceOption[];
 };
@@ -102,7 +103,7 @@ export function ImportFlow({contextId, state, defaultMode, onClose}: {
                 }
             }
 
-            setImportable({activities, documents});
+            setImportable({course: selectedCourse, activities, documents});
             setStaged(nextStaged);
             // The filter field of the import view starts empty for every course.
             setFilter('');
@@ -163,7 +164,7 @@ export function ImportFlow({contextId, state, defaultMode, onClose}: {
         <div className='local_ai_content-source-selector'>
             <div className='d-flex justify-content-between align-items-center mb-3'>
                 <h3 className='h6 mb-0'>
-                    <MoodleString identifier='selector_importtitle' component={COMPONENT} params={selectedCourse?.name ?? ''} />
+                    <MoodleString identifier='selector_importtitle' component={COMPONENT} params={importable.course.name} />
                 </h3>
                 <StringButton
                     variant='ghost'

@@ -52,6 +52,7 @@ export const transport = async (
     query: string,
     callback: (results: ImportableCourse[] | string) => void,
 ): Promise<void> => {
+    // The transport is only called for the select element enhanced by core/form-autocomplete.
     const select = document.querySelector<HTMLSelectElement>(selector)!;
     const search = query.trim();
     try {

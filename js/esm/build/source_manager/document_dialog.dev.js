@@ -159,7 +159,7 @@ function DocumentForm({ draft, showValidation, error, nameReference, onChange })
   }, this);
 }
 __name(DocumentForm, "DocumentForm");
-function useDocumentDialog(contextid, overview) {
+function useDocumentDialog(contextId, overview) {
   const [draft, setDraft] = useState(null);
   const [showValidation, setShowValidation] = useState(false);
   const modal = useModal();
@@ -192,11 +192,11 @@ function useDocumentDialog(contextid, overview) {
     const { id, scope, ...fields } = draft;
     const saved = await overview.runAction(async () => {
       if (id === null) {
-        await createDocument(contextid, scope, fields);
+        await createDocument(contextId, scope, fields);
       } else {
-        await updateDocument(contextid, id, fields);
+        await updateDocument(contextId, id, fields);
       }
-      overview.applyPayload(await getSourceOverview(contextid));
+      overview.applyPayload(await getSourceOverview(contextId));
     });
     if (saved) {
       await modal.close();
@@ -227,8 +227,8 @@ function useDocumentDialog(contextid, overview) {
       return;
     }
     await overview.runAction(async () => {
-      await deleteDocument(contextid, document.id);
-      overview.applyPayload(await getSourceOverview(contextid));
+      await deleteDocument(contextId, document.id);
+      overview.applyPayload(await getSourceOverview(contextId));
     });
   }, "confirmDelete");
   return {

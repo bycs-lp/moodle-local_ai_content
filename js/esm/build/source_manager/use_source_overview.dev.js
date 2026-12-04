@@ -19,7 +19,7 @@ import { getSourceOverview, setSharing } from "../api/sources";
 import { COMPONENT, pluginString } from "../strings";
 import { errorMessage, isActive } from "./helpers";
 import Log from "@moodle/lms/core/log";
-function useSourceOverview(contextid) {
+function useSourceOverview(contextId) {
   const [payload, setPayload] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
@@ -76,14 +76,14 @@ ${state.debugInfo}`, COMPONENT);
     }
   }, "runAction");
   const share = /* @__PURE__ */ __name(async (cmIds, documentIds, enabled) => runAction(async () => {
-    applyPayload(await setSharing(contextid, cmIds, documentIds, enabled));
+    applyPayload(await setSharing(contextId, cmIds, documentIds, enabled));
   }), "share");
   const index = /* @__PURE__ */ __name(async (sourceIds) => runAction(async () => {
-    applyIndexStates(await indexSources(contextid, sourceIds));
+    applyIndexStates(await indexSources(contextId, sourceIds));
   }, "manager_indexerror"), "index");
   useEffect(() => {
     let cancelled = false;
-    getSourceOverview(contextid).then((data) => {
+    getSourceOverview(contextId).then((data) => {
       if (cancelled) {
         return;
       }
@@ -98,14 +98,14 @@ ${state.debugInfo}`, COMPONENT);
     return () => {
       cancelled = true;
     };
-  }, [contextid, applyPayload]);
+  }, [contextId, applyPayload]);
   useEffect(() => {
     if (!hasActiveTasks) {
       return void 0;
     }
     let cancelled = false;
     const timer = setInterval(() => {
-      getIndexStates(contextid).then((states) => {
+      getIndexStates(contextId).then((states) => {
         if (cancelled) {
           return;
         }
@@ -116,7 +116,7 @@ ${state.debugInfo}`, COMPONENT);
       cancelled = true;
       clearInterval(timer);
     };
-  }, [hasActiveTasks, contextid, pollIntervalMs, applyIndexStates]);
+  }, [hasActiveTasks, contextId, pollIntervalMs, applyIndexStates]);
   return {
     payload,
     saving,

@@ -10,6 +10,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  */
 import { isFiltering, matchesFilter } from "../source_ui";
 const TABLE_CLASSES = "table table-sm table-hover table-borderless align-middle local_ai_content-source-table";
+const ID_PREFIX = "local_ai_content-manager";
 const errorMessage = /* @__PURE__ */ __name((caught) => caught instanceof Error ? caught.message : String(caught), "errorMessage");
 const isActive = /* @__PURE__ */ __name((state) => state.status === "queued" || state.status === "running", "isActive");
 const canOfferIndexing = /* @__PURE__ */ __name((state, indexingAvailable) => indexingAvailable && (!state.hasIndex || state.canIndexCurrentModel && state.currentModel !== null), "canOfferIndexing");
@@ -53,6 +54,7 @@ const setIds = /* @__PURE__ */ __name((current, ids, select) => {
 }, "setIds");
 const countSelected = /* @__PURE__ */ __name((ids, selected) => ids.filter((id) => selected.has(id)).length, "countSelected");
 export {
+  ID_PREFIX,
   TABLE_CLASSES,
   canOfferIndexing,
   countSelected,

@@ -158,18 +158,19 @@ export function SectionToggle({name, expanded, controls, onToggle}: {
 /**
  * Render the icon and the name of a source with its type (and further details) below.
  *
- * @param props The id of the checkbox of the source, its icon url (empty for none), name, details and the url the name links to.
+ * @param props The id of the checkbox of the source (undefined if it has none), its icon url (empty for none), name, details
+ * and the url the name links to.
  * @returns Label UI.
  */
 export function SourceLabel({htmlFor, iconUrl, name, details, url}: {
-    htmlFor: string;
+    htmlFor?: string;
     iconUrl: string;
     name: string;
     details: ReactNode;
     url?: string | null;
 }) {
-    return (
-        <label htmlFor={htmlFor} className='flex-grow-1 mb-0 d-flex align-items-center gap-2'>
+    const content = (
+        <>
             {iconUrl === ''
                 ? <i className='icon fa fa-file-lines fa-fw m-0' aria-hidden='true' />
                 : <img src={iconUrl} className='icon activityicon m-0' alt='' />}
@@ -177,7 +178,13 @@ export function SourceLabel({htmlFor, iconUrl, name, details, url}: {
                 {url === undefined || url === null ? <span>{name}</span> : <a href={url}>{name}</a>}
                 <span className='small text-muted'>{details}</span>
             </span>
-        </label>
+        </>
     );
+    const classes = 'flex-grow-1 mb-0 d-flex align-items-center gap-2';
+
+    // A label without checkbox would label nothing.
+    return htmlFor === undefined
+        ? <div className={classes}>{content}</div>
+        : <label htmlFor={htmlFor} className={classes}>{content}</label>;
 }
 

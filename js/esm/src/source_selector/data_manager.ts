@@ -104,6 +104,7 @@ export const getSelectedSourceIds = async (contextId: number): Promise<number[]>
         await loadSourceSelection(contextId);
     }
 
+    // A successful load stores the selection of the context.
     return selections.get(contextId)!.map(source => source.id);
 };
 

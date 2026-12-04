@@ -27,6 +27,7 @@
 
 import {use, useState} from 'react';
 import {createPortal} from 'react-dom';
+import {Button} from '@moodlehq/design-system';
 import type {SelectionMode} from './api/types';
 import {ImportFlow} from './source_selector/import_flow';
 import {MainView} from './source_selector/main_view';
@@ -132,23 +133,20 @@ function SourceSelectorContent({contextId, defaultMode = 'search'}: Props) {
 
     return (
         <>
-            <button
-                type='button'
-                className='btn btn-icon icon-no-margin p-0 local_ai_content-source-selector-launcher'
+            {/* Sized like the other icon buttons of the chat header. */}
+            <Button
+                variant='ghost'
+                className='btn-icon icon-no-margin p-0 local_ai_content-source-selector-launcher'
                 title={launcherTitle}
                 aria-label={launcherTitle}
+                startIcon={<i className='fa fa-paperclip' aria-hidden='true' />}
+                endIcon={hasOutdatedSelection
+                    ? <i className='fa fa-exclamation-triangle local_ai_content-source-selector-outdated' aria-hidden='true' />
+                    : undefined}
                 onClick={() => {
                     void openSelectorModal();
                 }}
-            >
-                <i className='fa fa-paperclip' aria-hidden='true' />
-                {hasOutdatedSelection && (
-                    <i
-                        className='fa fa-exclamation-triangle local_ai_content-source-selector-outdated'
-                        aria-hidden='true'
-                    />
-                )}
-            </button>
+            />
 
             {isModalOpen && modal.bodyRoot && createPortal(renderSelectorContent(), modal.bodyRoot)}
         </>

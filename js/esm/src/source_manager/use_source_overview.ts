@@ -61,10 +61,10 @@ export type SourceOverviewHandle = {
 /**
  * Load the sources of a course and poll their index states while sources are being indexed.
  *
- * @param contextid The id of the course context.
+ * @param contextId The id of the course context.
  * @returns The sources and the actions changing them.
  */
-export function useSourceOverview(contextid: number): SourceOverviewHandle {
+export function useSourceOverview(contextId: number): SourceOverviewHandle {
     const [payload, setPayload] = useState<SourceOverview | null>(null);
     const [saving, setSaving] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
@@ -136,18 +136,18 @@ export function useSourceOverview(contextid: number): SourceOverviewHandle {
 
     const share = async (cmIds: number[], documentIds: number[], enabled: boolean): Promise<boolean> =>
         runAction(async () => {
-            applyPayload(await setSharing(contextid, cmIds, documentIds, enabled));
+            applyPayload(await setSharing(contextId, cmIds, documentIds, enabled));
         });
 
     const index = async (sourceIds: number[]): Promise<boolean> =>
         runAction(async () => {
-            applyIndexStates(await indexSources(contextid, sourceIds));
+            applyIndexStates(await indexSources(contextId, sourceIds));
         }, 'manager_indexerror');
 
     useEffect(() => {
         // A response arriving after unmounting or for a previous course is ignored.
         let cancelled = false;
-        getSourceOverview(contextid)
+        getSourceOverview(contextId)
             .then(data => {
                 if (cancelled) {
                     return;
@@ -167,7 +167,7 @@ export function useSourceOverview(contextid: number): SourceOverviewHandle {
         return () => {
             cancelled = true;
         };
-    }, [contextid, applyPayload]);
+    }, [contextId, applyPayload]);
 
     useEffect(() => {
         if (!hasActiveTasks) {
@@ -177,7 +177,7 @@ export function useSourceOverview(contextid: number): SourceOverviewHandle {
         // A poll arriving after the polling stopped is ignored.
         let cancelled = false;
         const timer = setInterval(() => {
-            getIndexStates(contextid)
+            getIndexStates(contextId)
                 .then(states => {
                     if (cancelled) {
                         return;
@@ -193,7 +193,7 @@ export function useSourceOverview(contextid: number): SourceOverviewHandle {
             cancelled = true;
             clearInterval(timer);
         };
-    }, [hasActiveTasks, contextid, pollIntervalMs, applyIndexStates]);
+    }, [hasActiveTasks, contextId, pollIntervalMs, applyIndexStates]);
 
     return {
         payload,

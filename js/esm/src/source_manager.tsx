@@ -38,7 +38,8 @@ import {useStatusAnnouncements} from './source_manager/use_status_announcements'
 import MoodleString from '@moodle/lms/core/String';
 
 type Props = {
-    contextid: number;
+    /** The context of the course whose sources are managed. */
+    contextId: number;
 };
 
 /**
@@ -61,8 +62,8 @@ export default function SourceManager(props: Props) {
  * @param props Component props.
  * @returns The rendered component.
  */
-function SourceManagerContent({contextid}: Props) {
-    const overview = useSourceOverview(contextid);
+function SourceManagerContent({contextId}: Props) {
+    const overview = useSourceOverview(contextId);
 
     if (!overview.payload) {
         return overview.error === null
@@ -70,7 +71,7 @@ function SourceManagerContent({contextid}: Props) {
             : <div className='alert alert-danger' role='alert'>{overview.error}</div>;
     }
 
-    return <SourceManagerPage contextid={contextid} overview={overview} payload={overview.payload} />;
+    return <SourceManagerPage contextId={contextId} overview={overview} payload={overview.payload} />;
 }
 
 /**
@@ -79,15 +80,15 @@ function SourceManagerContent({contextid}: Props) {
  * @param props The id of the course context, the source overview and its loaded sources.
  * @returns The rendered page.
  */
-function SourceManagerPage({contextid, overview, payload}: Props & {
+function SourceManagerPage({contextId, overview, payload}: Props & {
     overview: SourceOverviewHandle;
     payload: SourceOverview;
 }) {
     const {saving, error} = overview;
     const selection = useRowSelection(payload);
     const {sectionsWithModules, expanded, filtered, changeFilter, toggleSection} = useOverviewFilter(payload);
-    const documentDialog = useDocumentDialog(contextid, overview);
-    const previewDialog = usePreviewDialog(contextid);
+    const documentDialog = useDocumentDialog(contextId, overview);
+    const previewDialog = usePreviewDialog(contextId);
     const statusAnnouncement = useStatusAnnouncements(payload);
 
     const {modules} = payload;

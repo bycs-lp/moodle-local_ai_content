@@ -20,15 +20,19 @@ import {
   SelectAllCheckbox,
   TableHeader
 } from "./controls";
-import { TABLE_CLASSES } from "./helpers";
+import {
+  ID_PREFIX,
+  TABLE_CLASSES
+} from "./helpers";
 import { SharingCells } from "./sharing_status";
 import MoodleString from "@moodle/lms/core/String";
 function DocumentRow({ row, selected, actions, onSelect, onEdit, onDelete }) {
+  const checkboxId = `${ID_PREFIX}-document-select-${row.id}`;
   return /* @__PURE__ */ jsxDEV("tr", { children: [
     /* @__PURE__ */ jsxDEV("td", { children: row.canEdit && /* @__PURE__ */ jsxDEV(
       RowCheckbox,
       {
-        id: `document-select-${row.id}`,
+        id: checkboxId,
         name: row.name,
         checked: selected,
         disabled: actions.disabled,
@@ -38,28 +42,40 @@ function DocumentRow({ row, selected, actions, onSelect, onEdit, onDelete }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-        lineNumber: 56,
+        lineNumber: 62,
         columnNumber: 21
       },
       this
     ) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-      lineNumber: 54,
+      lineNumber: 60,
       columnNumber: 13
     }, this),
-    /* @__PURE__ */ jsxDEV("td", { children: /* @__PURE__ */ jsxDEV(SourceLabel, { htmlFor: `document-select-${row.id}`, iconUrl: "", name: row.name, details: row.description }, void 0, false, {
+    /* @__PURE__ */ jsxDEV("td", { children: /* @__PURE__ */ jsxDEV(
+      SourceLabel,
+      {
+        htmlFor: row.canEdit ? checkboxId : void 0,
+        iconUrl: "",
+        name: row.name,
+        details: row.description
+      },
+      void 0,
+      false,
+      {
+        fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
+        lineNumber: 72,
+        columnNumber: 17
+      },
+      this
+    ) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-      lineNumber: 66,
-      columnNumber: 17
-    }, this) }, void 0, false, {
-      fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-      lineNumber: 65,
+      lineNumber: 71,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV(
       SharingCells,
       {
-        id: `document-enabled-${row.id}`,
+        id: `${ID_PREFIX}-document-enabled-${row.id}`,
         name: row.name,
         enabled: row.enabled,
         state: row.indexState,
@@ -76,7 +92,7 @@ function DocumentRow({ row, selected, actions, onSelect, onEdit, onDelete }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-        lineNumber: 68,
+        lineNumber: 79,
         columnNumber: 13
       },
       this
@@ -95,7 +111,7 @@ function DocumentRow({ row, selected, actions, onSelect, onEdit, onDelete }) {
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-          lineNumber: 84,
+          lineNumber: 95,
           columnNumber: 21
         },
         this
@@ -115,7 +131,7 @@ function DocumentRow({ row, selected, actions, onSelect, onEdit, onDelete }) {
           false,
           {
             fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-            lineNumber: 93,
+            lineNumber: 104,
             columnNumber: 29
           },
           this
@@ -134,28 +150,28 @@ function DocumentRow({ row, selected, actions, onSelect, onEdit, onDelete }) {
           false,
           {
             fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-            lineNumber: 101,
+            lineNumber: 112,
             columnNumber: 29
           },
           this
         )
       ] }, void 0, true, {
         fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-        lineNumber: 92,
+        lineNumber: 103,
         columnNumber: 25
       }, this)
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-      lineNumber: 83,
+      lineNumber: 94,
       columnNumber: 17
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-      lineNumber: 82,
+      lineNumber: 93,
       columnNumber: 13
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-    lineNumber: 53,
+    lineNumber: 59,
     columnNumber: 9
   }, this);
 }
@@ -188,31 +204,31 @@ function DocumentGroup({
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-        lineNumber: 143,
+        lineNumber: 154,
         columnNumber: 21
       },
       this
     ) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-      lineNumber: 141,
+      lineNumber: 152,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV("div", { className: "small text-muted mb-2", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: hintIdentifier, component: COMPONENT }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-      lineNumber: 152,
+      lineNumber: 163,
       columnNumber: 17
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-      lineNumber: 151,
+      lineNumber: 162,
       columnNumber: 13
     }, this),
     rows.length === 0 && /* @__PURE__ */ jsxDEV("div", { className: "text-muted small mb-2", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: emptyIdentifier, component: COMPONENT }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-      lineNumber: 155,
+      lineNumber: 166,
       columnNumber: 56
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-      lineNumber: 155,
+      lineNumber: 166,
       columnNumber: 17
     }, this),
     rows.length > 0 && /* @__PURE__ */ jsxDEV("table", { className: TABLE_CLASSES, children: [
@@ -223,7 +239,7 @@ function DocumentGroup({
           checkbox: editableIds.length > 0 && /* @__PURE__ */ jsxDEV(
             SelectAllCheckbox,
             {
-              id: `document-select-all-${scope}`,
+              id: `${ID_PREFIX}-document-select-all-${scope}`,
               ids: editableIds,
               selected,
               disabled: actions.disabled,
@@ -233,7 +249,7 @@ function DocumentGroup({
             false,
             {
               fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-              lineNumber: 162,
+              lineNumber: 173,
               columnNumber: 29
             },
             this
@@ -243,7 +259,7 @@ function DocumentGroup({
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-          lineNumber: 159,
+          lineNumber: 170,
           columnNumber: 21
         },
         this
@@ -268,23 +284,23 @@ function DocumentGroup({
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-          lineNumber: 173,
+          lineNumber: 184,
           columnNumber: 29
         },
         this
       )) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-        lineNumber: 171,
+        lineNumber: 182,
         columnNumber: 21
       }, this)
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-      lineNumber: 158,
+      lineNumber: 169,
       columnNumber: 17
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/source_manager/document_group.tsx",
-    lineNumber: 140,
+    lineNumber: 151,
     columnNumber: 9
   }, this);
 }
