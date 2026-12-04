@@ -63,23 +63,31 @@ class index_status_service {
     }
 
     /**
-     * Return the indexing state of every enabled indexable source in the given contexts.
+     * Return one page of the indexing states of the enabled indexable sources in the given contexts.
      *
      * Disabled sources cannot be indexed, so their state is not polled.
      *
      * @param int[] $contextids Moodle context ids.
-     * @return array[] API representations of the states.
+     * @param sort_order $sort The sort order, by "sourceid".
+     * @param int $page The page, starting at 1.
+     * @param int $pagesize The number of states per page.
+     * @return array{items: array[], total: int} API representations of the states of the page and the number of all states.
      */
-    public function get_states_for_contexts(array $contextids): array {
+    public function get_states_for_contexts(array $contextids, sort_order $sort, int $page, int $pagesize): array {
         $sources = array_filter(
             source::get_records_by_contextids($contextids),
             static fn(source $source): bool => $source->get_enabled()
                 && in_array($source->get_sourcetype(), [source::TYPE_MODULE, source::TYPE_DOCUMENT], true)
         );
+        usort($sources, static fn(source $a, source $b): int => $sort->compare($a->get_id(), $b->get_id()));
+        $pagesources = array_slice($sources, ($page - 1) * $pagesize, $pagesize);
 
-        return array_values(array_map(
-            static fn(index_state $state): array => $state->to_array(),
-            $this->get_states($sources)
-        ));
+        return [
+            'items' => array_values(array_map(
+                static fn(index_state $state): array => $state->to_array(),
+                $this->get_states($pagesources)
+            )),
+            'total' => count($sources),
+        ];
     }
 }

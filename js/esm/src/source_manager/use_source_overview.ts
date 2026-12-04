@@ -24,7 +24,7 @@
 
 import {useEffect, useRef, useState} from 'react';
 import {getIndexStates, indexSources} from '../api/indexing';
-import {getSources, setSharing} from '../api/sources';
+import {getSourceOverview, setSharing} from '../api/sources';
 import type {IndexState, SourceOverview} from '../api/types';
 import {COMPONENT, pluginString} from '../strings';
 import {errorMessage, isActive} from './helpers';
@@ -63,7 +63,6 @@ export function useSourceOverview(contextid: number): SourceOverviewHandle {
     const [payload, setPayload] = useState<SourceOverview | null>(null);
     const [saving, setSaving] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
-    const [pollIntervalMs, setPollIntervalMs] = useState<number>(5000);
     const loggedDebugInfoReference = useRef<Record<number, string>>({});
 
     const hasActiveTasks = payload !== null && [
@@ -71,6 +70,8 @@ export function useSourceOverview(contextid: number): SourceOverviewHandle {
         ...payload.globalDocuments,
         ...payload.courseDocuments,
     ].some(row => isActive(row.indexState));
+    // The interval only matters while tasks are active, which requires a loaded payload.
+    const pollIntervalMs = payload === null ? 0 : payload.pollIntervalSeconds * 1000;
 
     /**
      * Send the technical failure details of the given states to the browser console.
@@ -135,11 +136,11 @@ export function useSourceOverview(contextid: number): SourceOverviewHandle {
 
     const index = async (sourceIds: number[]): Promise<boolean> =>
         runAction(async () => {
-            applyIndexStates(await indexSources(sourceIds));
+            applyIndexStates(await indexSources(contextid, sourceIds));
         }, 'manager_indexerror');
 
     useEffect(() => {
-        getSources(contextid)
+        getSourceOverview(contextid)
             .then(applyPayload)
             .catch(async (error_: unknown) => {
                 setError(await pluginString('manager_loaderror', errorMessage(error_)));
@@ -153,10 +154,7 @@ export function useSourceOverview(contextid: number): SourceOverviewHandle {
 
         const timer = setInterval(() => {
             getIndexStates(contextid)
-                .then(data => {
-                    setPollIntervalMs(data.pollIntervalSeconds * 1000);
-                    applyIndexStates(data.items);
-                })
+                .then(applyIndexStates)
                 // A failed poll is repeated with the next interval.
                 .catch(() => undefined);
         }, pollIntervalMs);

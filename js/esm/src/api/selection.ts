@@ -24,12 +24,14 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {request, send} from './client';
+import {request, requestAllItems, send} from './client';
 import type {
+    Collection,
     ContextSourceSelection,
-    ImportableCourses,
+    ImportableCourse,
     ImportableSources,
     SelectedSource,
+    SourceOption,
 } from './types';
 
 /**
@@ -39,7 +41,7 @@ import type {
  * @returns The source selection of the context.
  */
 export const getSourceSelection = async (contextId: number): Promise<ContextSourceSelection> =>
-    request('GET', `contexts/${contextId}/source-selections`);
+    request('GET', `contexts/${contextId}/source-selection`);
 
 /**
  * Store the selection of a context.
@@ -49,7 +51,7 @@ export const getSourceSelection = async (contextId: number): Promise<ContextSour
  */
 export const saveSourceSelection = async (contextId: number, selectedSources: SelectedSource[]): Promise<void> => {
     // The data manager already holds the selection, so the stored selection in the response is not needed.
-    await send('PUT', `contexts/${contextId}/source-selections`, {body: {selectedSources}});
+    await send('PUT', `contexts/${contextId}/source-selection`, {body: {selectedSources}});
 };
 
 /**
@@ -58,11 +60,15 @@ export const saveSourceSelection = async (contextId: number, selectedSources: Se
  * @param contextId Id of the context the selection belongs to.
  * @param search The search term, empty for all courses.
  * @param pageSize The number of courses returned at most.
- * @returns The courses of the first page and the pagination of all matching courses.
+ * @returns The courses of the first page, sorted by name, and the pagination of all matching courses.
  */
-export const getImportableCourses = async (contextId: number, search: string, pageSize: number): Promise<ImportableCourses> =>
-    request('GET', `contexts/${contextId}/source-selections/importable-courses`, {
-        params: {search, pagesize: String(pageSize)},
+export const getImportableCourses = async (
+    contextId: number,
+    search: string,
+    pageSize: number,
+): Promise<Collection<ImportableCourse>> =>
+    request('GET', `contexts/${contextId}/importable-courses`, {
+        params: {search, pagesize: String(pageSize), sort: 'fullname'},
     });
 
 /**
@@ -72,7 +78,13 @@ export const getImportableCourses = async (contextId: number, search: string, pa
  * @param sourceCourseId The course to add sources from.
  * @returns The selectable activities and documents of the course.
  */
-export const getImportableSources = async (contextId: number, sourceCourseId: number): Promise<ImportableSources> =>
-    request('GET', `contexts/${contextId}/source-selections/importable-sources`, {
-        params: {sourceCourseId: String(sourceCourseId)},
+export const getImportableSources = async (contextId: number, sourceCourseId: number): Promise<ImportableSources> => {
+    // Without sort order the activities come first in course order, followed by the documents sorted by name.
+    const sources = await requestAllItems<SourceOption>(`contexts/${contextId}/importable-sources`, {
+        sourcecourseid: String(sourceCourseId),
     });
+    return {
+        courseActivities: sources.filter(source => source.sourceType === 'module'),
+        courseDocuments: sources.filter(source => source.sourceType !== 'module'),
+    };
+};

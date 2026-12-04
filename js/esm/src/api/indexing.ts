@@ -22,28 +22,31 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {request} from './client';
-import type {IndexedChunks, IndexState, IndexStates} from './types';
+import {request, requestAllItems} from './client';
+import type {Collection, IndexedChunk, IndexState} from './types';
 
 /**
  * Index sources with the embedding model of the current user; either all or none of them are queued.
  *
+ * @param contextId The context of the course.
  * @param sourceIds The sources to index.
  * @returns The new index states of the sources.
  */
-export const indexSources = async (sourceIds: number[]): Promise<IndexState[]> => {
-    const response = await request<{items: IndexState[]}>('POST', 'source-indexes', {body: {sourceIds}});
-    return response.items;
+export const indexSources = async (contextId: number, sourceIds: number[]): Promise<IndexState[]> => {
+    const response = await request<{indexStates: IndexState[]}>('POST', `contexts/${contextId}/index-states`, {
+        body: {sourceIds},
+    });
+    return response.indexStates;
 };
 
 /**
- * Load the index states of the sources managed in a course.
+ * Load the index states of all shared sources managed in a course.
  *
  * @param contextId The context of the course.
- * @returns The index states and the poll interval suggested by the server.
+ * @returns The states of the sources of all pages.
  */
-export const getIndexStates = async (contextId: number): Promise<IndexStates> =>
-    request('GET', `contexts/${contextId}/index-states`);
+export const getIndexStates = async (contextId: number): Promise<IndexState[]> =>
+    requestAllItems(`contexts/${contextId}/index-states`);
 
 /**
  * Load one page of the chunks of a source as they are stored in the vector store.
@@ -51,7 +54,7 @@ export const getIndexStates = async (contextId: number): Promise<IndexStates> =>
  * @param contextId The context of the course.
  * @param sourceId The id of the module or document source.
  * @param page The page, starting at 1.
- * @returns The chunks of the page and the pagination of all chunks.
+ * @returns The chunks of the page in content order and the pagination of all chunks.
  */
-export const getIndexedChunks = async (contextId: number, sourceId: number, page: number): Promise<IndexedChunks> =>
+export const getIndexedChunks = async (contextId: number, sourceId: number, page: number): Promise<Collection<IndexedChunk>> =>
     request('GET', `contexts/${contextId}/sources/${sourceId}/indexed-chunks`, {params: {page: String(page)}});

@@ -52,10 +52,10 @@ class access_guard {
     /**
      * Require that the current user may access a course (enrolment, guest access or viewing capability).
      *
-     * @param \context_course $coursecontext The context of the course.
+     * @param \core\context\course $coursecontext The context of the course.
      * @throws access_denied_exception If the user may not access the course.
      */
-    public function require_course_access(\context_course $coursecontext): void {
+    public function require_course_access(\core\context\course $coursecontext): void {
         if (!can_access_course(get_course($coursecontext->instanceid))) {
             throw new access_denied_exception('requireloginerror', 'error');
         }
@@ -85,10 +85,10 @@ class access_guard {
      * Require login, course access and the capability to manage the sources of the course the given context belongs to.
      *
      * @param \context $context The active context.
-     * @return \context_course The context of the course whose sources are managed.
+     * @return \core\context\course The context of the course whose sources are managed.
      * @throws access_denied_exception If the context does not belong to a course or the user may not access the course.
      */
-    public function require_manage_access(\context $context): \context_course {
+    public function require_manage_access(\context $context): \core\context\course {
         global $PAGE;
         require_login();
         $coursecontext = $context->get_course_context(false);
@@ -109,14 +109,14 @@ class access_guard {
      * @return bool True if the user may manage the global sources.
      */
     public function can_manage_global_sources(): bool {
-        return has_capability(self::CAP_MANAGESOURCES, \context_system::instance());
+        return has_capability(self::CAP_MANAGESOURCES, \core\context\system::instance());
     }
 
     /**
      * Require the capability to manage the global sources (system context).
      */
     public function require_manage_global_sources(): void {
-        $this->require_capability(self::CAP_MANAGESOURCES, \context_system::instance());
+        $this->require_capability(self::CAP_MANAGESOURCES, \core\context\system::instance());
     }
 
     /**
@@ -138,11 +138,11 @@ class access_guard {
      *
      * Global documents need the capability in the system context, course documents have to belong to the course.
      *
-     * @param \context_course $coursecontext The context of the course whose sources are managed.
+     * @param \core\context\course $coursecontext The context of the course whose sources are managed.
      * @param source $source The document source.
      * @throws access_denied_exception If the source belongs to another course.
      */
-    public function require_document_manage_access(\context_course $coursecontext, source $source): void {
+    public function require_document_manage_access(\core\context\course $coursecontext, source $source): void {
         if ($source->get_contextid() === SYSCONTEXTID) {
             $this->require_manage_global_sources();
             return;
@@ -179,7 +179,7 @@ class access_guard {
      * @return bool True if the user may manage the source.
      */
     public function can_manage_source(source $source, int $userid): bool {
-        $context = \context_helper::instance_by_id($source->get_contextid(), MUST_EXIST);
+        $context = \core\context_helper::instance_by_id($source->get_contextid(), MUST_EXIST);
         if (!has_capability(self::CAP_MANAGESOURCES, $context, $userid)) {
             return false;
         }

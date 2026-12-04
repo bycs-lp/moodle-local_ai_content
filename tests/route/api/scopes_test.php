@@ -27,9 +27,12 @@ use core\tests\router\route_testcase;
  * @author     Philipp Memmel
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(source_index::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(source_management::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(importable_courses::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(importable_sources::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(index_states::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(source_overview::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(source_selection::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(sources::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_ai_content\route\scope\source\read::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_ai_content\route\scope\source\write::class)]
 final class scopes_test extends route_testcase {
@@ -46,28 +49,27 @@ final class scopes_test extends route_testcase {
      */
     public static function route_scopes_provider(): array {
         return [
-            'index_sources' => ['classname' => source_index::class, 'methodname' => 'index_sources', 'expected' => self::WRITE],
-            'get_index_states' => ['classname' => source_index::class, 'methodname' => 'get_index_states',
+            'index_sources' => ['classname' => index_states::class, 'methodname' => 'index_sources', 'expected' => self::WRITE],
+            'get_index_states' => ['classname' => index_states::class, 'methodname' => 'get_index_states',
                 'expected' => self::READ],
-            'get_data' => ['classname' => source_management::class, 'methodname' => 'get_data', 'expected' => self::READ],
-            'update_sources' => ['classname' => source_management::class, 'methodname' => 'update_sources',
+            'get_source_overview' => ['classname' => source_overview::class, 'methodname' => 'get_source_overview',
+                'expected' => self::READ],
+            'update_source_overview' => ['classname' => source_overview::class, 'methodname' => 'update_source_overview',
                 'expected' => self::WRITE],
-            'create_document_source' => ['classname' => source_management::class, 'methodname' => 'create_document_source',
-                'expected' => self::WRITE],
-            'update_document_source' => ['classname' => source_management::class, 'methodname' => 'update_document_source',
-                'expected' => self::WRITE],
-            'delete_document_source' => ['classname' => source_management::class, 'methodname' => 'delete_document_source',
-                'expected' => self::WRITE],
-            'get_indexed_chunks' => ['classname' => source_management::class, 'methodname' => 'get_indexed_chunks',
+            'create_source' => ['classname' => sources::class, 'methodname' => 'create_source', 'expected' => self::WRITE],
+            'get_source' => ['classname' => sources::class, 'methodname' => 'get_source', 'expected' => self::READ],
+            'update_source' => ['classname' => sources::class, 'methodname' => 'update_source', 'expected' => self::WRITE],
+            'delete_source' => ['classname' => sources::class, 'methodname' => 'delete_source', 'expected' => self::WRITE],
+            'get_indexed_chunks' => ['classname' => sources::class, 'methodname' => 'get_indexed_chunks',
                 'expected' => self::READ],
             'get_source_selection' => ['classname' => source_selection::class, 'methodname' => 'get_source_selection',
                 'expected' => self::READ],
-            'get_importable_courses' => ['classname' => source_selection::class, 'methodname' => 'get_importable_courses',
-                'expected' => self::READ],
-            'get_importable_sources' => ['classname' => source_selection::class, 'methodname' => 'get_importable_sources',
-                'expected' => self::READ],
             'save_source_selection' => ['classname' => source_selection::class, 'methodname' => 'save_source_selection',
                 'expected' => self::WRITE],
+            'get_importable_courses' => ['classname' => importable_courses::class, 'methodname' => 'get_importable_courses',
+                'expected' => self::READ],
+            'get_importable_sources' => ['classname' => importable_sources::class, 'methodname' => 'get_importable_sources',
+                'expected' => self::READ],
         ];
     }
 

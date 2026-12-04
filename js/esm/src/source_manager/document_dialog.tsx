@@ -32,7 +32,7 @@ import {createPortal} from 'react-dom';
 import {
     createDocument,
     deleteDocument,
-    getSources,
+    getSourceOverview,
     updateDocument,
 } from '../api/sources';
 import type {DocumentFields, DocumentSource} from '../api/types';
@@ -172,10 +172,11 @@ export function useDocumentDialog(contextid: number, overview: SourceOverviewHan
         const saved = await overview.runAction(async () => {
             if (id === null) {
                 await createDocument(contextid, scope, fields);
-                overview.applyPayload(await getSources(contextid));
             } else {
-                overview.applyPayload(await updateDocument(contextid, id, fields));
+                await updateDocument(contextid, id, fields);
             }
+
+            overview.applyPayload(await getSourceOverview(contextid));
         });
         if (saved) {
             await modal.close();
@@ -204,7 +205,7 @@ export function useDocumentDialog(contextid: number, overview: SourceOverviewHan
 
         await overview.runAction(async () => {
             await deleteDocument(contextid, document.id);
-            overview.applyPayload(await getSources(contextid));
+            overview.applyPayload(await getSourceOverview(contextid));
         });
     };
 

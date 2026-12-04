@@ -138,12 +138,13 @@ class source_selection_service {
      *
      * @param int $contextid Any Moodle context ID, its course is not returned.
      * @param string $search The search term, empty for all courses.
+     * @param sort_order $sort The sort order, by "fullname" or "shortname".
      * @param int $page The page, starting at 1.
      * @param int $pagesize The number of courses per page.
-     * @return array{courses: array<int, array{id:int,name:string,shortName:string}>, total: int} The courses of the page,
-     *     sorted by name, and the number of all matching courses.
+     * @return array{courses: array<int, array{id:int,name:string,shortName:string}>, total: int} The courses of the page
+     *     and the number of all matching courses.
      */
-    public function search_importable_courses(int $contextid, string $search, int $page, int $pagesize): array {
+    public function search_importable_courses(int $contextid, string $search, sort_order $sort, int $page, int $pagesize): array {
         $context = \context_helper::instance_by_id($contextid);
         $coursecontext = $context->get_course_context(false);
         if ($coursecontext === false) {
@@ -165,7 +166,7 @@ class source_selection_service {
         $criteria = ['search' => $search, 'limittoenrolled' => !$searchall];
         // The own course cannot be excluded in the query, so the courses are fetched from the start up to one course
         // behind the requested page and the page is cut out after removing the own course.
-        $options = ['sort' => ['fullname' => 1], 'limit' => $page * $pagesize + 1];
+        $options = ['sort' => [$sort->field => $sort->descending ? -1 : 1], 'limit' => $page * $pagesize + 1];
         $requiredcapabilities = ['local/ai_content:usesource'];
         $found = \core_course_category::search_courses($criteria, $options, $requiredcapabilities);
         $courses = [];
@@ -220,6 +221,42 @@ class source_selection_service {
         }
 
         return $DB->count_records_sql('SELECT COUNT(1) FROM {course} c WHERE ' . implode(' AND ', $conditions), $params);
+    }
+
+    /**
+     * Return one page of the importable sources of one selected course.
+     *
+     * Without sort order the activities come first in the order of the course page, followed by the documents sorted by
+     * name.
+     *
+     * @param int $contextid Any Moodle context ID.
+     * @param int $sourcecourseid Course ID to load source options from.
+     * @param ?sort_order $sort The sort order by "name", null for the order described above.
+     * @param int $page The page, starting at 1.
+     * @param int $pagesize The number of sources per page.
+     * @return array{items: array[], total: int} The API representations of the sources of the page, see
+     *     {@see selectable_source::to_array()}, and the number of all sources.
+     */
+    public function get_importable_sources_page(
+        int $contextid,
+        int $sourcecourseid,
+        ?sort_order $sort,
+        int $page,
+        int $pagesize,
+    ): array {
+        $groups = $this->get_importable_sources_for_course($contextid, $sourcecourseid);
+        $sources = [...$groups->courseactivities, ...$groups->coursedocuments];
+        if ($sort !== null) {
+            usort($sources, static fn(selectable_source $a, selectable_source $b): int => $sort->compare($a->name, $b->name));
+        }
+
+        return [
+            'items' => array_map(
+                static fn(selectable_source $source): array => $source->to_array(),
+                array_slice($sources, ($page - 1) * $pagesize, $pagesize),
+            ),
+            'total' => count($sources),
+        ];
     }
 
     /**

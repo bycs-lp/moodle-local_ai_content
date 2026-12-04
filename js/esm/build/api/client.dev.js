@@ -47,9 +47,23 @@ const request = /* @__PURE__ */ __name(async (method, path, options = {}) => {
   const response = await send(method, path, options);
   return response.json();
 }, "request");
+const ALL_ITEMS_PAGE_SIZE = 500;
+const requestAllItems = /* @__PURE__ */ __name(async (path, params = {}) => {
+  const items = [];
+  for (let page = 1; ; page++) {
+    const collection = await request("GET", path, {
+      params: { ...params, page: String(page), pagesize: String(ALL_ITEMS_PAGE_SIZE) }
+    });
+    items.push(...collection.items);
+    if (collection.items.length === 0 || page * collection.pagination.pageSize >= collection.pagination.totalItems) {
+      return items;
+    }
+  }
+}, "requestAllItems");
 export {
   ApiError,
   request,
+  requestAllItems,
   send
 };
 //# sourceMappingURL=client.dev.js.map

@@ -23,6 +23,7 @@
  */
 
 import {COMPONENT} from '../strings';
+import type {Collection} from './types';
 import Fetch from '@moodle/lms/core/fetch';
 
 /** A request answered with an error status. */
@@ -99,4 +100,31 @@ export const send = async (method: string, path: string, {params, body}: Request
 export const request = async <T>(method: string, path: string, options: RequestOptions = {}): Promise<T> => {
     const response = await send(method, path, options);
     return response.json() as Promise<T>;
+};
+
+/** The number of items requested per page when loading all items of a collection. */
+const ALL_ITEMS_PAGE_SIZE = 500;
+
+/**
+ * Load all items of a collection of the REST API of the plugin, page by page.
+ *
+ * @param path The path of the collection below the API base of the plugin.
+ * @param params Further query-string parameters, e.g. filters.
+ * @returns The items of all pages.
+ * @throws ApiError If the server answers with an error status.
+ */
+export const requestAllItems = async <T>(path: string, params: Record<string, string> = {}): Promise<T[]> => {
+    const items: T[] = [];
+    for (let page = 1; ; page++) {
+        // The pages are loaded one after another, so the requests must not run in parallel.
+        // eslint-disable-next-line no-await-in-loop
+        const collection = await request<Collection<T>>('GET', path, {
+            params: {...params, page: String(page), pagesize: String(ALL_ITEMS_PAGE_SIZE)},
+        });
+        items.push(...collection.items);
+        // Items deleted meanwhile may shorten the last pages, so an empty page ends the collection as well.
+        if (collection.items.length === 0 || page * collection.pagination.pageSize >= collection.pagination.totalItems) {
+            return items;
+        }
+    }
 };

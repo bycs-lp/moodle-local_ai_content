@@ -16,40 +16,36 @@
 
 namespace local_ai_content\route\api;
 
-use core\param;
+use core\router\require_login;
 use core\router\route;
 use core\router\schema\objects\array_of_things;
-use core\router\schema\parameters\query_parameter;
-use core\router\schema\objects\scalar_type;
 use core\router\schema\objects\schema_object;
+use core\router\schema\request_body;
 use core\router\schema\response\content\json_media_type;
-use core\router\schema\response\payload_response;
 use core\router\schema\response\content\payload_response_type;
+use core\router\schema\response\payload_response;
+use core\router\schema\response\response;
 use core\router\scope\scopeset;
 use local_ai_content\exception\validation_failed_exception;
 use local_ai_content\local\access_guard;
 use local_ai_content\local\source_selection_service;
 use local_ai_content\route\parameters\path_context;
+use local_ai_content\route\schema\selected_source_schema;
+use local_ai_content\route\schema\source_selection_schema;
+use local_ai_content\route\scope\source\read;
+use local_ai_content\route\scope\source\write;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * REST API routes for context-specific source selection.
- *
- * GET  /api/rest/v2/local_ai_content/contexts/{contextId}/source-selections
- *     Returns selectable sources for the context and the currently saved source selection.
- *
- * PUT /api/rest/v2/local_ai_content/contexts/{contextId}/source-selections
- *     Saves the selected sources with their selection mode for the given context.
+ * REST API routes for the source selection of a context, a singleton resource of the context.
  *
  * @package    local_ai_content
  * @copyright  2026 ISB Bayern
+ * @author     Philipp Memmel
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class source_selection {
-    /** @var int Default number of courses per page of the importable courses. */
-    private const DEFAULT_COURSE_PAGESIZE = 25;
-
     /**
      * Constructor.
      */
@@ -62,29 +58,27 @@ class source_selection {
     }
 
     /**
-     * Retrieve selectable source records and the current selection for a context.
+     * Return the source selection of a context.
      *
      * @param ServerRequestInterface $request The request.
      * @param ResponseInterface $response The response.
      * @param \core\context $context The Moodle context.
-     * @return payload_response The selectable sources and the selection.
+     * @return payload_response The source selection.
      */
     #[route(
-        path: '/contexts/{contextId}/source-selections',
+        path: '/contexts/{contextId}/source-selection',
         method: ['GET'],
-        title: 'Get selectable sources and selected source IDs for a context',
-        description: 'Returns all selectable sources for this context and the source IDs currently selected for it.',
-        pathtypes: [
-            new path_context(),
-        ],
+        title: 'Get the source selection of a context',
+        description: 'Returns the sources selectable in the context and the sources currently selected for it.',
+        pathtypes: [new path_context()],
         responses: [
-            new \core\router\schema\response\response(
-                statuscode: 200,
-                description: 'OK',
-            ),
+            new response(statuscode: 200, description: 'OK', content: [
+                new json_media_type(schema: new source_selection_schema()),
+            ]),
         ],
+        requirelogin: new require_login(requirelogin: true),
     )]
-    #[scopeset(new \local_ai_content\route\scope\source\read())]
+    #[scopeset(new read())]
     public function get_source_selection(
         ServerRequestInterface $request,
         ResponseInterface $response,
@@ -100,180 +94,34 @@ class source_selection {
     }
 
     /**
-     * Search the courses from which sources can be added to the selection.
+     * Replace the selected sources of a context.
      *
      * @param ServerRequestInterface $request The request.
      * @param ResponseInterface $response The response.
      * @param \core\context $context The Moodle context.
-     * @return payload_response The courses of the page and the pagination.
+     * @return payload_response The source selection after the change.
      */
     #[route(
-        path: '/contexts/{contextId}/source-selections/importable-courses',
-        method: ['GET'],
-        title: 'Search source-selection importable courses',
-        description: 'Returns the courses from which the user may attach external sources, sorted by name. Users who may '
-            . 'view all courses search all courses of the site, all other users the courses they are enrolled in. If all '
-            . 'courses are searched and more than ' . source_selection_service::MAX_LISTED_COURSES . ' match, no items '
-            . 'but only their number is returned.',
-        pathtypes: [
-            new path_context(),
-        ],
-        queryparams: [
-            new query_parameter(
-                name: 'search',
-                type: param::RAW,
-                description: 'The search term matched against the names and the summary of the courses.',
-                default: '',
-            ),
-            new query_parameter(
-                name: 'page',
-                type: param::INT,
-                description: 'The page, starting at 1.',
-                default: 1,
-            ),
-            new query_parameter(
-                name: 'pagesize',
-                type: param::INT,
-                description: 'The number of courses per page, at most ' . source_selection_service::MAX_LISTED_COURSES . '.',
-                default: self::DEFAULT_COURSE_PAGESIZE,
-            ),
-        ],
-        responses: [
-            new \core\router\schema\response\response(
-                statuscode: 200,
-                description: 'OK',
-            ),
-        ],
-    )]
-    #[scopeset(new \local_ai_content\route\scope\source\read())]
-    public function get_importable_courses(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        \core\context $context,
-    ): payload_response {
-        $this->accessguard->require_use_access($context);
-        $this->accessguard->require_capability('local/ai_content:selectsources', $context);
-
-        $params = $request->getQueryParams();
-        $page = max(1, (int) $params['page']);
-        // The maximum page size deliberately exceeds the 100 of the REST style guide, see MAX_LISTED_COURSES.
-        $pagesize = min(max(1, (int) $params['pagesize']), source_selection_service::MAX_LISTED_COURSES);
-        $result = $this->selectionservice->search_importable_courses($context->id, (string) $params['search'], $page, $pagesize);
-
-        return new payload_response(
-            payload: [
-                'items' => $result['courses'],
-                'pagination' => [
-                    'page' => $page,
-                    'pageSize' => $pagesize,
-                    'totalItems' => $result['total'],
-                ],
-            ],
-            request: $request,
-            response: $response,
-        );
-    }
-
-    /**
-     * Retrieve available sources for one selected foreign course.
-     *
-     * @param ServerRequestInterface $request The request, query parameter sourceCourseId is the foreign course.
-     * @param ResponseInterface $response The response.
-     * @param \core\context $context The Moodle context.
-     * @return payload_response The selectable sources of the foreign course.
-     */
-    #[route(
-        path: '/contexts/{contextId}/source-selections/importable-sources',
-        method: ['GET'],
-        title: 'Get source-selection importable sources',
-        description: 'Returns selectable source options for one foreign course.',
-        pathtypes: [
-            new path_context(),
-        ],
-        queryparams: [
-            new query_parameter(
-                name: 'sourceCourseId',
-                type: param::INT,
-                description: 'The source course ID.',
-                required: true,
-            ),
-        ],
-        responses: [
-            new \core\router\schema\response\response(
-                statuscode: 200,
-                description: 'OK',
-            ),
-        ],
-    )]
-    #[scopeset(new \local_ai_content\route\scope\source\read())]
-    public function get_importable_sources(
-        ServerRequestInterface $request,
-        ResponseInterface $response,
-        \core\context $context,
-    ): payload_response {
-        $this->accessguard->require_use_access($context);
-        $this->accessguard->require_capability('local/ai_content:selectsources', $context);
-
-        // The router has already validated the required query parameter.
-        $sourcecourseid = (int)$request->getQueryParams()['sourceCourseId'];
-        $sources = $this->selectionservice->get_importable_sources_for_course($context->id, $sourcecourseid)->to_array();
-
-        return new payload_response(
-            payload: [
-                'courseActivities' => $sources['courseActivities'],
-                'courseDocuments' => $sources['courseDocuments'],
-            ],
-            request: $request,
-            response: $response,
-        );
-    }
-
-    /**
-     * Save the selected sources for a context.
-     *
-     * @param ServerRequestInterface $request The request.
-     * @param ResponseInterface $response The response.
-     * @param \core\context $context The Moodle context.
-     * @return payload_response The stored selection.
-     */
-    #[route(
-        path: '/contexts/{contextId}/source-selections',
+        path: '/contexts/{contextId}/source-selection',
         method: ['PUT'],
-        title: 'Save the source selection for a context',
-        description: 'Replaces the sources selected for this context. The mode of every source is "search" (the relevant '
-            . 'passages are searched) or "full" (the complete content is used). Returns the stored selection, sources that '
-            . 'may not be selected with the requested mode are dropped.',
-        pathtypes: [
-            new path_context(),
-        ],
-        requestbody: new \core\router\schema\request_body(
-            content: new payload_response_type(
-                schema: new schema_object([
-                    'selectedSources' => new array_of_things(thingtype: new schema_object([
-                        'id' => new scalar_type(param::INT),
-                        'mode' => new scalar_type(param::ALPHA),
-                    ])),
-                ]),
-            ),
+        title: 'Replace the selected sources of a context',
+        description: 'Replaces the sources selected for the context. Sources which do not exist, are not accessible or may '
+            . 'not be selected with the requested mode are dropped. Returns the source selection as stored.',
+        pathtypes: [new path_context()],
+        requestbody: new request_body(
+            content: new payload_response_type(schema: new schema_object(content: [
+                'selectedSources' => new array_of_things(thingtype: new selected_source_schema()),
+            ])),
+            required: true,
         ),
         responses: [
-            new \core\router\schema\response\response(
-                statuscode: 200,
-                description: 'OK',
-                content: [
-                    new json_media_type(
-                        schema: new schema_object([
-                            'selectedSources' => new array_of_things(thingtype: new schema_object([
-                                'id' => new scalar_type(param::INT),
-                                'mode' => new scalar_type(param::ALPHA),
-                            ])),
-                        ]),
-                    ),
-                ],
-            ),
+            new response(statuscode: 200, description: 'OK', content: [
+                new json_media_type(schema: new source_selection_schema()),
+            ]),
         ],
+        requirelogin: new require_login(requirelogin: true),
     )]
-    #[scopeset(new \local_ai_content\route\scope\source\read(), new \local_ai_content\route\scope\source\write())]
+    #[scopeset(new read(), new write())]
     public function save_source_selection(
         ServerRequestInterface $request,
         ResponseInterface $response,
@@ -282,10 +130,12 @@ class source_selection {
         $this->accessguard->require_use_access($context);
         $this->accessguard->require_capability('local/ai_content:selectsources', $context);
 
-        $body = (array)$request->getParsedBody();
+        $body = (array) $request->getParsedBody();
+        if (!array_key_exists('selectedSources', $body)) {
+            throw new validation_failed_exception('selectedSources', validation_failed_exception::CODE_REQUIRED);
+        }
         $requestedmodes = [];
-        // Body keys are client input, a missing list means no source.
-        foreach ($body['selectedSources'] ?? [] as $selectedsource) {
+        foreach ($body['selectedSources'] as $selectedsource) {
             foreach (['id', 'mode'] as $field) {
                 if (!isset($selectedsource[$field])) {
                     throw new validation_failed_exception(
@@ -294,13 +144,15 @@ class source_selection {
                     );
                 }
             }
-            $requestedmodes[(int)$selectedsource['id']] = $selectedsource['mode'];
+            $requestedmodes[(int) $selectedsource['id']] = (string) $selectedsource['mode'];
         }
+        $this->selectionservice->save_selection($context->id, $requestedmodes);
 
         return new payload_response(
-            payload: $this->selectionservice->save_selection($context->id, $requestedmodes)->to_array(),
+            payload: $this->selectionservice->get_selection_overview($context)->to_array(),
             request: $request,
             response: $response,
         );
     }
 }
+

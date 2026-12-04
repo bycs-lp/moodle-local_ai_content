@@ -26,13 +26,13 @@ import {request, send} from './client';
 import type {DocumentFields, SourceOverview} from './types';
 
 /**
- * Load the sources managed in a course.
+ * Load the source overview of a course.
  *
  * @param contextId The context of the course.
  * @returns The activities, documents and indexing availability of the course.
  */
-export const getSources = async (contextId: number): Promise<SourceOverview> =>
-    request('GET', `contexts/${contextId}/sources`);
+export const getSourceOverview = async (contextId: number): Promise<SourceOverview> =>
+    request('GET', `contexts/${contextId}/source-overview`);
 
 /**
  * Share activities and documents with AI or stop sharing them; either all or none of them are changed.
@@ -41,14 +41,19 @@ export const getSources = async (contextId: number): Promise<SourceOverview> =>
  * @param cmIds The ids of the course modules.
  * @param documentIds The ids of the document sources.
  * @param enabled Whether the sources are shared.
- * @returns The sources after the change.
+ * @returns The source overview after the change.
  */
 export const setSharing = async (
     contextId: number,
     cmIds: number[],
     documentIds: number[],
     enabled: boolean,
-): Promise<SourceOverview> => request('PATCH', `contexts/${contextId}/sources`, {body: {cmIds, documentIds, enabled}});
+): Promise<SourceOverview> => request('PATCH', `contexts/${contextId}/source-overview`, {
+    body: {
+        modules: cmIds.map(cmId => ({cmId, enabled})),
+        documents: documentIds.map(id => ({id, enabled})),
+    },
+});
 
 /**
  * Create a document source.
@@ -58,8 +63,8 @@ export const setSharing = async (
  * @param fields The name, description and content of the document.
  */
 export const createDocument = async (contextId: number, scope: 'course' | 'global', fields: DocumentFields): Promise<void> => {
-    // The caller reloads the sources, so the created document in the response is not needed.
-    await send('POST', `contexts/${contextId}/document-sources`, {body: {scope, ...fields}});
+    // The caller reloads the source overview, so the created document in the response is not needed.
+    await send('POST', `contexts/${contextId}/sources`, {body: {scope, ...fields}});
 };
 
 /**
@@ -68,10 +73,11 @@ export const createDocument = async (contextId: number, scope: 'course' | 'globa
  * @param contextId The context of the course.
  * @param sourceId The document source to update.
  * @param fields The new name, description and content of the document.
- * @returns The sources after the change.
  */
-export const updateDocument = async (contextId: number, sourceId: number, fields: DocumentFields): Promise<SourceOverview> =>
-    request('PATCH', `contexts/${contextId}/document-sources/${sourceId}`, {body: fields});
+export const updateDocument = async (contextId: number, sourceId: number, fields: DocumentFields): Promise<void> => {
+    // The caller reloads the source overview, so the updated document in the response is not needed.
+    await send('PATCH', `contexts/${contextId}/sources/${sourceId}`, {body: fields});
+};
 
 /**
  * Delete a document source.
@@ -81,5 +87,6 @@ export const updateDocument = async (contextId: number, sourceId: number, fields
  */
 export const deleteDocument = async (contextId: number, sourceId: number): Promise<void> => {
     // The response has no content.
-    await send('DELETE', `contexts/${contextId}/document-sources/${sourceId}`);
+    await send('DELETE', `contexts/${contextId}/sources/${sourceId}`);
 };
+

@@ -29,6 +29,12 @@ export type Pagination = {
     totalItems: number;
 };
 
+/** One page of a collection. */
+export type Collection<T> = {
+    items: T[];
+    pagination: Pagination;
+};
+
 /** A course section containing activities. */
 export type CourseSection = {
     id: number;
@@ -58,18 +64,10 @@ export type IndexState = {
     canIndexCurrentModel: boolean;
 };
 
-/** The index states of the sources of a course, as returned by GET /contexts/{contextId}/index-states. */
-export type IndexStates = {
-    items: IndexState[];
-    /** The poll interval suggested by the server. */
-    pollIntervalSeconds: number;
-};
-
-/** One page of the chunks of a source as they are stored in the vector store. */
-export type IndexedChunks = {
-    /** The chunks in content order; their contents joined result in the searchable text. */
-    items: Array<{chunk: number; content: string}>;
-    pagination: Pagination;
+/** One chunk of a source as it is stored in the vector store, without the overlap with its predecessor. */
+export type IndexedChunk = {
+    chunk: number;
+    content: string;
 };
 
 /** An activity of the course with its source, if it has one. */
@@ -89,9 +87,12 @@ export type ModuleSource = {
     indexState: IndexState;
 };
 
-/** A document source. */
+/** A document source, as listed in the source overview. */
 export type DocumentSource = {
     id: number;
+    sourceType: 'document';
+    contextId: number;
+    cmId: null;
     name: string;
     description: string;
     content: string;
@@ -100,13 +101,15 @@ export type DocumentSource = {
     indexState: IndexState;
 };
 
-/** The sources managed on the management page of a course, as returned by GET /contexts/{contextId}/sources. */
+/** The source overview of a course, as returned by GET /contexts/{contextId}/source-overview. */
 export type SourceOverview = {
     courseContextId: number;
     canManageGlobalSources: boolean;
     indexingAvailable: boolean;
     /** Why sources cannot be indexed, null if they can. */
     indexingUnavailableReason: 'novecstore' | 'noembedding' | null;
+    /** The interval for polling the index states while sources are indexed. */
+    pollIntervalSeconds: number;
     /** The course sections containing activities in course page order, empty in course formats without sections. */
     courseSections: CourseSection[];
     modules: ModuleSource[];
@@ -152,7 +155,7 @@ export type SelectedSource = {
     mode: SelectionMode;
 };
 
-/** The available sources and the selection of a context, as returned by GET /contexts/{contextId}/source-selections. */
+/** The available sources and the selection of a context, as returned by GET /contexts/{contextId}/source-selection. */
 export type ContextSourceSelection = {
     globalDocuments: SourceOption[];
     courseActivities: SourceOption[];
@@ -182,10 +185,4 @@ export type ImportableCourse = {
     id: number;
     name: string;
     shortName: string;
-};
-
-/** One page of the courses to add sources from. */
-export type ImportableCourses = {
-    items: ImportableCourse[];
-    pagination: Pagination;
 };

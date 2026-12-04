@@ -18,7 +18,7 @@ import { createPortal } from "react-dom";
 import {
   createDocument,
   deleteDocument,
-  getSources,
+  getSourceOverview,
   updateDocument
 } from "../api/sources";
 import { escapeHtml } from "../modal";
@@ -192,10 +192,10 @@ function useDocumentDialog(contextid, overview) {
     const saved = await overview.runAction(async () => {
       if (id === null) {
         await createDocument(contextid, scope, fields);
-        overview.applyPayload(await getSources(contextid));
       } else {
-        overview.applyPayload(await updateDocument(contextid, id, fields));
+        await updateDocument(contextid, id, fields);
       }
+      overview.applyPayload(await getSourceOverview(contextid));
     });
     if (saved) {
       await modal.close();
@@ -220,7 +220,7 @@ function useDocumentDialog(contextid, overview) {
     }
     await overview.runAction(async () => {
       await deleteDocument(contextid, document.id);
-      overview.applyPayload(await getSources(contextid));
+      overview.applyPayload(await getSourceOverview(contextid));
     });
   }, "confirmDelete");
   return {
@@ -260,7 +260,7 @@ function useDocumentDialog(contextid, overview) {
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/source_manager/document_dialog.tsx",
-          lineNumber: 227,
+          lineNumber: 228,
           columnNumber: 13
         },
         this

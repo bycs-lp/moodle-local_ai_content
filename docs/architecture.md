@@ -177,14 +177,14 @@ management shows a summarized status (failed > running > queued > indexed) plus 
 | Access | `local\access_guard` (enforces capabilities for the current user, HTTP 403), `local\source_access` (may a user retrieve from a source) |
 | Hooks | `local\hook_callbacks` (DI, `vecstore_usage`, `before_vecstore_instance_deleted`, `additional_request_options`, `additional_prompt_context`, `before_course_deleted`) |
 | Events | `local\observer` (`course_module_deleted`, content change events of the extractors) |
-| REST | `route\api\source_management`, `route\api\source_index`, `route\api\source_selection` (thin: access check, request parsing, response; logic in the services; JSON fields in camelCase) |
+| REST | `route\api\source_overview`, `route\api\sources`, `route\api\index_states`, `route\api\source_selection`, `route\api\importable_courses`, `route\api\importable_sources` (thin: access check, request parsing, response; logic in the services; JSON fields in camelCase; response schemas in `route\schema`) |
 
 All services are obtained via DI with constructor injection, no static utilities. Only the record wrappers (`local\source`, `local\model_index`) have static loaders.
 | Frontend | `js/esm/src/api/` (all REST calls and their types, maps error responses to `ApiError`), `js/esm/src/source_manager.tsx` (management page, mounted with `html_writer::react_component()`; only wiring: data in the hooks `source_manager/use_source_overview.ts` (load, poll, share, index), `use_row_selection.ts`, `use_overview_filter.ts`, `use_status_announcements.ts` (screen reader announcement of changed indexing states), dialogs in `document_dialog.tsx` and `preview_dialog.tsx`, tables in `module_table.tsx` and `document_group.tsx`), `js/esm/src/source_selector.tsx` (launcher and modal; selection state in the hook `source_selector/use_selection.ts` on top of `source_selector/data_manager.ts`, views `main_view.tsx` and `import_flow.tsx`), shared: `source_ui.tsx` (section toggle, selected count, source label), `modal.ts` (core modals with React body), `use_modal.ts` (hook rendering React content into a core modal), `strings.tsx` (string preload), `amd/src/source_selector.js` (AMD shim for block_ai_chat) |
 
 ### 3.3 Indexing
-1. A user managing the sources shares them on `manage_sources.php` (`PATCH …/contexts/{contextId}/sources`, single or bulk) or
-   clicks "Make searchable"/"Index with my embedding model" (`POST /source-indexes`, single or bulk) → `index_service::start()`:
+1. A user managing the sources shares them on `manage_sources.php` (`PATCH …/contexts/{contextId}/source-overview`, single or bulk) or
+   clicks "Make searchable"/"Index with my embedding model" (`POST …/contexts/{contextId}/index-states`, single or bulk) → `index_service::start()`:
    bind primary vecstore, queue `index_source_adhoc` (as triggering user, with the user's embedding model), index of this
    model `queued`. Indexes of other models stay. A content change of a document source re-indexes it with the editing
    user's model and deletes the indexes of other models.
@@ -271,17 +271,22 @@ All services are obtained via DI with constructor injection, no static utilities
    neutralized (`<` → `‹`), so retrieved content cannot break out of its excerpt block.
 
 ### 3.5 REST endpoints (`/api/rest/v2/local_ai_content/...`)
+The routes follow the Moodle REST style guide: resource nouns, collections with `items`/`pagination` and `page`, `pagesize`,
+`sort` query parameters, response schemas in the OpenAPI specification (`/api/rest/v2/openapi.json`), 404 for unknown resources
+and 422 with field `details` for invalid fields (`exception\validation_failed_exception`).
+
 | Method + path | Purpose | Permission |
 |---|---|---|
-| `GET contexts/{contextId}/sources` | Data of the management page | `managesources` (course) |
-| `PATCH contexts/{contextId}/sources` | Share/stop sharing activities (`cmIds`, creates missing sources) and documents (`documentIds`), `enabled`; all or nothing, indexes if available | `managesources`, global documents additionally in system context |
-| `POST contexts/{contextId}/document-sources` | Create document (`scope`: course/global) | `managesources`, global additionally in system context |
-| `PATCH`/`DELETE contexts/{contextId}/document-sources/{sourceId}` | Update name/description/content / delete document | as above |
-| `POST source-indexes` | Index sources (`sourceIds`) with the embedding model of the current user; all or nothing | `managesources` in source context |
-| `GET contexts/{contextId}/index-states` | Status polling | `managesources` |
-| `GET contexts/{contextId}/source-selections` | Read selection (`canSelect` flag for the UI) | `usesource` + course access |
-| `PUT contexts/{contextId}/source-selections` | Replace selection | additionally `selectsources` in the selection context |
-| `GET contexts/{contextId}/source-selections/importable-courses` and `/importable-sources?sourceCourseId=` | Sources from other courses | as PUT; source course: `usesource` + course access |
+| `GET contexts/{contextId}/source-overview` | Singleton resource behind the management page: activities, documents, indexing availability, poll interval | `managesources` (course) |
+| `PATCH contexts/{contextId}/source-overview` | Share/stop sharing activities (`modules[{cmId, enabled}]`, creates missing sources) and documents (`documents[{id, enabled}]`); all or nothing, indexes if available | `managesources`, global documents additionally in system context |
+| `POST contexts/{contextId}/sources` | Create document (`scope`: course/global), 201 with `Location` | `managesources`, global additionally in system context |
+| `GET`/`PATCH`/`DELETE contexts/{contextId}/sources/{sourceId}` | Read a source / update name, description, content of a document (activity sources: 422) / delete a document (activity sources: 403) | as above |
+| `GET contexts/{contextId}/sources/{sourceId}/indexed-chunks` | Preview of the indexed text, paginated | `managesources` |
+| `POST contexts/{contextId}/index-states` | Index sources (`sourceIds`) with the embedding model of the current user; all or nothing, 202 | `managesources` in source context |
+| `GET contexts/{contextId}/index-states` | Status polling, paginated, `sort=sourceid` | `managesources` |
+| `GET contexts/{contextId}/source-selection` | Singleton: selectable sources and selection (`canSelect` flag for the UI) | `usesource` + course access |
+| `PUT contexts/{contextId}/source-selection` | Replace selection, returns the same representation as GET | additionally `selectsources` in the selection context |
+| `GET contexts/{contextId}/importable-courses` and `importable-sources?sourcecourseid=` | Courses and sources to add from other courses, paginated and sortable | as PUT; source course: `usesource` + course access |
 
 Missing permissions are answered with HTTP 403 (`local\access_guard` throws `core\exception\access_denied_exception`).
 

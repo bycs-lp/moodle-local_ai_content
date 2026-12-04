@@ -10,7 +10,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  */
 import { useEffect, useRef, useState } from "react";
 import { getIndexStates, indexSources } from "../api/indexing";
-import { getSources, setSharing } from "../api/sources";
+import { getSourceOverview, setSharing } from "../api/sources";
 import { COMPONENT, pluginString } from "../strings";
 import { errorMessage, isActive } from "./helpers";
 import Log from "@moodle/lms/core/log";
@@ -18,13 +18,13 @@ function useSourceOverview(contextid) {
   const [payload, setPayload] = useState(null);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState(null);
-  const [pollIntervalMs, setPollIntervalMs] = useState(5e3);
   const loggedDebugInfoReference = useRef({});
   const hasActiveTasks = payload !== null && [
     ...payload.modules,
     ...payload.globalDocuments,
     ...payload.courseDocuments
   ].some((row) => isActive(row.indexState));
+  const pollIntervalMs = payload === null ? 0 : payload.pollIntervalSeconds * 1e3;
   const logDebugInfo = /* @__PURE__ */ __name((states) => {
     for (const state of states) {
       if (state.debugInfo === "" || loggedDebugInfoReference.current[state.sourceId] === state.debugInfo) {
@@ -74,10 +74,10 @@ ${state.debugInfo}`, COMPONENT);
     applyPayload(await setSharing(contextid, cmIds, documentIds, enabled));
   }), "share");
   const index = /* @__PURE__ */ __name(async (sourceIds) => runAction(async () => {
-    applyIndexStates(await indexSources(sourceIds));
+    applyIndexStates(await indexSources(contextid, sourceIds));
   }, "manager_indexerror"), "index");
   useEffect(() => {
-    getSources(contextid).then(applyPayload).catch(async (error_) => {
+    getSourceOverview(contextid).then(applyPayload).catch(async (error_) => {
       setError(await pluginString("manager_loaderror", errorMessage(error_)));
     });
   }, [contextid]);
@@ -86,10 +86,7 @@ ${state.debugInfo}`, COMPONENT);
       return void 0;
     }
     const timer = setInterval(() => {
-      getIndexStates(contextid).then((data) => {
-        setPollIntervalMs(data.pollIntervalSeconds * 1e3);
-        applyIndexStates(data.items);
-      }).catch(() => void 0);
+      getIndexStates(contextid).then(applyIndexStates).catch(() => void 0);
     }, pollIntervalMs);
     return () => {
       clearInterval(timer);
