@@ -33,15 +33,22 @@ use core\router\schema\specification;
  */
 class typed_scalar extends scalar_type {
     /**
+     * @var string The meaning of the value.
+     *
+     * Not named $description: Moodle 6.0 declares a property of that name in type_base, Moodle 5.3 does not.
+     */
+    private readonly string $valuedescription;
+
+    /**
      * Constructor.
      *
      * @param param $type The type of the value.
+     * @param string $description The meaning of the value.
      * @param bool $required Whether the value must not be null in a request.
      */
     public function __construct(
         param $type,
-        /** @var string The meaning of the value. */
-        private readonly string $description = '',
+        string $description = '',
         bool $required = false,
         /** @var bool Whether the value may be null. */
         private readonly bool $nullable = false,
@@ -49,13 +56,14 @@ class typed_scalar extends scalar_type {
         private readonly array $enum = [],
     ) {
         parent::__construct(type: $type, required: $required);
+        $this->valuedescription = $description;
     }
 
     #[\Override]
     public function get_openapi_description(specification $api, ?string $path = null): ?\stdClass {
         $data = parent::get_openapi_description($api, $path);
-        if ($this->description !== '') {
-            $data->description = $this->description;
+        if ($this->valuedescription !== '') {
+            $data->description = $this->valuedescription;
         }
         if (!empty($this->enum)) {
             $data->enum = $this->nullable ? [...$this->enum, null] : $this->enum;
@@ -66,5 +74,4 @@ class typed_scalar extends scalar_type {
         return $data;
     }
 }
-
 
