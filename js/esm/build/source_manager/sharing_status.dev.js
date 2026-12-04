@@ -17,7 +17,7 @@ import {
   Switch
 } from "@moodlehq/design-system";
 import { COMPONENT, pluginString } from "../strings";
-import { canOfferIndexing, formatTimestamp, isActive } from "./helpers";
+import { canOfferIndexing, isActive } from "./helpers";
 import MoodleString from "@moodle/lms/core/String";
 const STATUS_BADGE_VARIANTS = {
   idle: "secondary",
@@ -173,9 +173,9 @@ function SharingCells({ id, name, enabled, state, indexingAvailable, disabled, o
       lineNumber: 147,
       columnNumber: 13
     }, this),
-    /* @__PURE__ */ jsxDEV("td", { className: "text-nowrap", children: enabled && state.hasIndex && formatTimestamp(state.lastIndexedAt) }, void 0, false, {
+    /* @__PURE__ */ jsxDEV("td", { className: "text-nowrap", children: enabled && state.hasIndex && (state.lastIndexedLabel ?? "-") }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/source_manager/sharing_status.tsx",
-      lineNumber: 152,
+      lineNumber: 153,
       columnNumber: 13
     }, this)
   ] }, void 0, true, {

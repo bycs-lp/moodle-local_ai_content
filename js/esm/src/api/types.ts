@@ -47,6 +47,8 @@ export type ModelIndexState = {
     status: 'queued' | 'running' | 'indexed' | 'failed' | 'outdated';
     statusLabel: string;
     lastIndexedAt: string | null;
+    /** The time of the last indexing formatted in the date format and timezone of the user, null if never indexed. */
+    lastIndexedLabel: string | null;
 };
 
 /** The complete indexing state of one source. */
@@ -59,6 +61,8 @@ export type IndexState = {
     message: string;
     debugInfo: string;
     lastIndexedAt: string | null;
+    /** The time of the last indexing formatted in the date format and timezone of the user, null if never indexed. */
+    lastIndexedLabel: string | null;
     models: ModelIndexState[];
     currentModel: string | null;
     canIndexCurrentModel: boolean;

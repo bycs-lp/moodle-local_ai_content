@@ -51,14 +51,42 @@ final class model_index_state {
     /**
      * Export to the API representation.
      *
-     * @return array{model: string, status: string, statusLabel: string, lastIndexedAt: ?string} The state.
+     * @return array{model: string, status: string, statusLabel: string, lastIndexedAt: ?string, lastIndexedLabel: ?string}
+     *     The state.
      */
     public function to_array(): array {
         return [
             'model' => $this->model,
             'status' => $this->status,
             'statusLabel' => get_string('indexingstatus_' . $this->status, 'local_ai_content'),
-            'lastIndexedAt' => $this->lastindexed > 0 ? gmdate('c', $this->lastindexed) : null,
+            'lastIndexedAt' => self::format_iso_time($this->lastindexed),
+            'lastIndexedLabel' => self::format_user_time($this->lastindexed),
         ];
+    }
+
+    /**
+     * Format a time of the API representation as ISO 8601 in the timezone of the current user.
+     *
+     * @param int $timestamp The time, 0 if there is none.
+     * @return ?string The formatted time, null if there is none.
+     */
+    public static function format_iso_time(int $timestamp): ?string {
+        if ($timestamp <= 0) {
+            return null;
+        }
+        return (new \DateTimeImmutable('@' . $timestamp))->setTimezone(\core_date::get_user_timezone_object())->format(DATE_ATOM);
+    }
+
+    /**
+     * Format a time of the API representation for display in the date format and timezone of the current user.
+     *
+     * @param int $timestamp The time, 0 if there is none.
+     * @return ?string The formatted time, null if there is none.
+     */
+    public static function format_user_time(int $timestamp): ?string {
+        if ($timestamp <= 0) {
+            return null;
+        }
+        return userdate($timestamp, get_string('strftimedatetimeshort', 'langconfig'));
     }
 }

@@ -135,7 +135,4 @@ export const setIds = (current: Set<number>, ids: number[], select: boolean): Se
     return next;
 };
 
-export const formatTimestamp = (timestamp: string | null): string =>
-    timestamp === null ? '-' : new Date(timestamp).toLocaleString();
-
 export const countSelected = (ids: number[], selected: Set<number>): number => ids.filter(id => selected.has(id)).length;

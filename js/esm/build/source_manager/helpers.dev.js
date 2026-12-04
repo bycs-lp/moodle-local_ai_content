@@ -51,7 +51,6 @@ const setIds = /* @__PURE__ */ __name((current, ids, select) => {
   }
   return next;
 }, "setIds");
-const formatTimestamp = /* @__PURE__ */ __name((timestamp) => timestamp === null ? "-" : new Date(timestamp).toLocaleString(), "formatTimestamp");
 const countSelected = /* @__PURE__ */ __name((ids, selected) => ids.filter((id) => selected.has(id)).length, "countSelected");
 export {
   TABLE_CLASSES,
@@ -59,7 +58,6 @@ export {
   countSelected,
   errorMessage,
   filterOverview,
-  formatTimestamp,
   isActive,
   isIndexable,
   isPreviewOutdated,

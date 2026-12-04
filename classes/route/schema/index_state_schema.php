@@ -61,6 +61,11 @@ class index_state_schema extends schema_object {
                 'The time of the last successful indexing (ISO 8601, timezone of the user), null if never indexed.',
                 nullable: true,
             ),
+            'lastIndexedLabel' => new typed_scalar(
+                param::TEXT,
+                'The time of the last successful indexing formatted for display, null if never indexed.',
+                nullable: true,
+            ),
             'models' => new array_of_things(thingtype: new schema_object(content: [
                 'model' => new typed_scalar(param::TEXT, 'The name of the embedding model.'),
                 'status' => new typed_scalar(param::ALPHA, 'The status of the index.', enum: self::MODEL_STATUSES),
@@ -68,6 +73,11 @@ class index_state_schema extends schema_object {
                 'lastIndexedAt' => new typed_scalar(
                     param::RAW,
                     'The time of the last successful indexing (ISO 8601, timezone of the user), null if never indexed.',
+                    nullable: true,
+                ),
+                'lastIndexedLabel' => new typed_scalar(
+                    param::TEXT,
+                    'The time of the last successful indexing formatted for display, null if never indexed.',
                     nullable: true,
                 ),
             ])),
@@ -83,4 +93,5 @@ class index_state_schema extends schema_object {
         ]);
     }
 }
+
 

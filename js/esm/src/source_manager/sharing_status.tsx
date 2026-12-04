@@ -31,7 +31,7 @@ import {
 } from '@moodlehq/design-system';
 import type {IndexState} from '../api/types';
 import {COMPONENT, pluginString} from '../strings';
-import {canOfferIndexing, formatTimestamp, isActive} from './helpers';
+import {canOfferIndexing, isActive} from './helpers';
 import MoodleString from '@moodle/lms/core/String';
 
 /** The badge colour of each indexing status; solid badges, the subtle ones are hardly visible on the white page. */
@@ -149,7 +149,8 @@ export function SharingCells({id, name, enabled, state, indexingAvailable, disab
                     <SharingStatus state={state} indexingAvailable={indexingAvailable} disabled={disabled} onIndex={onIndex} />
                 )}
             </td>
-            <td className='text-nowrap'>{enabled && state.hasIndex && formatTimestamp(state.lastIndexedAt)}</td>
+            {/* Sources with an index that has never been completed have no time of indexing. */}
+            <td className='text-nowrap'>{enabled && state.hasIndex && (state.lastIndexedLabel ?? '-')}</td>
         </>
     );
 }
