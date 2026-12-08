@@ -8,7 +8,9 @@
    model they were indexed with (see [concept-multi-model-index.md](concept-multi-model-index.md)); several models
    become possible once several models per purpose can be configured.
 2. Enable a vecstore subplugin (`qdrant` or `postgres`).
-3. Tenant configuration → vector databases: create an instance (endpoint/API key, or for Postgres endpoint `postgresql://host:5432/db`, user name and password, collection prefix).
+3. Tenant configuration → vector databases: create an instance (endpoint/API key, or for Postgres endpoint
+   `postgresql://host:5432/db[?sslmode=...][&schema=...]`, user name and password, collection prefix).
+   Encrypted connections are required unless `local_ai_manager/allowinsecurevecstore` is set.
    One collection per embedding model is created automatically, its dimensions are taken from the first vectors.
    Global instances require `local/ai_manager:manageglobalvecstores`.
 4. "Test" checks the connection; "Set as primary" defines the vecstore for new indexing runs.
@@ -21,19 +23,28 @@
    in the quota configuration.
 
 ## 2. Users managing sources (local_ai_content)
-1. Course navigation → Manage sources (`/local/ai_content/manage_sources.php?courseid=…`).
-2. Activities: "active for AI access" creates the source, "index" queues the adhoc task (cron required). Status is polled.
+1. Course navigation → Manage AI sources (`/local/ai_content/manage_sources.php?courseid=…`).
+2. Activities: the switch "Shared with AI" creates the source and, if indexing is available for you (primary vecstore and
+   purpose `embedding`), queues the indexing right away (adhoc task, cron required); otherwise the source is only shared
+   and can be indexed later with "Make searchable". Status is polled. Bulk actions: "Make searchable or update".
    Indexing uses your embedding model and quota. The status shows each embedding model the source is indexed with; if
-   the source is not indexed with your model yet, "Index with my embedding model" adds an index for it.
+   the source is not indexed with your model yet, "Make searchable with my embedding model" adds an index for it.
    If the content of an indexed activity changes (e.g. settings form, book chapters, lesson pages, folder files; checked
-   by cron), the status shows "Content
-   changed, re-indexing required"; the old content stays searchable until you re-index it with "Index with my embedding
-   model".
-3. Documents: create, edit, delete text documents in the course or globally (only with `managesources` in the system context).
-   Changed text is re-indexed automatically with your embedding model; indexes of other models are deleted.
+   by cron), the status shows "Content changed, needs to be made searchable again"; the old content stays searchable
+   until you re-index it with "Make searchable with my embedding model".
+3. Documents: create, edit, delete documents in the course or globally (only with `managesources` in the system context).
+   A document contains either entered text or an uploaded file ("Upload file", size limited by the admin setting
+   `documentmaxbytes` and the site/course limits); the text of a file is extracted when the document is made searchable
+   and can then be previewed but not edited. Everyone who may use the document can download its file.
+   Changed text or a replaced file of an indexed document is re-indexed automatically with your embedding model; indexes
+   of other models are deleted.
+4. Backup/restore: course documents, activity sources and source selections are part of course and activity backups
+   (restore setting "Include AI sources"); restored sources have to be made searchable again.
 
 ## 3. Users (block_ai_chat)
-1. Select sources via the sources button in the chat header (indexed, enabled sources; sources from other courses can be imported).
+1. Select sources via the sources button in the chat header (shared sources; sources from other courses can be added).
+   Per source choose "Look up" (the passages matching the question are searched, only for sources made searchable) or
+   "Read fully" (the complete content is added to every request; the selection warns about long contents).
    The selection currently applies to the whole context, not per user.
    Selected sources not indexed with the user's embedding model are skipped; the answer lists them after the sources.
    Sources whose content changed since indexing are marked "Outdated" in the selection; if at least one selected source

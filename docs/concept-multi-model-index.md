@@ -1,7 +1,6 @@
 # Parallel indexes per embedding model
 
-Status: implemented (see `issues.md` A10). Content changes of module sources mark their indexes as `outdated` (see
-`architecture.md` 3.3, `issues.md` A6).
+Status: implemented. Content changes of module sources mark their indexes as `outdated` (see `architecture.md` 3.3).
 
 ## Problem
 - Vectors of different embedding models must never be compared: with a different dimension RAG fails, with the same
@@ -44,7 +43,7 @@ no `dimensions` field anymore.
 | Field | Note |
 |---|---|
 | `sourceid`, `embeddingmodel` | unique together |
-| `status` | queued, running, indexed, failed |
+| `status` | queued, running, indexed, failed, outdated (`indexed` and `outdated` are searchable) |
 | `taskid`, `error`, `debuginfo` | indexing run |
 | `contenthash`, `lastindexed` | last successful run |
 | `usermodified` | user who started the last run (pays for it) |
@@ -63,28 +62,32 @@ instance, one collection per model. A source is indexed if it has at least one m
 - Subplugins (Qdrant, Postgres) only receive the collection name.
 
 ## Indexing (`index_service`)
-- **Start** (sharing the source, "Make searchable" or "Index with my embedding model"): queues an index task for the model of the current
+- **Start** (sharing the source, "Make searchable" or "Make searchable with my embedding model"): queues an index task for the model of the current
   user and adds or restarts this model's index. Indexes of other models stay.
 - **Content change** (document sources): the source is re-indexed with the model of the editing user; indexes of other
   models are outdated and get deleted. Managers with these models have to index the source again.
-- **Content change** (module sources, `course_module_updated`): indexes whose `contenthash` differs from the current
+- **Content change** (module sources, content change events declared by the extractors, e.g. `course_module_updated`,
+  book/lesson/folder events): indexes whose `contenthash` differs from the current
   content are marked `outdated`; they stay searchable until a manager re-indexes them with their model.
 - **Stop** (stop sharing the source): vectors and indexes of all models are deleted, the source is unbound from its vecstore.
 - The task fails if the user's embedding model changed between queuing and running.
 
 ## Retrieval (`rag_manager`)
-1. Requested sources ∩ context selection ∩ access (unchanged).
-2. Determine the model of the requesting user; sources without an `indexed` index for it (external: other
+1. Requested sources ∩ context selection ∩ usable with their selection mode and access. Sources selected with "Read
+   fully" are added with their complete content and need no index (see `architecture.md` 3.4); the following steps
+   apply to sources selected with "Look up".
+2. Determine the model of the requesting user; sources without a searchable (`indexed`/`outdated`) index for it (external: other
    `externalmodel`) are skipped and reported as unavailable (`indexing` or `othermodel`).
 3. One query embedding with the user's own tool; per vecstore query the collection of this model with `documentid` filter.
 4. If no source is usable, the request continues without RAG. The notice is shown at the end of the answer after the
    source list (block_ai_chat, `contextdata.ragresult.unavailableSources`).
 
-`source_selection_service::is_selectable()`: a source is selectable if it is enabled and indexed with at least one model.
+`source_access::filter_usable()`: an enabled source is selectable with "Read fully" in any case and with "Look up" if it
+is indexed with at least one model (external sources: "Look up" only).
 
 ## Source management UI
 One summarized status per source (failed > running > queued > indexed) plus a list "model: status". If the source is
-indexed but not (successfully) for the manager's model, a button "Index with my embedding model" is shown.
+indexed but not (successfully) for the manager's model, a button "Make searchable with my embedding model" is shown.
 
 ## Cleanup
 Indexes are never removed because they are unused or their model is no longer configured. All indexes and vectors (all
