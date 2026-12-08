@@ -116,7 +116,7 @@ function SharingStatus({ state, indexingAvailable, disabled, onIndex }) {
     canOfferIndexing(state, indexingAvailable) && /* @__PURE__ */ jsxDEV(
       Button,
       {
-        variant: "ghost",
+        variant: "outline-secondary",
         size: "sm",
         className: "mt-1",
         label: indexLabel,
@@ -155,32 +155,32 @@ function SharingCells({ id, name, enabled, state, indexingAvailable, disabled, o
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-        lineNumber: 138,
+        lineNumber: 139,
         columnNumber: 17
       },
       this
     ) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-      lineNumber: 137,
+      lineNumber: 138,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV("td", { children: enabled && /* @__PURE__ */ jsxDEV(SharingStatus, { state, indexingAvailable, disabled, onIndex }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-      lineNumber: 149,
+      lineNumber: 150,
       columnNumber: 21
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-      lineNumber: 147,
+      lineNumber: 148,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV("td", { className: "text-nowrap", children: enabled && state.hasIndex && (state.lastIndexedLabel ?? "-") }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-      lineNumber: 153,
+      lineNumber: 154,
       columnNumber: 13
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-    lineNumber: 136,
+    lineNumber: 137,
     columnNumber: 9
   }, this);
 }

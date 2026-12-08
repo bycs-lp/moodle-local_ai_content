@@ -107,7 +107,8 @@ export function SharingStatus({state, indexingAvailable, disabled, onIndex}: {
             )}
             {canOfferIndexing(state, indexingAvailable) && (
                 <Button
-                    variant='ghost'
+                    // Outlined: a ghost button has the same grey background as the hovered table row.
+                    variant='outline-secondary'
                     size='sm'
                     className='mt-1'
                     label={indexLabel}
