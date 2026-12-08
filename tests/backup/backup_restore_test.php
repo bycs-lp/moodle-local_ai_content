@@ -20,6 +20,7 @@ use backup;
 use backup_controller;
 use backup_setting;
 use local_ai_content\local\backup\restore_source_service;
+use local_ai_content\local\document_file_service;
 use local_ai_content\local\model_index;
 use local_ai_content\local\source;
 use local_ai_content\local\source_selection_store;
@@ -341,6 +342,28 @@ final class backup_restore_test extends \advanced_testcase {
         $newcourseid = $this->restore_backup($this->backup_course($course->id));
 
         $this->assertSame((int) $teacher->id, $this->get_sources_by_name($newcourseid)['Document']->get_usermodified());
+    }
+
+    /**
+     * The file of a document created from a file is backed up and restored into the restored document.
+     */
+    public function test_restore_document_file(): void {
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        /** @var \local_ai_content_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_ai_content');
+        $course = $this->getDataGenerator()->create_course();
+        $document = $generator->create_source(['contextid' => \context_course::instance($course->id)->id, 'name' => 'Document']);
+        $fileservice = \core\di::get(document_file_service::class);
+        $fileservice->save_draft_file($document, $generator->create_draft_file('notes.txt', 'Text of the file'));
+
+        $newcourseid = $this->restore_backup($this->backup_course($course->id));
+
+        $restored = $this->get_sources_by_name($newcourseid)['Document'];
+        $this->assertNotSame($document->get_id(), $restored->get_id());
+        $file = $fileservice->get_file($restored);
+        $this->assertSame('notes.txt', $file->get_filename());
+        $this->assertSame('Text of the file', $file->get_content());
     }
 
     /**

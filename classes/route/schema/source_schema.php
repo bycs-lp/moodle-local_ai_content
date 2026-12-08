@@ -52,6 +52,17 @@ class source_schema extends schema_object {
                 'The plain text content of a document, null for activity sources, whose content is read from the activity.',
                 nullable: true,
             ),
+            'fileName' => new typed_scalar(
+                param::FILE,
+                'The name of the file of a document created from a file, null otherwise. The content of such a document is '
+                    . 'extracted from the file when it is indexed and empty before.',
+                nullable: true,
+            ),
+            'fileUrl' => new typed_scalar(
+                param::URL,
+                'The download URL of the file of a document, null without file.',
+                nullable: true,
+            ),
             'enabled' => new typed_scalar(param::BOOL, 'Whether the source is shared with AI.'),
             'canEdit' => new typed_scalar(param::BOOL, 'Whether the current user may edit and delete the document.'),
             'indexState' => new index_state_schema(),

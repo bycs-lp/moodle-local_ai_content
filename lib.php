@@ -39,6 +39,42 @@ function local_ai_content_after_file_deleted(stdClass $file): void {
 }
 
 /**
+ * Serve the files of document sources to the users who may manage or use the documents.
+ *
+ * @param stdClass|null $course The course object.
+ * @param stdClass|null $cm The course module object.
+ * @param context $context The context of the file.
+ * @param string $filearea The file area.
+ * @param array $args The remaining path arguments: the source id and the file path.
+ * @param bool $forcedownload Whether to force the download.
+ * @param array $options Additional options for sending the file.
+ * @return bool False if the file is not found or may not be downloaded, otherwise the file is sent.
+ */
+function local_ai_content_pluginfile(
+    $course,
+    $cm,
+    context $context,
+    string $filearea,
+    array $args,
+    bool $forcedownload,
+    array $options = []
+): bool {
+    global $USER;
+
+    if ($filearea !== \local_ai_content\local\document_file_service::FILEAREA) {
+        return false;
+    }
+    require_login();
+
+    $file = \core\di::get(\local_ai_content\local\document_file_service::class)
+        ->get_downloadable_file($context->id, (int) array_shift($args), (int) $USER->id);
+    if ($file === null) {
+        return false;
+    }
+    send_stored_file($file, null, 0, $forcedownload, $options);
+}
+
+/**
  * Add the manage sources link to the course secondary navigation.
  *
  * @param navigation_node $navigation The course navigation node to extend.

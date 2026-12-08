@@ -98,7 +98,15 @@ class sources {
                 ),
                 'name' => new typed_scalar(param::RAW, 'The name of the document, stored as plain text.', required: true),
                 'description' => new typed_scalar(param::RAW, 'The description of the document, empty by default.'),
-                'content' => new typed_scalar(param::RAW, 'The plain text content of the document, empty by default.'),
+                'content' => new typed_scalar(
+                    param::RAW,
+                    'The plain text content of the document, empty by default. Must be empty if draftItemId is given.',
+                ),
+                'draftItemId' => new typed_scalar(
+                    param::INT,
+                    'The draft area of the current user containing the file to create the document from, e.g. uploaded '
+                        . 'with the file picker. Its text is extracted when the document is indexed.',
+                ),
             ])),
             required: true,
         ),
@@ -127,9 +135,10 @@ class sources {
             $coursecontext,
             (string) $body['scope'],
             clean_param((string) $body['name'], PARAM_TEXT),
-            // Description and content are optional.
+            // Description, content and file are optional.
             (string) ($body['description'] ?? ''),
             (string) ($body['content'] ?? ''),
+            isset($body['draftItemId']) ? (int) $body['draftItemId'] : null,
         );
 
         $location = util::get_path_for_callable([self::class, 'get_source'], [
@@ -201,7 +210,15 @@ class sources {
             content: new payload_response_type(schema: new schema_object(content: [
                 'name' => new typed_scalar(param::RAW, 'The name of the document, stored as plain text.', required: true),
                 'description' => new typed_scalar(param::RAW, 'The description of the document.', required: true),
-                'content' => new typed_scalar(param::RAW, 'The plain text content of the document.', required: true),
+                'content' => new typed_scalar(
+                    param::RAW,
+                    'The plain text content of the document. The content of a document created from a file cannot be changed.',
+                    required: true,
+                ),
+                'draftItemId' => new typed_scalar(
+                    param::INT,
+                    'The draft area of the current user containing the new file of the document, which replaces the content.',
+                ),
             ])),
             required: true,
         ),
@@ -232,6 +249,7 @@ class sources {
             isset($body['name']) ? clean_param((string) $body['name'], PARAM_TEXT) : null,
             isset($body['description']) ? (string) $body['description'] : null,
             isset($body['content']) ? (string) $body['content'] : null,
+            isset($body['draftItemId']) ? (int) $body['draftItemId'] : null,
         );
 
         return new payload_response(

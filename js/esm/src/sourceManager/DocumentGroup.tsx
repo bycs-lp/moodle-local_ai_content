@@ -22,9 +22,11 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import {use} from 'react';
+import {Link} from '@moodlehq/design-system';
 import type {DocumentSource} from '../api/types';
 import {SourceLabel} from '../SourceUi';
-import {COMPONENT} from '../strings';
+import {COMPONENT, pluginString} from '../strings';
 import {
     CreateDocumentButton,
     DocumentActionButton,
@@ -42,6 +44,22 @@ import {
 } from './helpers';
 import {SharingCells} from './SharingStatus';
 import MoodleString from '@moodle/lms/core/String';
+
+/**
+ * Renders the download link of the file of a document created from a file.
+ */
+function DocumentFileLink({name, url}: {name: string; url: string}) {
+    return (
+        <div className='small'>
+            <Link
+                href={url}
+                label={name}
+                aria-label={use(pluginString('manager_documentfile_download', name))}
+                startIcon={<i className='icon fa fa-download' aria-hidden='true' />}
+            />
+        </div>
+    );
+}
 
 /**
  * Renders the row of one document.
@@ -75,6 +93,9 @@ function DocumentRow({row, selected, actions, onSelect, onEdit, onDelete}: {
                     name={row.name}
                     details={row.description}
                 />
+                {row.fileName !== null && row.fileUrl !== null && (
+                    <DocumentFileLink name={row.fileName} url={row.fileUrl} />
+                )}
             </td>
             <SharingCells
                 id={`${ID_PREFIX}-document-enabled-${row.id}`}

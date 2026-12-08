@@ -99,7 +99,12 @@ export type DocumentSource = {
     cmId: null;
     name: string;
     description: string;
+    /** The plain text content; for a document created from a file the extracted text, empty until it is extracted. */
     content: string;
+    /** The name of the file of a document created from a file, null for a plain text document. */
+    fileName: string | null;
+    /** The download URL of the file, null for a plain text document. */
+    fileUrl: string | null;
     enabled: boolean;
     canEdit: boolean;
     indexState: IndexState;
@@ -126,6 +131,23 @@ export type DocumentFields = {
     name: string;
     description: string;
     content: string;
+};
+
+/**
+ * The fields sent when creating or updating a document: either the plain text content or the draft area containing the
+ * file the content is extracted from. Without both, the content (or file) of an existing document is kept.
+ */
+export type DocumentInput = {
+    name: string;
+    description: string;
+    content?: string;
+    draftItemId?: number;
+};
+
+/** A file uploaded into a draft area of the current user with the file picker. */
+export type UploadedFile = {
+    draftItemId: number;
+    fileName: string;
 };
 
 /** How a selected source is used: search the relevant passages or add the complete content. */

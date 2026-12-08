@@ -38,22 +38,23 @@ class document_extractor {
     /** @var string[] Image MIME types that can be sent to AI for text extraction via ITT. */
     private const IMAGE_MIMETYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 
-    /** @var string[] Text MIME types that can be processed directly. */
-    private const TEXT_MIMETYPES = [
-        'text/plain',
-        'text/html',
-        'text/xml',
-        'text/markdown',
-        'text/rtf',
-        'text/csv',
-    ];
+    /** @var string[] Extensions of the image files that can be sent to AI for text extraction via ITT. */
+    private const IMAGE_EXTENSIONS = ['gif', 'jpeg', 'jpg', 'png', 'webp'];
+
+    /**
+     * @var string[] Extensions of the plain text files that are read directly.
+     *
+     * Formats with markup (HTML, XML, RTF) are not read directly, as the markup would end up in the text. They are only
+     * supported if a document converter can convert them.
+     */
+    private const TEXT_EXTENSIONS = ['csv', 'txt'];
 
     /** @var string[] Common document extensions to check for converter support. */
     private const DOCUMENT_EXTENSIONS = [
         'doc', 'docx', 'rtf', 'odt',
         'xls', 'xlsx', 'ods',
         'ppt', 'pptx', 'odp',
-        'html', 'csv',
+        'html', 'htm', 'pdf',
     ];
 
     /** @var int Log output mode none. */
@@ -220,100 +221,73 @@ class document_extractor {
     /**
      * Check whether a stored file's type is supported for text extraction.
      *
-     * A file is supported if at least one extraction path exists:
-     * - Plain text: always supported (read directly, no AI needed).
-     * - Images/PDF: supported if the AI backend has ITT configured.
-     * - Connector-native types: supported if the backend declares them.
-     * - Convertible types: supported if a core_files converter can handle them.
+     * The file is supported if its extension is one of the supported extensions, see {@see self::get_supported_types()}.
      *
      * @param stored_file $file The file to check.
      * @return bool True if the file type can be processed.
      */
     public function is_file_supported(stored_file $file): bool {
-        $mimetype = $file->get_mimetype();
-
-        // Plain text: always supported, no AI needed.
-        if (in_array($mimetype, self::TEXT_MIMETYPES)) {
-            return true;
-        }
-
-        // AI backend support: images and PDFs require ITT capability.
-        $backend = $this->get_backend();
-        if ($backend->is_itt_available()) {
-            // Standard ITT input: every ITT connector can process images.
-            if (in_array($mimetype, self::IMAGE_MIMETYPES)) {
-                return true;
-            }
-            // PDF: extractable via page-by-page rendering (Ghostscript) + ITT.
-            if ($mimetype === 'application/pdf') {
-                return true;
-            }
-        }
-
-        // Additional types natively supported by the backend's connector.
-        // Separate from ITT check: a backend may support specific MIME types
-        // natively without providing general ITT capability.
-        if ($backend->is_mimetype_natively_supported($mimetype)) {
-            return true;
-        }
-
-        // Document converter support (DOCX, ODT, etc. — also PDF fallback if converter exists).
-        $converter = new \core_files\converter();
-        if ($converter->can_convert_storedfile_to($file, 'txt')) {
-            return true;
-        }
-
-        return false;
+        return in_array('.' . self::get_extension($file), $this->get_supported_types(), true);
     }
 
     /**
-     * Get a formatted list of all file extensions supported for text extraction.
+     * Get a formatted list of all file extensions supported for text extraction, e.g. to show it to users.
      *
-     * Collects supported formats from three sources:
-     * - Always available: txt (plain text, no AI needed).
-     * - AI backend ITT: images, PDF, and connector-declared MIME types.
-     * - Document converter: common document formats convertible to txt.
-     *
-     * @return string Comma-separated list of uppercase extensions (e.g. "DOC, DOCX, PDF, PNG, TXT").
+     * @return string Comma-separated list of uppercase extensions (e.g. "DOC, DOCX, PDF, PNG, TXT"),
+     *     see {@see self::get_supported_types()}.
      */
     public function get_supported_extensions(): string {
-        // Plain text is always supported.
-        $mimetypes = self::TEXT_MIMETYPES;
+        return implode(', ', array_map(
+            static fn(string $type): string => strtoupper(ltrim($type, '.')),
+            $this->get_supported_types(),
+        ));
+    }
 
-        // Add AI backend types if ITT is available.
+    /**
+     * Return the file extensions supported for text extraction, e.g. as accepted types of file pickers.
+     *
+     * A file type is supported if at least one extraction path exists:
+     * - Plain text (TXT, CSV): always supported (read directly, no AI needed).
+     * - Images/PDF: supported if the AI backend has ITT configured.
+     * - Connector-native types: supported if the backend declares them.
+     * - Convertible types: supported if a core_files converter can convert them to text.
+     *
+     * @return string[] The extensions with leading dot (e.g. ".pdf"), sorted.
+     */
+    public function get_supported_types(): array {
         $backend = $this->get_backend();
+        $extensions = self::TEXT_EXTENSIONS;
         if ($backend->is_itt_available()) {
-            $mimetypes = array_merge($mimetypes, self::IMAGE_MIMETYPES);
-            $mimetypes[] = 'application/pdf';
+            $extensions = array_merge($extensions, self::IMAGE_EXTENSIONS, ['pdf']);
         }
 
-        // Add types natively supported by the backend's connector.
-        $mimetypes = array_merge($mimetypes, $backend->get_natively_supported_mimetypes());
-
-        // Convert MIME types to file extensions.
-        $mimetypes = array_unique($mimetypes);
-        $typesarray = get_mimetypes_array();
-        $extensions = [];
-        foreach ($mimetypes as $mimetype) {
-            foreach ($typesarray as $ext => $info) {
-                if ($info['type'] === $mimetype) {
-                    $extensions[] = strtoupper($ext);
-                    break;
-                }
+        // Types natively supported by the backend's connector, with all extensions of their MIME types.
+        foreach ($backend->get_natively_supported_mimetypes() as $mimetype) {
+            foreach (file_get_typegroup('extension', $mimetype) as $extension) {
+                $extensions[] = ltrim($extension, '.');
             }
         }
 
-        // Add document formats supported by enabled converter plugins.
         $converter = new \core_files\converter();
-        foreach (self::DOCUMENT_EXTENSIONS as $ext) {
-            if ($converter->can_convert_format_to($ext, 'txt')) {
-                $extensions[] = strtoupper($ext);
+        foreach (self::DOCUMENT_EXTENSIONS as $extension) {
+            if ($converter->can_convert_format_to($extension, 'txt')) {
+                $extensions[] = $extension;
             }
         }
 
         $extensions = array_unique($extensions);
         sort($extensions);
-        return implode(', ', $extensions);
+        return array_map(static fn(string $extension): string => '.' . $extension, $extensions);
+    }
+
+    /**
+     * Return the lowercase extension of a file.
+     *
+     * @param stored_file $file The file.
+     * @return string The extension without dot, empty if the file name has none.
+     */
+    private static function get_extension(stored_file $file): string {
+        return \core_text::strtolower(pathinfo($file->get_filename(), PATHINFO_EXTENSION));
     }
 
 
@@ -342,8 +316,8 @@ class document_extractor {
         int $contextid,
         ?int $userid
     ): string {
-        // Plain text: read directly.
-        if (in_array($mimetype, self::TEXT_MIMETYPES)) {
+        // Plain text: read directly. Decided by the extension, as other text formats share the MIME type text/plain.
+        if (in_array(self::get_extension($file), self::TEXT_EXTENSIONS, true)) {
             return $this->extract_from_text_file($file);
         }
 

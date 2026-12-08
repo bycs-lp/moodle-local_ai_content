@@ -23,22 +23,31 @@
  */
 
 import {
+    type MouseEvent,
     type RefObject,
+    use,
     useEffect,
     useRef,
     useState,
 } from 'react';
 import {createPortal} from 'react-dom';
+import {Button, Link} from '@moodlehq/design-system';
 import {
     createDocument,
     deleteDocument,
     getSourceOverview,
     updateDocument,
 } from '../api/sources';
-import type {DocumentFields, DocumentSource} from '../api/types';
+import type {
+    DocumentFields,
+    DocumentInput,
+    DocumentSource,
+    UploadedFile,
+} from '../api/types';
 import {escapeHtml} from '../modal';
-import {pluginString} from '../strings';
+import {COMPONENT, pluginString} from '../strings';
 import {useModal} from '../useModal';
+import {chooseDocumentFile} from './chooseDocumentFile';
 import type {Scope} from './helpers';
 import type {SourceOverviewHandle} from './useSourceOverview';
 import {requireAsync} from '@moodle/lms/core/amd';
@@ -50,6 +59,10 @@ import {getString} from '@moodle/lms/core/stringUtils';
 type DocumentDraft = DocumentFields & {
     id: number | null;
     scope: Scope;
+    /** The current file of a document created from a file, null for a plain text document. */
+    file: {name: string; url: string} | null;
+    /** The file chosen in the modal, which replaces the content or the current file when saving. */
+    upload: UploadedFile | null;
 };
 
 /** The parts of the AMD module core/notification used here, see modal.ts for why AMD modules are typed locally. */
@@ -58,16 +71,88 @@ type NotificationModule = {
 };
 
 /**
+ * Build the fields sent to the REST API: the chosen file, otherwise the content of plain text documents.
+ *
+ * @param draft The edited document.
+ * @returns The fields of the document.
+ */
+const toInput = ({name, description, content, file, upload}: DocumentDraft): DocumentInput => {
+    if (upload !== null) {
+        return {name, description, draftItemId: upload.draftItemId};
+    }
+
+    // The content of a document created from a file is extracted from the file.
+    return file === null ? {name, description, content} : {name, description};
+};
+
+/**
+ * Renders the file of a document: the current or chosen file with the action to choose another one, and the hints on
+ * documents created from a file.
+ */
+function DocumentFile({draft, onChoose, onRemove}: {
+    draft: DocumentDraft;
+    onChoose: (trigger: HTMLElement) => void;
+    onRemove: () => void;
+}) {
+    const hasFile = draft.file !== null || draft.upload !== null;
+    return (
+        <div className='mb-3'>
+            <div className='form-label'><MoodleString identifier='documentfile' component={COMPONENT} /></div>
+            <div className='d-flex flex-wrap align-items-center gap-2'>
+                {draft.upload !== null && <span>{draft.upload.fileName}</span>}
+                {draft.upload === null && draft.file !== null && (
+                    <Link
+                        href={draft.file.url}
+                        label={draft.file.name}
+                        aria-label={use(pluginString('manager_documentfile_download', draft.file.name))}
+                        startIcon={<i className='icon fa fa-download' aria-hidden='true' />}
+                    />
+                )}
+                <Button
+                    variant='outline-secondary'
+                    size='md'
+                    label={use(pluginString(hasFile ? 'manager_documentfile_replace' : 'manager_documentfile_choose'))}
+                    startIcon={<i className='icon fa fa-upload' aria-hidden='true' />}
+                    onClick={(event: MouseEvent<HTMLButtonElement>) => {
+                        onChoose(event.currentTarget);
+                    }}
+                />
+                {draft.upload !== null && (
+                    <Button
+                        variant='ghost'
+                        size='md'
+                        label={use(pluginString('manager_documentfile_remove'))}
+                        onClick={onRemove}
+                    />
+                )}
+            </div>
+            {hasFile && (
+                <>
+                    <div className='form-text'>
+                        <MoodleString identifier='manager_documentfile_hint' component={COMPONENT} />
+                    </div>
+                    <div className='alert alert-warning mt-2 mb-0' role='note'>
+                        <MoodleString identifier='manager_documentfile_visibility' component={COMPONENT} />
+                    </div>
+                </>
+            )}
+        </div>
+    );
+}
+
+/**
  * Renders the fields of a document, shown in the document modal.
  */
-function DocumentForm({draft, showValidation, error, nameReference, onChange}: {
+function DocumentForm({draft, showValidation, error, nameReference, onChange, onChooseFile}: {
     draft: DocumentDraft;
     showValidation: boolean;
     error: string | null;
     nameReference: RefObject<HTMLInputElement | null>;
     onChange: (draft: DocumentDraft) => void;
+    onChooseFile: (trigger: HTMLElement) => void;
 }) {
     const nameInvalid = showValidation && draft.name.trim() === '';
+    const hasFile = draft.file !== null || draft.upload !== null;
 
     return (
         <>
@@ -106,20 +191,29 @@ function DocumentForm({draft, showValidation, error, nameReference, onChange}: {
                     }}
                 />
             </div>
-            <div className='mb-3'>
-                <label className='form-label' htmlFor='local_ai_content-document-content'>
-                    <MoodleString identifier='content' />
-                </label>
-                <textarea
-                    id='local_ai_content-document-content'
-                    className='form-control'
-                    rows={10}
-                    value={draft.content}
-                    onChange={event => {
-                        onChange({...draft, content: event.target.value});
-                    }}
-                />
-            </div>
+            <DocumentFile
+                draft={draft}
+                onChoose={onChooseFile}
+                onRemove={() => {
+                    onChange({...draft, upload: null});
+                }}
+            />
+            {!hasFile && (
+                <div className='mb-3'>
+                    <label className='form-label' htmlFor='local_ai_content-document-content'>
+                        <MoodleString identifier='content' />
+                    </label>
+                    <textarea
+                        id='local_ai_content-document-content'
+                        className='form-control'
+                        rows={10}
+                        value={draft.content}
+                        onChange={event => {
+                            onChange({...draft, content: event.target.value});
+                        }}
+                    />
+                </div>
+            )}
             {error !== null && <div className='alert alert-danger mb-0' role='alert'>{error}</div>}
         </>
     );
@@ -169,7 +263,8 @@ export function useDocumentDialog(contextId: number, overview: SourceOverviewHan
             return;
         }
 
-        const {id, scope, ...fields} = draft;
+        const {id, scope} = draft;
+        const fields = toInput(draft);
         const saved = await overview.runAction(async () => {
             if (id === null) {
                 await createDocument(contextId, scope, fields);
@@ -182,6 +277,17 @@ export function useDocumentDialog(contextId: number, overview: SourceOverviewHan
         if (saved) {
             await modal.close();
         }
+    };
+
+    const chooseFile = (trigger: HTMLElement) => {
+        void chooseDocumentFile(contextId, trigger, upload => {
+            // The name of the file without extension is the default name of the document.
+            setDraft(current => current && {
+                ...current,
+                upload,
+                name: current.name.trim() === '' ? upload.fileName.replace(/\.[^.]*$/u, '') : current.name,
+            });
+        });
     };
 
     useEffect(() => {
@@ -223,12 +329,18 @@ export function useDocumentDialog(contextId: number, overview: SourceOverviewHan
         isOpen: modal.bodyRoot !== null,
         openCreate(scope: Scope) {
             void open({
-                id: null, scope, name: '', description: '', content: '',
+                id: null, scope, name: '', description: '', content: '', file: null, upload: null,
             });
         },
-        openEdit({id, name, description, content}: DocumentSource, scope: Scope) {
+        openEdit({id, name, description, content, fileName, fileUrl}: DocumentSource, scope: Scope) {
             void open({
-                id, scope, name, description, content,
+                id,
+                scope,
+                name,
+                description,
+                content,
+                file: fileName !== null && fileUrl !== null ? {name: fileName, url: fileUrl} : null,
+                upload: null,
             });
         },
         confirmDelete(document: DocumentSource) {
@@ -241,6 +353,7 @@ export function useDocumentDialog(contextId: number, overview: SourceOverviewHan
                 error={overview.error}
                 nameReference={nameReference}
                 onChange={setDraft}
+                onChooseFile={chooseFile}
             />,
             modal.bodyRoot,
         ),

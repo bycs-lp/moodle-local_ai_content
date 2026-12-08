@@ -150,7 +150,14 @@ local_ai_manager (infrastructure): embedding purpose/tool, vecstore subplugins (
 
 Source types (`source::TYPE_*`):
 - `module`: course activity (`cmid`, `contextid` = course context).
-- `document`: manually entered text (course or system context = global).
+- `document`: manually entered text or an uploaded file (course or system context = global).
+  The file of a document is chosen with the file picker in the modal form `form\document_file_form`, which only returns
+  the draft item id; the document dialog sends it as `draftItemId` to the REST API. `local\document_file_service` keeps
+  the file in the file area `document` (itemid = source id) and resets `content`. The indexing task extracts the text
+  into `content` with `document_extractor` before indexing (extracted once, until the file is replaced); the content
+  of a document with a file is read-only. The file is served by `local_ai_content_pluginfile()` to users who may manage
+  or use the document, backed up and restored with the course documents and deleted with the source. It is course
+  content like the file of `mod_resource`, so the privacy provider does not export it.
 - `external`: existing vectors in the collection `externalcollection` of a vecstore, created with `externalmodel`,
   identified by `externalfilter` (JSON).
 
@@ -173,7 +180,7 @@ management shows a summarized status (failed > running > queued > indexed) plus 
 | Indexing | `local\index_service` (start/stop/release/delete, indexing availability), `task\index_source_adhoc`, `task\delete_vectors_adhoc`, `local\indexer_manager` (chunk, embed, store), `local\index_state` (status DTO for the frontend) |
 | Extraction | `cm_content_extractor` + `contentextractor\cm_content_{page,label,book,lesson,resource,folder}`, `document_extractor` (files → text via ITT backend `local\backend\*`, cached) |
 | Retrieval | `local\rag_manager`, `local\search_query_builder`, `local\source_access`, `local\rag_result`, `local\source_reference` |
-| Selection/management | `local\source_selection_service`, `local\source_management_service` (module/document sources of a course) |
+| Selection/management | `local\source_selection_service`, `local\source_management_service` (module/document sources of a course), `local\document_file_service` (files of documents), `form\document_file_form` |
 | Access | `local\access_guard` (enforces capabilities for the current user, HTTP 403), `local\source_access` (may a user retrieve from a source) |
 | Hooks | `local\hook_callbacks` (DI, `vecstore_usage`, `before_vecstore_instance_deleted`, `additional_request_options`, `additional_prompt_context`, `before_course_deleted`) |
 | Events | `local\observer` (`course_module_deleted`, content change events of the extractors) |

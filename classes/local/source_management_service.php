@@ -57,6 +57,8 @@ class source_management_service {
         private readonly index_status_service $statusservice,
         /** @var source_deletion_service Service deleting sources. */
         private readonly source_deletion_service $deletionservice,
+        /** @var document_file_service Service managing the files of documents. */
+        private readonly document_file_service $fileservice,
     ) {
     }
 
@@ -121,14 +123,17 @@ class source_management_service {
     /**
      * Create a document source in the course or, with the required capability, as global document.
      *
-     * New documents are shared with AI right away, see {@see self::set_enabled()}.
+     * New documents are shared with AI right away, see {@see self::set_enabled()}. A document created from a file gets its
+     * content from the file when it is indexed, see {@see document_file_service}.
      *
      * @param \core\context\course $coursecontext The context of the course whose sources are managed.
      * @param string $scope One of the SCOPE_* constants.
      * @param string $name The name of the document.
      * @param string $description The description of the document.
-     * @param string $content The plain text content of the document.
+     * @param string $content The plain text content of the document, empty for a document created from a file.
+     * @param ?int $draftitemid The draft area containing the file of the document, null for a plain text document.
      * @return source The created document source.
+     * @throws validation_failed_exception If the scope, the file or the content is invalid.
      */
     public function create_document(
         \core\context\course $coursecontext,
@@ -136,15 +141,27 @@ class source_management_service {
         string $name,
         string $description,
         string $content,
+        ?int $draftitemid = null,
     ): source {
+        $contextid = $this->resolve_document_contextid($coursecontext, $scope);
+        if ($draftitemid !== null) {
+            if ($content !== '') {
+                throw new validation_failed_exception('content', validation_failed_exception::CODE_READONLY);
+            }
+            $this->fileservice->get_valid_draft_file($coursecontext, $draftitemid);
+        }
+
         $documentsource = new source();
-        $documentsource->set_contextid($this->resolve_document_contextid($coursecontext, $scope));
+        $documentsource->set_contextid($contextid);
         $documentsource->set_sourcetype(source::TYPE_DOCUMENT);
         $documentsource->set_name($name);
         $documentsource->set_description($description);
         $documentsource->set_content($content);
         $documentsource->set_enabled(false);
         $documentsource->store();
+        if ($draftitemid !== null) {
+            $this->fileservice->save_draft_file($documentsource, $draftitemid);
+        }
         $this->set_enabled(
             [$documentsource],
             true,
@@ -154,14 +171,17 @@ class source_management_service {
     }
 
     /**
-     * Update a document source and re-index it if its content changed while indexing is switched on.
+     * Update a document source and re-index it if its content or file changed while indexing is switched on.
      *
      * @param \core\context\course $coursecontext The context of the course whose sources are managed.
      * @param source $source The source of the course or global document.
      * @param ?string $name The new name, null to keep the current one.
      * @param ?string $description The new description, null to keep the current one.
-     * @param ?string $content The new content, null to keep the current one.
-     * @throws validation_failed_exception If a field of an activity source is changed, which is read from the activity.
+     * @param ?string $content The new content, null to keep the current one. The content of a document created from a file
+     *     is extracted from the file and cannot be changed.
+     * @param ?int $draftitemid The draft area containing the new file of the document, null to keep the current file.
+     * @throws validation_failed_exception If a field of an activity source, the content of a document with a file or an
+     *     invalid file is given.
      */
     public function update_document(
         \core\context\course $coursecontext,
@@ -169,18 +189,28 @@ class source_management_service {
         ?string $name,
         ?string $description,
         ?string $content,
+        ?int $draftitemid = null,
     ): void {
         $this->require_source_of_course($coursecontext, $source);
         if ($source->get_sourcetype() !== source::TYPE_DOCUMENT) {
-            $fields = array_filter(['name' => $name, 'description' => $description, 'content' => $content], 'is_string');
+            $fields = array_filter(
+                ['name' => $name, 'description' => $description, 'content' => $content, 'draftItemId' => $draftitemid],
+                static fn(string|int|null $value): bool => $value !== null,
+            );
             if (!empty($fields)) {
                 throw new validation_failed_exception(array_key_first($fields), validation_failed_exception::CODE_READONLY);
             }
             return;
         }
         $this->accessguard->require_document_manage_access($coursecontext, $source);
+        if ($content !== null && ($draftitemid !== null || $this->fileservice->get_file($source) !== null)) {
+            throw new validation_failed_exception('content', validation_failed_exception::CODE_READONLY);
+        }
+        if ($draftitemid !== null) {
+            $this->fileservice->get_valid_draft_file($coursecontext, $draftitemid);
+        }
 
-        $contentchanged = $content !== null && (string) $source->get_content() !== $content;
+        $contentchanged = $draftitemid !== null || ($content !== null && (string) $source->get_content() !== $content);
 
         if ($name !== null) {
             $source->set_name($name);
@@ -192,6 +222,9 @@ class source_management_service {
             $source->set_content($content);
         }
         $source->store();
+        if ($draftitemid !== null) {
+            $this->fileservice->save_draft_file($source, $draftitemid);
+        }
 
         if ($contentchanged && $this->statusservice->get_state($source)->has_index()) {
             $this->indexservice->reindex_changed_source($source);
@@ -241,7 +274,7 @@ class source_management_service {
      */
     public function get_source_item(\core\context\course $coursecontext, source $source): array {
         $this->require_source_of_course($coursecontext, $source);
-        return $this->build_source_item($source, $this->statusservice->get_state($source));
+        return $this->build_source_item($source, $this->statusservice->get_state($source), $this->fileservice->get_file($source));
     }
 
     /**
@@ -249,9 +282,10 @@ class source_management_service {
      *
      * @param source $source The source.
      * @param index_state $state The index state of the source.
-     * @return array The source with its index state and whether the current user may edit it.
+     * @param ?\stored_file $file The file of a document created from a file, null otherwise.
+     * @return array The source with its index state, its file and whether the current user may edit it.
      */
-    private function build_source_item(source $source, index_state $state): array {
+    private function build_source_item(source $source, index_state $state, ?\stored_file $file): array {
         $isdocument = $source->get_sourcetype() === source::TYPE_DOCUMENT;
         return [
             'id' => $source->get_id(),
@@ -262,6 +296,8 @@ class source_management_service {
             'description' => (string) $source->get_description(),
             // The content of activities is read from the activity, it is not stored in the source.
             'content' => $isdocument ? (string) $source->get_content() : null,
+            'fileName' => $file?->get_filename(),
+            'fileUrl' => $file === null ? null : $this->fileservice->get_file_url($file)->out(false),
             'enabled' => $source->get_enabled(),
             'canEdit' => $isdocument
                 && ($source->get_contextid() !== SYSCONTEXTID || $this->accessguard->can_manage_global_sources()),
@@ -322,9 +358,14 @@ class source_management_service {
             static fn(source $source): bool => $source->get_sourcetype() === source::TYPE_DOCUMENT
         );
         $states = $this->statusservice->get_states($sources);
+        $files = $this->fileservice->get_files($sources);
         $rows = [];
         foreach ($sources as $documentsource) {
-            $rows[] = $this->build_source_item($documentsource, $states[$documentsource->get_id()]);
+            $rows[] = $this->build_source_item(
+                $documentsource,
+                $states[$documentsource->get_id()],
+                $files[$documentsource->get_id()] ?? null,
+            );
         }
 
         usort($rows, static fn(array $a, array $b): int => strcmp($a['name'], $b['name']));

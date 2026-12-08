@@ -23,7 +23,7 @@
  */
 
 import {request, send} from './client';
-import type {DocumentFields, SourceOverview} from './types';
+import type {DocumentInput, SourceOverview} from './types';
 
 /**
  * Load the source overview of a course.
@@ -60,9 +60,9 @@ export const setSharing = async (
  *
  * @param contextId The context of the course.
  * @param scope Whether the document belongs to the course or is global.
- * @param fields The name, description and content of the document.
+ * @param fields The name, description and content or file of the document.
  */
-export const createDocument = async (contextId: number, scope: 'course' | 'global', fields: DocumentFields): Promise<void> => {
+export const createDocument = async (contextId: number, scope: 'course' | 'global', fields: DocumentInput): Promise<void> => {
     // The caller reloads the source overview, so the created document in the response is not needed.
     await send('POST', `contexts/${contextId}/sources`, {body: {scope, ...fields}});
 };
@@ -72,9 +72,9 @@ export const createDocument = async (contextId: number, scope: 'course' | 'globa
  *
  * @param contextId The context of the course.
  * @param sourceId The document source to update.
- * @param fields The new name, description and content of the document.
+ * @param fields The new name, description and content or file of the document.
  */
-export const updateDocument = async (contextId: number, sourceId: number, fields: DocumentFields): Promise<void> => {
+export const updateDocument = async (contextId: number, sourceId: number, fields: DocumentInput): Promise<void> => {
     // The caller reloads the source overview, so the updated document in the response is not needed.
     await send('PATCH', `contexts/${contextId}/sources/${sourceId}`, {body: fields});
 };

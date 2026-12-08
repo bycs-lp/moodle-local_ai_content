@@ -17,6 +17,7 @@
 namespace local_ai_content\task;
 
 use local_ai_content\local\access_guard;
+use local_ai_content\local\document_file_service;
 use local_ai_content\local\embedding_model_resolver;
 use local_ai_content\local\indexer_manager;
 use local_ai_content\local\model_index;
@@ -24,6 +25,8 @@ use local_ai_content\local\source;
 
 /**
  * Adhoc task indexing a single source with one embedding model.
+ *
+ * The text of documents created from a file is extracted first if it has not been extracted yet.
  *
  * The task runs as the user who started the indexing, the embedding requests are made with their AI tool. The task always
  * leaves the index in a terminal state (indexed or failed) so the frontend never has to guess what happened.
@@ -79,6 +82,14 @@ class index_source_adhoc extends \core\task\adhoc_task {
                     '',
                     $index->get_embeddingmodel()
                 );
+            }
+
+            // The text of a document created from a file is extracted once, before its first indexing.
+            $fileservice = \core\di::get(document_file_service::class);
+            if ($fileservice->has_pending_extraction($source)) {
+                $this->progress->update_full(20, get_string('indexingstatus_extracting', 'local_ai_content'));
+                $fileservice->extract_text($source);
+                $this->progress->update_full(50, get_string('indexingstatus_running', 'local_ai_content'));
             }
 
             \core\di::get(indexer_manager::class)->index_single_source($source, $index, new \local_ai_manager\manager('embedding'));

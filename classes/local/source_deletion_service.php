@@ -42,6 +42,8 @@ class source_deletion_service {
         private readonly \core\clock $clock,
         /** @var source_selection_store Store of the source selections of contexts. */
         private readonly source_selection_store $selectionstore,
+        /** @var document_file_service Service managing the files of documents. */
+        private readonly document_file_service $fileservice,
     ) {
     }
 
@@ -206,7 +208,7 @@ class source_deletion_service {
     }
 
     /**
-     * Delete sources together with their context selections and queue the deletion of their vectors.
+     * Delete sources together with their context selections and files and queue the deletion of their vectors.
      *
      * The vectors are deleted by adhoc tasks, so an unreachable vector store neither blocks nor breaks the deletion of
      * courses or course modules. Queued indexing tasks of the deleted sources become no-ops. External sources are never
@@ -219,8 +221,18 @@ class source_deletion_service {
         global $DB;
 
         $sourceidsbyvecstore = [];
-        $records = $DB->get_recordset_select('local_ai_content_sources', $select, $params, 'id', 'id, sourcetype, vecstoreid');
+        $documentcontextids = [];
+        $records = $DB->get_recordset_select(
+            'local_ai_content_sources',
+            $select,
+            $params,
+            'id',
+            'id, contextid, sourcetype, vecstoreid',
+        );
         foreach ($records as $record) {
+            if ($record->sourcetype === source::TYPE_DOCUMENT) {
+                $documentcontextids[(int) $record->id] = (int) $record->contextid;
+            }
             // External vectors are not ours, sources not bound to a vector store have no vectors.
             if ($record->sourcetype === source::TYPE_EXTERNAL || $record->vecstoreid === null) {
                 continue;
@@ -239,6 +251,7 @@ class source_deletion_service {
         $DB->delete_records_select('local_ai_content_selection', $sourcesubselect, $params);
         $DB->delete_records_select('local_ai_content_index', $sourcesubselect, $params);
         $DB->delete_records_select('local_ai_content_sources', $select, $params);
+        $this->fileservice->delete_files($documentcontextids);
         $transaction->allow_commit();
     }
 }

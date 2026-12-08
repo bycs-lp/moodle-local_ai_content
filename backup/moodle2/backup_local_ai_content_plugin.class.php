@@ -14,14 +14,16 @@
 // You should have received a copy of the GNU General Public License
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
+use local_ai_content\local\document_file_service;
 use local_ai_content\local\source;
 
 /**
  * Backs up the sources and source selections of courses and activities.
  *
- * The course level contains the course documents and the selections of the course context and of the blocks placed in it,
- * the module level the source of the course module and the selections of the module context and of the blocks placed in
- * it. Vectors, index states and the vector store binding are never backed up, restored sources are not indexed.
+ * The course level contains the course documents with their files and the selections of the course context and of the
+ * blocks placed in it, the module level the source of the course module and the selections of the module context and of
+ * the blocks placed in it. Vectors, index states and the vector store binding are never backed up, restored sources are
+ * not indexed.
  *
  * @package    local_ai_content
  * @copyright  2026 ISB Bayern
@@ -55,6 +57,7 @@ class backup_local_ai_content_plugin extends backup_local_plugin {
             ['contextid' => backup::VAR_CONTEXTID, 'document' => backup_helper::is_sqlparam(source::TYPE_DOCUMENT)],
         );
         $document->annotate_ids('user', 'usermodified');
+        $document->annotate_files('local_ai_content', document_file_service::FILEAREA, 'id');
 
         $this->add_selections($wrapper);
         return $plugin;

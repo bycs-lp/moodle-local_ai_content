@@ -142,6 +142,71 @@ final class sources_test extends api_route_testcase {
     }
 
     /**
+     * A document created from a file has the file and gets its content from the file when it is indexed.
+     */
+    public function test_create_source_from_file(): void {
+        /** @var \local_ai_content_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_ai_content');
+        $response = $this->send_json('POST', "/contexts/{$this->contextid}/sources", [
+            'scope' => 'course',
+            'name' => 'Notes',
+            'draftItemId' => $generator->create_draft_file('notes.txt', 'Text of the file'),
+        ]);
+
+        $this->assert_valid_response($response, 201);
+        $payload = $this->decode_response($response);
+        $this->assertSame('notes.txt', $payload->fileName);
+        $this->assertStringContainsString("/local_ai_content/document/{$payload->id}/notes.txt", $payload->fileUrl);
+        $this->assertSame('', $payload->content);
+    }
+
+    /**
+     * A document cannot get a content and a file at the same time, and the content of a document with a file is read-only.
+     */
+    public function test_content_of_source_with_file(): void {
+        /** @var \local_ai_content_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_ai_content');
+        $response = $this->send_json('POST', "/contexts/{$this->contextid}/sources", [
+            'scope' => 'course',
+            'name' => 'Notes',
+            'content' => 'Content',
+            'draftItemId' => $generator->create_draft_file('notes.txt', 'Text of the file'),
+        ]);
+        $this->assert_valid_response($response, 422);
+        $this->assertSame('fieldreadonly', $this->decode_response($response)->details[0]->code);
+
+        $response = $this->send_json('PATCH', "/contexts/{$this->contextid}/sources/{$this->document->get_id()}", [
+            'draftItemId' => $generator->create_draft_file('other.txt', 'Other text'),
+        ]);
+        $this->assert_valid_response($response);
+        $this->assertSame('other.txt', $this->decode_response($response)->fileName);
+
+        $response = $this->send_json(
+            'PATCH',
+            "/contexts/{$this->contextid}/sources/{$this->document->get_id()}",
+            ['content' => 'New content'],
+        );
+        $this->assert_valid_response($response, 422);
+        $this->assertSame('content', $this->decode_response($response)->details[0]->field);
+    }
+
+    /**
+     * An empty draft area is answered with 422.
+     */
+    public function test_create_source_without_file(): void {
+        $response = $this->send_json('POST', "/contexts/{$this->contextid}/sources", [
+            'scope' => 'course',
+            'name' => 'Notes',
+            'draftItemId' => file_get_unused_draft_itemid(),
+        ]);
+
+        $this->assert_valid_response($response, 422);
+        $details = $this->decode_response($response)->details;
+        $this->assertSame('draftItemId', $details[0]->field);
+        $this->assertSame('fieldrequired', $details[0]->code);
+    }
+
+    /**
      * The given fields of a document are updated, the others are kept.
      */
     public function test_update_source(): void {

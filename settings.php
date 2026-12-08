@@ -94,6 +94,15 @@ if ($hassiteconfig) {
         PARAM_INT
     ));
 
+    // Maximum size of a file a document source is created from, additionally limited by the site and course limits.
+    $settings->add(new admin_setting_configselect(
+        'local_ai_content/documentmaxbytes',
+        get_string('documentmaxbytes', 'local_ai_content'),
+        get_string('documentmaxbytes_desc', 'local_ai_content'),
+        0,
+        get_max_upload_sizes($CFG->maxbytes)
+    ));
+
     $ADMIN->add('local_ai_content_category', $settings);
 
     // Test extraction admin page.

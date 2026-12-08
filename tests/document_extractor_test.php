@@ -428,6 +428,75 @@ final class document_extractor_test extends \advanced_testcase {
     }
 
     /**
+     * Test that get_supported_extensions lists every supported extension once.
+     */
+    public function test_get_supported_extensions_lists_all_extensions(): void {
+        $this->resetAfterTest();
+        $ext = $this->get_extractor()->get_supported_extensions();
+        // The list is built from the supported extensions, not from one extension per MIME type.
+        $this->assertStringContainsString('TXT', $ext);
+        $this->assertStringContainsString('CSV', $ext);
+        $this->assertStringContainsString('JPG', $ext);
+        $this->assertStringContainsString('JPEG', $ext);
+        $this->assertStringNotContainsString('APPLESCRIPT', $ext);
+    }
+
+    /**
+     * Test that get_supported_types returns extensions, including images and PDF when ITT is available.
+     */
+    public function test_get_supported_types(): void {
+        $this->resetAfterTest();
+        $types = $this->get_extractor()->get_supported_types();
+        $this->assertContains('.txt', $types);
+        $this->assertContains('.pdf', $types);
+        $this->assertContains('.png', $types);
+    }
+
+    /**
+     * Test that get_supported_types lists no images and no PDF when ITT is not available.
+     */
+    public function test_get_supported_types_without_itt(): void {
+        $this->resetAfterTest();
+        $this->inject_backend_with_itt(false);
+        $types = $this->get_extractor()->get_supported_types();
+        $this->assertContains('.txt', $types);
+        $this->assertNotContains('.pdf', $types);
+        $this->assertNotContains('.png', $types);
+    }
+
+    /**
+     * Data provider for test_is_file_supported_text_formats.
+     *
+     * @return array Datasets with the file name, the MIME type and whether the file is supported.
+     */
+    public static function is_file_supported_text_formats_provider(): array {
+        return [
+            'plain text' => ['filename' => 'notes.txt', 'mimetype' => 'text/plain', 'expected' => true],
+            'csv' => ['filename' => 'data.csv', 'mimetype' => 'text/csv', 'expected' => true],
+            'uppercase extension' => ['filename' => 'NOTES.TXT', 'mimetype' => 'text/plain', 'expected' => true],
+            // Source code shares the MIME type text/plain, but is no document.
+            'source code' => ['filename' => 'script.php', 'mimetype' => 'text/plain', 'expected' => false],
+            // Markup is only supported with a document converter, there is none in tests.
+            'html' => ['filename' => 'page.html', 'mimetype' => 'text/html', 'expected' => false],
+            'rtf' => ['filename' => 'letter.rtf', 'mimetype' => 'text/rtf', 'expected' => false],
+        ];
+    }
+
+    /**
+     * Test that only plain text files are read directly, markup and source code are not supported without converter.
+     *
+     * @param string $filename The file name.
+     * @param string $mimetype The MIME type.
+     * @param bool $expected Whether the file is supported.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('is_file_supported_text_formats_provider')]
+    public function test_is_file_supported_text_formats(string $filename, string $mimetype, bool $expected): void {
+        $this->resetAfterTest();
+        $file = $this->create_test_file($filename, 'Content', $mimetype);
+        $this->assertSame($expected, $this->get_extractor()->is_file_supported($file));
+    }
+
+    /**
      * Test extraction of an empty text file.
      */
     public function test_extract_empty_text_file(): void {

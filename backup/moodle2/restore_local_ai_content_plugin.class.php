@@ -15,6 +15,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 use local_ai_content\local\backup\restore_source_service;
+use local_ai_content\local\document_file_service;
 
 /**
  * Restores the sources and source selections of courses and activities.
@@ -81,7 +82,18 @@ class restore_local_ai_content_plugin extends restore_local_plugin {
             $this->resolve_usermodified((int) $data->usermodified),
             (int) $this->task->get_target() !== backup::TARGET_NEW_COURSE,
         );
-        $this->set_mapping(self::MAPPING_SOURCE, $data->id, $newid);
+        // The files are restored into the file area of the restored document, see after_execute_course().
+        $this->set_mapping(self::MAPPING_SOURCE, $data->id, $newid, true);
+    }
+
+    /**
+     * Restore the files of the restored course documents.
+     *
+     * Files of reused documents are only added if the document has no file with the same name, so a reused document keeps
+     * its file.
+     */
+    public function after_execute_course(): void {
+        $this->add_related_files('local_ai_content', document_file_service::FILEAREA, self::MAPPING_SOURCE);
     }
 
     /**

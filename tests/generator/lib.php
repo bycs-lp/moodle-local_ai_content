@@ -105,4 +105,26 @@ class local_ai_content_generator extends testing_module_generator {
         $index->store();
         return $index;
     }
+
+    /**
+     * Create a draft area of the current user containing one file, as uploaded with the file picker.
+     *
+     * @param string $filename The name of the file, its extension determines the mimetype.
+     * @param string $content The content of the file.
+     * @return int The draft item id.
+     */
+    public function create_draft_file(string $filename, string $content): int {
+        global $USER;
+
+        $draftitemid = file_get_unused_draft_itemid();
+        get_file_storage()->create_file_from_string([
+            'contextid' => \core\context\user::instance($USER->id)->id,
+            'component' => 'user',
+            'filearea' => 'draft',
+            'itemid' => $draftitemid,
+            'filepath' => '/',
+            'filename' => $filename,
+        ], $content);
+        return $draftitemid;
+    }
 }
