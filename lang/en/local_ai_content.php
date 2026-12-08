@@ -120,6 +120,7 @@ $string['manager_noactivities'] = 'This course has no activities of a supported 
 $string['manager_sharesource'] = 'Share "{$a}" with AI';
 $string['manager_statuschanged'] = '{$a->name}: {$a->status}';
 $string['manager_statuschangedcount'] = 'The status of {$a} sources has changed.';
+$string['managesources_personaldatainfo'] = 'Whenever you share content with AI, its information can be sent to AI systems when AI features are used, for example as context for a question in the AI chat. Please check carefully before sharing whether the content contains personal data (such as names, grades or other information about students or colleagues). Ideally, only share content without any personal data.';
 $string['managesourcespage'] = 'Manage AI sources';
 $string['pluginname'] = 'AI Content Manager';
 $string['preview_empty'] = 'No text available.';

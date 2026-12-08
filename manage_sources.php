@@ -40,5 +40,10 @@ $PAGE->set_title(get_string('managesourcespage', 'local_ai_content'));
 $PAGE->set_heading(format_string($course->fullname, true, ['context' => $context]));
 
 echo $OUTPUT->header();
+echo $OUTPUT->notification(
+    get_string('managesources_personaldatainfo', 'local_ai_content'),
+    \core\output\notification::NOTIFY_INFO,
+    closebutton: false,
+);
 echo \core\output\html_writer::react_component('@moodle/lms/local_ai_content/SourceManager', ['contextId' => $context->id]);
 echo $OUTPUT->footer();
