@@ -128,7 +128,7 @@ function TableHeader({ checkbox, firstColumnIdentifier }) {
 __name(TableHeader, "TableHeader");
 function GroupHeader({ titleIdentifier, children }) {
   return /* @__PURE__ */ jsxDEV("div", { className: "d-flex align-items-center gap-2 pb-1 mb-2 border-bottom", children: [
-    /* @__PURE__ */ jsxDEV("h2", { className: "h5 mb-0 flex-grow-1", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: titleIdentifier, component: COMPONENT }, void 0, false, {
+    /* @__PURE__ */ jsxDEV("h3", { className: "h5 mb-0 flex-grow-1", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: titleIdentifier, component: COMPONENT }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/Controls.tsx",
       lineNumber: 114,
       columnNumber: 49

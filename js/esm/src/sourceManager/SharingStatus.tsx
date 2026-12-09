@@ -55,9 +55,7 @@ export function SharingStatus({state, indexingAvailable, disabled, onIndex}: {
     onIndex: () => void;
 }) {
     const active = isActive(state);
-    const indexLabel = use(state.hasIndex && state.currentModel !== null
-        ? pluginString('indexwithmymodel', state.currentModel)
-        : pluginString('makesearchable'));
+    const indexLabel = use(pluginString(state.hasIndex && state.currentModel !== null ? 'indexwithmymodel' : 'makesearchable'));
     // Users only need to know whether the content is searchable; the embedding models only matter if the content is
     // not searchable with their own model yet.
     const otherModels = state.canIndexCurrentModel

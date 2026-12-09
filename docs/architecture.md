@@ -182,7 +182,7 @@ Source types (`source::TYPE_*`):
 
 Fields: `enabled` = source shared with AI (content readable by AI features, indexable, selectable). A source is indexed
 if it has rows in `local_ai_content_index`, there is no separate flag.
-The source management has one switch per source ("shared with AI"): switching it on sets `enabled` and, if indexing is
+The source management has one switch per source ("Available to AI"): switching it on sets `enabled` and, if indexing is
 available for the current user (primary vecstore of the tenant and purpose `embedding` available), starts the indexing
 right away. Otherwise the source is only shared (content readable via the extractors, not searchable) and can be indexed
 later ("Make searchable"). Switching it off stops the indexing and clears `enabled`.

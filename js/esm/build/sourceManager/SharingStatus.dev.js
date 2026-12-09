@@ -29,13 +29,13 @@ const STATUS_BADGE_VARIANTS = {
 };
 function SharingStatus({ state, indexingAvailable, disabled, onIndex }) {
   const active = isActive(state);
-  const indexLabel = use(state.hasIndex && state.currentModel !== null ? pluginString("indexwithmymodel", state.currentModel) : pluginString("makesearchable"));
+  const indexLabel = use(pluginString(state.hasIndex && state.currentModel !== null ? "indexwithmymodel" : "makesearchable"));
   const otherModels = state.canIndexCurrentModel ? state.models.filter((model) => model.status === "indexed").map((model) => model.model) : [];
   return /* @__PURE__ */ jsxDEV(Fragment, { children: [
     state.hasIndex && /* @__PURE__ */ jsxDEV(Fragment, { children: [
       /* @__PURE__ */ jsxDEV(Badge, { variant: STATUS_BADGE_VARIANTS[state.status], label: state.statusLabel }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-        lineNumber: 71,
+        lineNumber: 69,
         columnNumber: 21
       }, this),
       active && /* @__PURE__ */ jsxDEV("div", { className: "mt-1", children: /* @__PURE__ */ jsxDEV(
@@ -54,18 +54,18 @@ function SharingStatus({ state, indexingAvailable, disabled, onIndex }) {
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-          lineNumber: 74,
+          lineNumber: 72,
           columnNumber: 29
         },
         this
       ) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-        lineNumber: 73,
+        lineNumber: 71,
         columnNumber: 25
       }, this),
       state.status === "failed" && state.message !== "" && /* @__PURE__ */ jsxDEV("div", { className: "small text-danger mt-1", children: state.message }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-        lineNumber: 87,
+        lineNumber: 85,
         columnNumber: 25
       }, this),
       otherModels.length > 0 && /* @__PURE__ */ jsxDEV("div", { className: "small text-muted mt-1", children: /* @__PURE__ */ jsxDEV(
@@ -79,38 +79,38 @@ function SharingStatus({ state, indexingAvailable, disabled, onIndex }) {
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-          lineNumber: 91,
+          lineNumber: 89,
           columnNumber: 29
         },
         this
       ) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-        lineNumber: 90,
+        lineNumber: 88,
         columnNumber: 25
       }, this)
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-      lineNumber: 70,
+      lineNumber: 68,
       columnNumber: 17
     }, this),
     !state.hasIndex && /* @__PURE__ */ jsxDEV(Fragment, { children: [
       /* @__PURE__ */ jsxDEV(Badge, { variant: "secondary", label: use(pluginString("sharednotsearchable")) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-        lineNumber: 102,
+        lineNumber: 100,
         columnNumber: 21
       }, this),
       /* @__PURE__ */ jsxDEV("div", { className: "small text-muted mt-1", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "sharednotsearchable_desc", component: COMPONENT }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-        lineNumber: 104,
+        lineNumber: 102,
         columnNumber: 25
       }, this) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-        lineNumber: 103,
+        lineNumber: 101,
         columnNumber: 21
       }, this)
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-      lineNumber: 101,
+      lineNumber: 99,
       columnNumber: 17
     }, this),
     canOfferIndexing(state, indexingAvailable) && /* @__PURE__ */ jsxDEV(
@@ -127,14 +127,14 @@ function SharingStatus({ state, indexingAvailable, disabled, onIndex }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-        lineNumber: 109,
+        lineNumber: 107,
         columnNumber: 17
       },
       this
     )
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-    lineNumber: 68,
+    lineNumber: 66,
     columnNumber: 9
   }, this);
 }
@@ -155,32 +155,32 @@ function SharingCells({ id, name, enabled, state, indexingAvailable, disabled, o
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-        lineNumber: 139,
+        lineNumber: 137,
         columnNumber: 17
       },
       this
     ) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-      lineNumber: 138,
+      lineNumber: 136,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV("td", { children: enabled && /* @__PURE__ */ jsxDEV(SharingStatus, { state, indexingAvailable, disabled, onIndex }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-      lineNumber: 150,
+      lineNumber: 148,
       columnNumber: 21
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-      lineNumber: 148,
+      lineNumber: 146,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV("td", { className: "text-nowrap", children: enabled && state.hasIndex && (state.lastIndexedLabel ?? "-") }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-      lineNumber: 154,
+      lineNumber: 152,
       columnNumber: 13
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-    lineNumber: 137,
+    lineNumber: 135,
     columnNumber: 9
   }, this);
 }

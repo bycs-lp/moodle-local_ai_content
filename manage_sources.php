@@ -40,6 +40,8 @@ $PAGE->set_title(get_string('managesourcespage', 'local_ai_content'));
 $PAGE->set_heading(format_string($course->fullname, true, ['context' => $context]));
 
 echo $OUTPUT->header();
+echo $OUTPUT->heading(get_string('managesourcespage', 'local_ai_content'));
+echo \core\output\html_writer::tag('p', get_string('managesources_intro', 'local_ai_content'));
 echo $OUTPUT->notification(
     get_string('managesources_personaldatainfo', 'local_ai_content'),
     \core\output\notification::NOTIFY_INFO,
