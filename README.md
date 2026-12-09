@@ -176,6 +176,20 @@ in system `PATH`.
 in the future (for example, normalization or metadata enrichment), while keeping
 a stable service-plugin contract for consuming plugins.
 
+## Credits ##
+
+Many thanks to the following people, who contributed to the AI sources (RAG) in different roles at MoodleMoot DACH
+2026 and partly already before:
+
+- Anja Astafiev
+- Michael Hughes
+- Julia Lee
+- Paola Maneggia
+- David Pesce
+
+Special thanks to Michael Hughes, who already provided an architecture proposal and a proof-of-concept pull request
+beforehand.
+
 ## License ##
 
 2026, ISB Bayern
