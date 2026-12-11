@@ -114,6 +114,7 @@ export type DocumentSource = {
 export type SourceOverview = {
     courseContextId: number;
     canManageGlobalSources: boolean;
+    canUseGlobalSources: boolean;
     indexingAvailable: boolean;
     /** Why sources cannot be indexed, null if they can. */
     indexingUnavailableReason: 'novecstore' | 'noembedding' | null;
@@ -194,6 +195,8 @@ export type ContextSourceSelection = {
     selectedSources: SelectedSource[];
     /** Whether the current user may change the selection of the context. */
     canSelect: boolean;
+    /** Whether the current user may use the global documents; without, the global documents are not shown at all. */
+    canUseGlobalSources: boolean;
     /** Number of characters of a complete content above which a warning is shown, 0 for no warning. */
     fullContentWarnChars: number;
     /** Number of characters of all complete contents above which a warning is shown, 0 for no warning. */

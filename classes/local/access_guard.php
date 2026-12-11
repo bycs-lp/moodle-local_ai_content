@@ -36,6 +36,9 @@ class access_guard {
     /** @var string Capability to manage the sources of a context. */
     private const CAP_MANAGESOURCES = 'local/ai_content:managesources';
 
+    /** @var string Capability to use the global sources of the system context. */
+    private const CAP_USEGLOBALSOURCES = 'local/ai_content:useglobalsources';
+
     /**
      * Require a capability for the current user.
      *
@@ -110,6 +113,15 @@ class access_guard {
      */
     public function can_manage_global_sources(): bool {
         return has_capability(self::CAP_MANAGESOURCES, \core\context\system::instance());
+    }
+
+    /**
+     * Whether the current user may use the global sources (system context).
+     *
+     * @return bool True if the user may use the global sources.
+     */
+    public function can_use_global_sources(): bool {
+        return has_capability(self::CAP_USEGLOBALSOURCES, \core\context\system::instance());
     }
 
     /**

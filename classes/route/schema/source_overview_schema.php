@@ -37,6 +37,7 @@ class source_overview_schema extends schema_object {
         parent::__construct(content: [
             'courseContextId' => new typed_scalar(param::INT, 'The context of the course whose sources are managed.'),
             'canManageGlobalSources' => new typed_scalar(param::BOOL, 'Whether the current user may manage global documents.'),
+            'canUseGlobalSources' => new typed_scalar(param::BOOL, 'Whether the current user may use global documents.'),
             'indexingAvailable' => new typed_scalar(param::BOOL, 'Whether the current user can index sources in the course.'),
             'indexingUnavailableReason' => new typed_scalar(
                 param::ALPHA,

@@ -23,6 +23,7 @@ const NO_SOURCES = {
   courseDocuments: [],
   courseSections: [],
   canSelect: false,
+  canUseGlobalSources: false,
   fullContentWarnChars: 0,
   fullContentTotalWarnChars: 0
 };

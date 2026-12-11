@@ -143,7 +143,7 @@ function MainView({ contextId, state, filter, onFilterChange, onAddSource }) {
       },
       this
     ),
-    /* @__PURE__ */ jsxDEV(
+    sources.canUseGlobalSources && /* @__PURE__ */ jsxDEV(
       SourceGroup,
       {
         titleIdentifier: "selector_globaldocuments",
@@ -156,8 +156,8 @@ function MainView({ contextId, state, filter, onFilterChange, onAddSource }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-        lineNumber: 114,
-        columnNumber: 13
+        lineNumber: 115,
+        columnNumber: 17
       },
       this
     ),
@@ -176,7 +176,7 @@ function MainView({ contextId, state, filter, onFilterChange, onAddSource }) {
             identifier: "selector_addsource",
             startIcon: /* @__PURE__ */ jsxDEV("i", { className: "icon fa fa-plus", "aria-hidden": "true" }, void 0, false, {
               fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-              lineNumber: 131,
+              lineNumber: 133,
               columnNumber: 36
             }, this),
             onClick: onAddSource,
@@ -186,7 +186,7 @@ function MainView({ contextId, state, filter, onFilterChange, onAddSource }) {
           false,
           {
             fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-            lineNumber: 128,
+            lineNumber: 130,
             columnNumber: 21
           },
           this
@@ -196,7 +196,7 @@ function MainView({ contextId, state, filter, onFilterChange, onAddSource }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-        lineNumber: 121,
+        lineNumber: 123,
         columnNumber: 13
       },
       this
@@ -204,30 +204,30 @@ function MainView({ contextId, state, filter, onFilterChange, onAddSource }) {
     /* @__PURE__ */ jsxDEV("div", { className: "mt-2 d-flex align-items-center gap-3 small", "aria-live": "polite", children: [
       saving && /* @__PURE__ */ jsxDEV("span", { className: "text-muted", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_saving", component: COMPONENT }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-        lineNumber: 140,
+        lineNumber: 142,
         columnNumber: 50
       }, this) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-        lineNumber: 140,
+        lineNumber: 142,
         columnNumber: 21
       }, this),
       !saving && saveSuccess && /* @__PURE__ */ jsxDEV("span", { className: "text-success", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_saved", component: COMPONENT }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-        lineNumber: 143,
+        lineNumber: 145,
         columnNumber: 52
       }, this) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-        lineNumber: 143,
+        lineNumber: 145,
         columnNumber: 21
       }, this)
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-      lineNumber: 138,
+      lineNumber: 140,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV(SelectorError, { error: state.error }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-      lineNumber: 146,
+      lineNumber: 148,
       columnNumber: 13
     }, this)
   ] }, void 0, true, {

@@ -178,7 +178,7 @@ function SourceManagerPage({ contextId, overview, payload }) {
       },
       this
     ),
-    filtered.showGlobalDocuments && /* @__PURE__ */ jsxDEV(
+    (payload.canUseGlobalSources || payload.canManageGlobalSources) && filtered.showGlobalDocuments && /* @__PURE__ */ jsxDEV(
       DocumentGroup,
       {
         scope: "global",

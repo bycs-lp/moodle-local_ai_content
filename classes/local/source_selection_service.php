@@ -66,6 +66,7 @@ class source_selection_service {
             $this->get_grouped_sources_for_context($context->id),
             $this->get_selection($context->id),
             has_capability('local/ai_content:selectsources', $context),
+            has_capability('local/ai_content:useglobalsources', \context_system::instance()),
             // Config values are strings.
             (int) get_config('local_ai_content', 'fullcontentwarnchars'),
             (int) get_config('local_ai_content', 'fullcontenttotalwarnchars'),

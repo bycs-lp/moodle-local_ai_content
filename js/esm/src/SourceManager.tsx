@@ -174,7 +174,7 @@ function SourceManagerPage({contextId, overview, payload}: Props & {
                     {...documentGroupProps}
                 />
             )}
-            {filtered.showGlobalDocuments && (
+            {(payload.canUseGlobalSources || payload.canManageGlobalSources) && filtered.showGlobalDocuments && (
                 <DocumentGroup
                     scope='global'
                     titleIdentifier='selector_globaldocuments'

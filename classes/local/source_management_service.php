@@ -66,25 +66,27 @@ class source_management_service {
      * Return the module and document sources of a course for the management UI.
      *
      * @param \core\context\course $coursecontext The context of the course whose sources are managed.
-     * @return array Course context id, whether global sources may be managed, whether sources can be indexed (and if not,
-     *     why not), the poll interval of the index states, the rows of modules (in course page order), global and course
-     *     documents (see {@see self::get_source_item()}) and, in course formats with sections, the sections containing
-     *     module rows.
+     * @return array Course context id, whether global sources may be used and managed, whether sources can be indexed (and if
+     *     not, why not), the poll interval of the index states, the rows of modules (in course page order), global documents
+     *     (only if they may be used or managed) and course documents (see {@see self::get_source_item()}) and, in course
+     *     formats with sections, the sections containing module rows.
      */
     public function get_overview(\core\context\course $coursecontext): array {
         $canmanageglobalsources = $this->accessguard->can_manage_global_sources();
+        $canuseglobalsources = $this->accessguard->can_use_global_sources();
         $indexingunavailablereason = $this->indexservice->get_indexing_unavailable_reason($coursecontext->id);
         [$modulerows, $coursesections] = $this->get_module_rows($coursecontext);
 
         return [
             'courseContextId' => $coursecontext->id,
             'canManageGlobalSources' => $canmanageglobalsources,
+            'canUseGlobalSources' => $canuseglobalsources,
             'indexingAvailable' => $indexingunavailablereason === null,
             'indexingUnavailableReason' => $indexingunavailablereason,
             'pollIntervalSeconds' => stored_progress_bar::get_timeout(),
             'courseSections' => $coursesections,
             'modules' => $modulerows,
-            'globalDocuments' => $this->get_document_rows(SYSCONTEXTID),
+            'globalDocuments' => $canuseglobalsources || $canmanageglobalsources ? $this->get_document_rows(SYSCONTEXTID) : [],
             'courseDocuments' => $this->get_document_rows($coursecontext->id),
         ];
     }
@@ -536,3 +538,4 @@ class source_management_service {
         return $modulesources;
     }
 }
+

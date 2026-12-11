@@ -43,6 +43,7 @@ const NO_SOURCES: SelectableSources = {
     courseDocuments: [],
     courseSections: [],
     canSelect: false,
+    canUseGlobalSources: false,
     fullContentWarnChars: 0,
     fullContentTotalWarnChars: 0,
 };

@@ -111,13 +111,15 @@ export function MainView({contextId, state, filter, onFilterChange, onAddSource}
                 filter={filter}
                 context={rowContext('documents')}
             />
-            <SourceGroup
-                titleIdentifier='selector_globaldocuments'
-                emptyIdentifier='selector_noglobaldocuments'
-                sources={globalDocuments}
-                filter={filter}
-                context={rowContext('global')}
-            />
+            {sources.canUseGlobalSources && (
+                <SourceGroup
+                    titleIdentifier='selector_globaldocuments'
+                    emptyIdentifier='selector_noglobaldocuments'
+                    sources={globalDocuments}
+                    filter={filter}
+                    context={rowContext('global')}
+                />
+            )}
             <SourceGroup
                 titleIdentifier='selector_externalsources'
                 emptyIdentifier='selector_noexternalsources'

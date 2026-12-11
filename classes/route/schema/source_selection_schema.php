@@ -44,6 +44,7 @@ class source_selection_schema extends schema_object {
             ])),
             'selectedSources' => new array_of_things(thingtype: new selected_source_schema()),
             'canSelect' => new typed_scalar(param::BOOL, 'Whether the current user may change the selection.'),
+            'canUseGlobalSources' => new typed_scalar(param::BOOL, 'Whether the current user may use global documents.'),
             'fullContentWarnChars' => new typed_scalar(
                 param::INT,
                 'The number of characters of a complete content above which a warning is shown, 0 for no warning.',
