@@ -31,9 +31,25 @@ import {
 import {getIndexStates, indexSources} from '../api/indexing';
 import {getSourceOverview, setSharing} from '../api/sources';
 import type {IndexState, SourceOverview} from '../api/types';
+import {escapeHtml} from '../modal';
 import {COMPONENT, pluginString} from '../strings';
 import {errorMessage, isActive} from './helpers';
+import {requireAsync} from '@moodle/lms/core/amd';
 import Log from '@moodle/lms/core/log';
+import Pending from '@moodle/lms/core/pending';
+
+/** The parts of the AMD module core/toast used here, see modal.ts for why AMD modules are typed locally. */
+type ToastModule = {
+    add: (message: string, options: {type: string; autohide: boolean; closeButton: boolean}) => Promise<void>;
+};
+
+/** The options of a request changing sources. */
+type ActionOptions = {
+    /** The string reporting a failure, gets the error message as parameter. */
+    errorIdentifier?: string;
+    /** Whether a failure is reported in the error shown by the open document modal instead of a toast. */
+    reportInDialog?: boolean;
+};
 
 /** The sources of the source management with the actions changing them. */
 export type SourceOverviewHandle = {
@@ -41,7 +57,7 @@ export type SourceOverviewHandle = {
     payload: SourceOverview | null;
     /** Whether a request changing sources is running. */
     saving: boolean;
-    /** The error of the last failed request, null if none. */
+    /** The error of loading the sources or of the last failed request of the document modal, null if none. */
     error: string | null;
     setError: (error: string | null) => void;
     /** Replace the whole source list. */
@@ -50,12 +66,28 @@ export type SourceOverviewHandle = {
      * Run a request changing sources, blocking the UI meanwhile and reporting a failure.
      *
      * @param action The request, applying its result.
-     * @param errorIdentifier The string reporting a failure, gets the error message as parameter.
+     * @param options How a failure is reported.
      * @returns Whether the request succeeded.
      */
-    runAction: (action: () => Promise<void>, errorIdentifier?: string) => Promise<boolean>;
+    runAction: (action: () => Promise<void>, options?: ActionOptions) => Promise<boolean>;
     share: (cmIds: number[], documentIds: number[], enabled: boolean) => Promise<boolean>;
     index: (sourceIds: number[]) => Promise<boolean>;
+};
+
+/**
+ * Report a failed request in a toast that stays until the user closes it.
+ *
+ * @param message The plain text error message.
+ */
+const showErrorToast = async (message: string): Promise<void> => {
+    const pending = new Pending('local_ai_content/useSourceOverview:errortoast');
+    try {
+        const toast = await requireAsync<ToastModule>('core/toast');
+        // The message is rendered as HTML.
+        await toast.add(escapeHtml(message), {type: 'danger', autohide: false, closeButton: true});
+    } finally {
+        pending.resolve();
+    }
 };
 
 /**
@@ -120,14 +152,23 @@ export function useSourceOverview(contextId: number): SourceOverviewHandle {
         });
     }, [logDebugInfo]);
 
-    const runAction = async (action: () => Promise<void>, errorIdentifier = 'manager_actionerror'): Promise<boolean> => {
+    const runAction = async (
+        action: () => Promise<void>,
+        {errorIdentifier = 'manager_actionerror', reportInDialog = false}: ActionOptions = {},
+    ): Promise<boolean> => {
         setSaving(true);
         setError(null);
         try {
             await action();
             return true;
         } catch (error_) {
-            setError(await pluginString(errorIdentifier, errorMessage(error_)));
+            const message = await pluginString(errorIdentifier, errorMessage(error_));
+            if (reportInDialog) {
+                setError(message);
+            } else {
+                await showErrorToast(message);
+            }
+
             return false;
         } finally {
             setSaving(false);
@@ -142,7 +183,7 @@ export function useSourceOverview(contextId: number): SourceOverviewHandle {
     const index = async (sourceIds: number[]): Promise<boolean> =>
         runAction(async () => {
             applyIndexStates(await indexSources(contextId, sourceIds));
-        }, 'manager_indexerror');
+        }, {errorIdentifier: 'manager_indexerror'});
 
     useEffect(() => {
         // A response arriving after unmounting or for a previous course is ignored.

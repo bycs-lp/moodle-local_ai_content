@@ -84,7 +84,7 @@ function SourceManagerPage({contextId, overview, payload}: Props & {
     overview: SourceOverviewHandle;
     payload: SourceOverview;
 }) {
-    const {saving, error} = overview;
+    const {saving} = overview;
     const selection = useRowSelection(payload);
     const {sectionsWithModules, expanded, filtered, changeFilter, toggleSection} = useOverviewFilter(payload);
     const documentDialog = useDocumentDialog(contextId, overview);
@@ -185,8 +185,6 @@ function SourceManagerPage({contextId, overview, payload}: Props & {
                     {...documentGroupProps}
                 />
             )}
-
-            {error !== null && !documentDialog.isOpen && <div className='alert alert-danger' role='alert'>{error}</div>}
 
             {selectedRows.length > 0 && (
                 <BulkActions

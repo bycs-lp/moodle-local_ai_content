@@ -16,9 +16,21 @@ import {
 } from "react";
 import { getIndexStates, indexSources } from "../api/indexing";
 import { getSourceOverview, setSharing } from "../api/sources";
+import { escapeHtml } from "../modal";
 import { COMPONENT, pluginString } from "../strings";
 import { errorMessage, isActive } from "./helpers";
+import { requireAsync } from "@moodle/lms/core/amd";
 import Log from "@moodle/lms/core/log";
+import Pending from "@moodle/lms/core/pending";
+const showErrorToast = /* @__PURE__ */ __name(async (message) => {
+  const pending = new Pending("local_ai_content/useSourceOverview:errortoast");
+  try {
+    const toast = await requireAsync("core/toast");
+    await toast.add(escapeHtml(message), { type: "danger", autohide: false, closeButton: true });
+  } finally {
+    pending.resolve();
+  }
+}, "showErrorToast");
 function useSourceOverview(contextId) {
   const [payload, setPayload] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -62,14 +74,19 @@ ${state.debugInfo}`, COMPONENT);
       courseDocuments: current.courseDocuments.map((row) => merge(row, row.id))
     });
   }, [logDebugInfo]);
-  const runAction = /* @__PURE__ */ __name(async (action, errorIdentifier = "manager_actionerror") => {
+  const runAction = /* @__PURE__ */ __name(async (action, { errorIdentifier = "manager_actionerror", reportInDialog = false } = {}) => {
     setSaving(true);
     setError(null);
     try {
       await action();
       return true;
     } catch (error_) {
-      setError(await pluginString(errorIdentifier, errorMessage(error_)));
+      const message = await pluginString(errorIdentifier, errorMessage(error_));
+      if (reportInDialog) {
+        setError(message);
+      } else {
+        await showErrorToast(message);
+      }
       return false;
     } finally {
       setSaving(false);
@@ -80,7 +97,7 @@ ${state.debugInfo}`, COMPONENT);
   }), "share");
   const index = /* @__PURE__ */ __name(async (sourceIds) => runAction(async () => {
     applyIndexStates(await indexSources(contextId, sourceIds));
-  }, "manager_indexerror"), "index");
+  }, { errorIdentifier: "manager_indexerror" }), "index");
   useEffect(() => {
     let cancelled = false;
     getSourceOverview(contextId).then((data) => {

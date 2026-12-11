@@ -222,7 +222,7 @@ function DocumentForm({draft, showValidation, error, nameReference, onChange, on
 /**
  * Manage the modal creating or editing a document and the confirmation deleting one.
  *
- * Failures are reported in the error of the source overview; while the modal is open, it shows them.
+ * Failures of saving are shown in the modal, failures of deleting in a toast.
  *
  * @param contextId The id of the course context.
  * @param overview The sources of the source management.
@@ -273,7 +273,7 @@ export function useDocumentDialog(contextId: number, overview: SourceOverviewHan
             }
 
             overview.applyPayload(await getSourceOverview(contextId));
-        });
+        }, {reportInDialog: true});
         if (saved) {
             await modal.close();
         }

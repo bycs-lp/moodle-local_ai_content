@@ -59,7 +59,7 @@ function SourceManagerContent({ contextId }) {
 }
 __name(SourceManagerContent, "SourceManagerContent");
 function SourceManagerPage({ contextId, overview, payload }) {
-  const { saving, error } = overview;
+  const { saving } = overview;
   const selection = useRowSelection(payload);
   const { sectionsWithModules, expanded, filtered, changeFilter, toggleSection } = useOverviewFilter(payload);
   const documentDialog = useDocumentDialog(contextId, overview);
@@ -198,11 +198,6 @@ function SourceManagerPage({ contextId, overview, payload }) {
       },
       this
     ),
-    error !== null && !documentDialog.isOpen && /* @__PURE__ */ jsxDEV("div", { className: "alert alert-danger", role: "alert", children: error }, void 0, false, {
-      fileName: "public/local/ai_content/js/esm/src/SourceManager.tsx",
-      lineNumber: 189,
-      columnNumber: 58
-    }, this),
     selectedRows.length > 0 && /* @__PURE__ */ jsxDEV(
       BulkActions,
       {
@@ -227,7 +222,7 @@ function SourceManagerPage({ contextId, overview, payload }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/SourceManager.tsx",
-        lineNumber: 192,
+        lineNumber: 190,
         columnNumber: 17
       },
       this

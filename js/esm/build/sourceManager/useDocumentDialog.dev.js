@@ -342,7 +342,7 @@ function useDocumentDialog(contextId, overview) {
         await updateDocument(contextId, id, fields);
       }
       overview.applyPayload(await getSourceOverview(contextId));
-    });
+    }, { reportInDialog: true });
     if (saved) {
       await modal.close();
     }
