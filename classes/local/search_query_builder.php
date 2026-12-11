@@ -23,14 +23,18 @@ use local_ai_manager\manager;
 /**
  * Builds the text which is embedded for the similarity search of the RAG retrieval.
  *
- * Follow-up messages in a conversation ("And what about the second point?") often do not contain the topic they refer to,
- * so embedding only the latest message finds little. If there is a conversation history, the search text is therefore built
- * from the conversation:
- *  - If the purpose 'searchquery' is available for the current user, it rewrites the latest message into a self-contained
- *    search query, using the conversation history including the AI answers.
+ * Embedding only the latest message finds little in two cases:
+ *  - Follow-up messages in a conversation ("And what about the second point?") often do not contain the topic they refer to.
+ *  - The system instructions (system prompt, persona, agent instructions) may require materials the message does not
+ *    mention, for example "Answer based on the competencies of the curriculum". A message about linear functions alone does
+ *    not find the matching part of the curriculum.
+ * If the request has a conversation context (history or system instructions), the search text is therefore built from it:
+ *  - If the purpose 'searchquery' is available for the current user, it rewrites the latest message into a single
+ *    self-contained search query, using the system instructions and the conversation history including the AI answers.
  *  - Otherwise (purpose not configured, limit reached, request failed, no usable search query) the last user messages are
- *    joined (see {@see self::FALLBACK_USER_MESSAGES}).
- * Without a conversation history the latest message is used unchanged, so no additional AI request is needed.
+ *    joined (see {@see self::FALLBACK_USER_MESSAGES}), the system instructions are not used: embedding them together with
+ *    the message would let the (usually longer) instructions dominate the search vector.
+ * Without a conversation context the latest message is used unchanged, so no additional AI request is needed.
  *
  * @package    local_ai_content
  * @copyright  2026 ISB Bayern
@@ -55,21 +59,21 @@ class search_query_builder {
      * @return string the text to embed for the similarity search
      */
     public function build(string $prompt, array $conversationcontext, string $component, int $contextid): string {
+        if (empty($conversationcontext)) {
+            return $prompt;
+        }
+
+        if ($this->is_purpose_available($contextid)) {
+            $query = $this->generate_query($prompt, $conversationcontext, $component, $contextid);
+            if ($query !== '') {
+                return $query;
+            }
+        }
         // System messages contain instructions (system prompt, persona, agent instructions), not the conversation.
         $history = array_values(array_filter(
             $conversationcontext,
             fn(array $entry): bool => $entry['sender'] !== 'system'
         ));
-        if (empty($history)) {
-            return $prompt;
-        }
-
-        if ($this->is_purpose_available($contextid)) {
-            $query = $this->generate_query($prompt, $history, $component, $contextid);
-            if ($query !== '') {
-                return $query;
-            }
-        }
         return $this->build_fallback_query($prompt, $history);
     }
 
@@ -101,18 +105,19 @@ class search_query_builder {
      * Lets the AI tool rewrite the latest message into a self-contained search query.
      *
      * @param string $prompt the latest message of the user
-     * @param array $history the conversation history without system messages
+     * @param array $conversationcontext the conversation context of the request including the system messages, the purpose
+     *  uses them as data (see {@see \aipurpose_searchquery\purpose::get_additional_request_options()})
      * @param string $component the component from which the request is being performed
      * @param int $contextid the context id from which the request is being performed
      * @return string the search query, empty if the request failed or the AI tool did not return a usable search query (the
      *  purpose discards outputs exceeding its maximum length, see {@see \aipurpose_searchquery\purpose::format_output()})
      */
-    protected function generate_query(string $prompt, array $history, string $component, int $contextid): string {
+    protected function generate_query(string $prompt, array $conversationcontext, string $component, int $contextid): string {
         $response = (new manager(self::PURPOSE))->perform_request(
             $prompt,
             $component,
             $contextid,
-            [conversationcontext::OPTION_NAME => $history]
+            [conversationcontext::OPTION_NAME => $conversationcontext]
         );
         // A failed search query request must not fail the request of the user, the fallback is used instead.
         if ($response->get_code() !== 200) {

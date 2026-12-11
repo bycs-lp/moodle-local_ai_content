@@ -150,9 +150,9 @@ class rag_manager {
      *  source selection applies
      * @param ?int $maxchars the maximum number of characters of the included chunk texts, null for the admin setting. Only the
      *  retrieved chunk texts count, not the pre-prompt, the excerpt tags, the complete contents or the rest of the prompt.
-     * @param array $conversationcontext the conversation history of the request (format of the option
-     *  {@see conversationcontext::OPTION_NAME}), used to build the search text for follow-up messages, see
-     *  {@see search_query_builder}
+     * @param array $conversationcontext the conversation context of the request including the system messages (format of the
+     *  option {@see conversationcontext::OPTION_NAME}), used to build the search text for follow-up messages and system
+     *  instructions requiring materials, see {@see search_query_builder}
      * @return rag_result the assembled RAG result
      * @throws \moodle_exception if the selected sources cannot be searched, for example because the embedding request or a
      *  vector store query failed

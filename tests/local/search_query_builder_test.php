@@ -76,21 +76,49 @@ final class search_query_builder_test extends \advanced_testcase {
     }
 
     /**
-     * Without a conversation history the prompt is used unchanged and no search query is generated.
+     * Without a conversation context the prompt is used unchanged and no search query is generated.
      */
-    public function test_build_without_history(): void {
+    public function test_build_without_conversationcontext(): void {
         $this->resetAfterTest();
         $contextid = $this->set_up_user(true);
         $builder = new testable_search_query_builder(self::GENERATED_QUERY);
 
-        $conversation = [['sender' => 'system', 'message' => 'You are a helpful assistant.']];
-        $this->assertSame(self::PROMPT, $builder->build(self::PROMPT, $conversation, 'block_ai_chat', $contextid));
         $this->assertSame(self::PROMPT, $builder->build(self::PROMPT, [], 'block_ai_chat', $contextid));
-        $this->assertNull($builder->requestedhistory);
+        $this->assertNull($builder->requestedconversation);
     }
 
     /**
-     * With an available purpose the generated search query is used, the history is passed without system messages.
+     * Data provider for test_build_with_system_instructions_only.
+     *
+     * @return array Datasets with whether the purpose is configured and the expected search text.
+     */
+    public static function build_with_system_instructions_only_provider(): array {
+        return [
+            'purpose_available' => ['configured' => true, 'expected' => self::GENERATED_QUERY],
+            'purpose_unavailable' => ['configured' => false, 'expected' => self::PROMPT],
+        ];
+    }
+
+    /**
+     * With system instructions only (first message), the generated search query is used, as the instructions may require
+     * materials the message does not mention. Without the purpose the prompt is used unchanged.
+     *
+     * @param bool $configured Whether an AI tool is assigned to the purpose.
+     * @param string $expected The expected search text.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('build_with_system_instructions_only_provider')]
+    public function test_build_with_system_instructions_only(bool $configured, string $expected): void {
+        $this->resetAfterTest();
+        $contextid = $this->set_up_user($configured);
+        $builder = new testable_search_query_builder(self::GENERATED_QUERY);
+        $conversation = [['sender' => 'system', 'message' => 'Answer based on the curriculum.']];
+
+        $this->assertSame($expected, $builder->build(self::PROMPT, $conversation, 'block_ai_chat', $contextid));
+        $this->assertSame($configured ? $conversation : null, $builder->requestedconversation);
+    }
+
+    /**
+     * With an available purpose the generated search query is used, the conversation is passed including system messages.
      */
     public function test_build_with_available_purpose(): void {
         $this->resetAfterTest();
@@ -100,7 +128,7 @@ final class search_query_builder_test extends \advanced_testcase {
         $result = $builder->build(self::PROMPT, self::CONVERSATION, 'block_ai_chat', $contextid);
 
         $this->assertSame(self::GENERATED_QUERY, $result);
-        $this->assertSame(array_slice(self::CONVERSATION, 1), $builder->requestedhistory);
+        $this->assertSame(self::CONVERSATION, $builder->requestedconversation);
     }
 
     /**
@@ -114,7 +142,7 @@ final class search_query_builder_test extends \advanced_testcase {
 
         $result = $builder->build(self::PROMPT, self::CONVERSATION, 'block_ai_chat', $contextid);
 
-        $this->assertNotNull($builder->requestedhistory);
+        $this->assertNotNull($builder->requestedconversation);
         $this->assertSame("What does the curriculum say about assessment?\n\n" . self::PROMPT, $result);
     }
 
@@ -128,7 +156,7 @@ final class search_query_builder_test extends \advanced_testcase {
 
         $result = $builder->build(self::PROMPT, self::CONVERSATION, 'block_ai_chat', $contextid);
 
-        $this->assertNull($builder->requestedhistory);
+        $this->assertNull($builder->requestedconversation);
         $this->assertSame("What does the curriculum say about assessment?\n\n" . self::PROMPT, $result);
     }
 }

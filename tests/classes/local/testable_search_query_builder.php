@@ -19,7 +19,7 @@ namespace local_ai_content\tests\local;
 use local_ai_content\local\search_query_builder;
 
 /**
- * Search query builder with a fake AI request, recording the history passed to it.
+ * Search query builder with a fake AI request, recording the conversation context passed to it.
  *
  * @package    local_ai_content
  * @copyright  2026 ISB Bayern
@@ -27,8 +27,8 @@ use local_ai_content\local\search_query_builder;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class testable_search_query_builder extends search_query_builder {
-    /** @var ?array The history passed to the last AI request, null if no AI request has been made. */
-    public ?array $requestedhistory = null;
+    /** @var ?array The conversation context passed to the last AI request, null if no AI request has been made. */
+    public ?array $requestedconversation = null;
 
     /**
      * Constructor.
@@ -40,8 +40,8 @@ class testable_search_query_builder extends search_query_builder {
     }
 
     #[\Override]
-    protected function generate_query(string $prompt, array $history, string $component, int $contextid): string {
-        $this->requestedhistory = $history;
+    protected function generate_query(string $prompt, array $conversationcontext, string $component, int $contextid): string {
+        $this->requestedconversation = $conversationcontext;
         return $this->generatedquery;
     }
 }

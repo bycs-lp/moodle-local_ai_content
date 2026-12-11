@@ -263,32 +263,49 @@ All services are obtained via DI with constructor injection, no static utilities
    as unavailable (`nocontent`). The source selection warns above `fullcontentwarnchars` per source and
    `fullcontenttotalwarnchars` in total (based on `contentlength`). Steps 2–4 only apply to sources with mode `search`.
 2. Build the search text (`local\search_query_builder`, only if there are searchable sources, see step 3) and embed it
-   (purpose `embedding`). Follow-up messages ("What else does the curriculum say about the second point?") usually do not
-   contain the topic they refer to, so embedding only the latest message finds little. `add_rag_context()` therefore passes
-   the `conversationcontext` option of the request (chat, agent; system messages are ignored):
-   - No conversation history (first message, purposes without conversation): the prompt is embedded unchanged, no
-     additional AI request.
-   - History and purpose `searchquery` available for the user (`ai_manager_utils::get_ai_config()`: AI tool assigned by the
-     tenant manager, purpose enabled, not restricted, request limit not reached): the purpose rewrites the prompt into a
-     self-contained search query, using the history including the AI answers (resolves references such as "the second
-     point"). The request runs with the component and context of the original request and is logged as `searchquery`
-     request (prompt and generated query visible in the request log). It has no request limit by default (internal purpose).
-     The purpose passes the conversation as data, not as conversation: one system message with the instructions and the
-     history after the line `═════ CONVERSATION HISTORY ═════` (each message after `───── USER ─────` /
-     `───── ASSISTANT ─────`, system messages of the caller dropped), the latest message after `═════ LATEST MESSAGE ═════`
-     as the only user message. Otherwise models tend to answer the latest message instead of rewriting it and are more
-     prone to follow instructions contained in the messages. The separators use box drawing characters, which practically
-     never occur in chat messages (unlike Markdown headings), so the messages are not escaped.
+   (purpose `embedding`). Embedding only the latest message finds little in two cases:
+   - Follow-up messages ("What else does the curriculum say about the second point?") usually do not contain the topic
+     they refer to.
+   - The system instructions (system prompt, persona, agent instructions) may require materials the message does not
+     mention: with the persona "Answer based on the competencies of the curriculum for grade 8 mathematics" and the message
+     "What is the slope of y = 2x + 3?", the message alone does not find the matching part of the curriculum.
+
+   `add_rag_context()` therefore passes the `conversationcontext` option of the request (chat, agent) including its system
+   messages. Chat requests always have a system message (at least the chat system prompt of the admin), so the purpose is
+   used from the first message on.
+   - No conversation context (purposes without conversation): the prompt is embedded unchanged, no additional AI request.
+   - Conversation context (history and/or system messages) and purpose `searchquery` available for the user
+     (`ai_manager_utils::get_ai_config()`: AI tool assigned by the tenant manager, purpose enabled, not restricted, request
+     limit not reached): the purpose rewrites the prompt into **one** self-contained search query, using the history
+     including the AI answers (resolves references such as "the second point") and the system instructions (combines
+     required materials with the topic of the message, e.g. "curriculum competencies linear functions slope grade 8
+     mathematics"; instructions about role, tone or format are ignored). The request runs with the component and context
+     of the original request and is logged as `searchquery` request (prompt and generated query visible in the request
+     log). It has no request limit by default (internal purpose).
+     The purpose passes the instructions and the conversation as data, not as instructions or conversation: one system
+     message with its own instructions, the system messages of the caller after the line
+     `═════ ASSISTANT INSTRUCTIONS ═════` and the history after the line `═════ CONVERSATION HISTORY ═════` (each message
+     after `───── USER ─────` / `───── ASSISTANT ─────`), the latest message after `═════ LATEST MESSAGE ═════` as the
+     only user message. Otherwise models tend to answer the latest message instead of rewriting it and are more prone to
+     follow instructions contained in the messages. The separators use box drawing characters, which practically never
+     occur in chat messages (unlike Markdown headings), so the messages are not escaped.
      The query is limited to `aipurpose_searchquery\purpose::MAX_QUERY_LENGTH` (500) characters: the system prompt asks
      for at most 50 words (derived from the constant with 10 characters per word, as models cannot count characters
      reliably), `format_output()` returns an empty string for longer outputs (most likely the message was answered
      instead of rewritten; would also risk exceeding the input limit of the embedding model). The builder treats this like
      a failed request.
-   - Otherwise, or if the `searchquery` request fails or returns no usable query: fallback to the last two user messages (previous user message +
-     prompt, `search_query_builder::FALLBACK_USER_MESSAGES`), joined. Keeps the topic of the previous question, but cannot
-     resolve references to the AI answers. A failed `searchquery` request never fails the original request.
+   - Otherwise, or if the `searchquery` request fails or returns no usable query: fallback to the last two user messages
+     (previous user message + prompt, `search_query_builder::FALLBACK_USER_MESSAGES`), joined; for the first message this
+     is the prompt alone. Keeps the topic of the previous question, but cannot resolve references to the AI answers. The
+     system instructions are not used in the fallback: embedded together with the message, the (usually longer and
+     always identical) instructions would dominate the search vector and pull every search towards the same chunks. A
+     failed `searchquery` request never fails the original request.
+
    The tenant manager switches the generation on or off by assigning an AI tool to the purpose `searchquery` or not; there is
-   no separate setting.
+   no separate setting. Design decision: one search query per message. Several queries (one for the message, one per
+   required material) with merged results could prevent that one kind of source (e.g. the curriculum) is crowded out of
+   the excerpt budget by better matching chunks of another kind (e.g. a textbook); this is only worth the additional
+   requests if it turns out to be a problem in practice.
 3. Skip sources without a searchable (`indexed` or `outdated`) index for the user's embedding model (external: other
    `externalmodel`) and report them in `rag_result` as unavailable (reason codes `rag_result::UNAVAILABLE_*`: `indexing`,
    `othermodel`, `nocontent`; read by block_ai_chat, shown after the source list). Query modules/documents per
