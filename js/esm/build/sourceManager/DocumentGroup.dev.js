@@ -16,10 +16,10 @@ import { COMPONENT, pluginString } from "../strings";
 import {
   CreateDocumentButton,
   DocumentActionButton,
-  GroupHeader,
   PreviewButton,
   RowCheckbox,
   SelectAllCheckbox,
+  SourceGroupCard,
   TableHeader
 } from "./Controls";
 import {
@@ -228,35 +228,37 @@ function DocumentGroup({
   onDelete
 }) {
   const editableIds = rows.filter((row) => row.canEdit).map((row) => row.id);
-  return /* @__PURE__ */ jsxDEV("section", { className: "mb-4", children: [
-    /* @__PURE__ */ jsxDEV(GroupHeader, { titleIdentifier, children: canCreate && /* @__PURE__ */ jsxDEV(
-      CreateDocumentButton,
-      {
-        disabled: actions.disabled,
-        onClick: () => {
-          onCreate(scope);
-        }
-      },
-      void 0,
-      false,
-      {
+  return /* @__PURE__ */ jsxDEV(SourceGroupCard, { titleIdentifier, children: [
+    /* @__PURE__ */ jsxDEV("div", { className: "d-flex align-items-center gap-2 mb-2", children: [
+      /* @__PURE__ */ jsxDEV("div", { className: "small text-muted flex-grow-1", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: hintIdentifier, component: COMPONENT }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
         lineNumber: 175,
         columnNumber: 21
-      },
-      this
-    ) }, void 0, false, {
+      }, this) }, void 0, false, {
+        fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
+        lineNumber: 174,
+        columnNumber: 17
+      }, this),
+      canCreate && /* @__PURE__ */ jsxDEV(
+        CreateDocumentButton,
+        {
+          disabled: actions.disabled,
+          onClick: () => {
+            onCreate(scope);
+          }
+        },
+        void 0,
+        false,
+        {
+          fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
+          lineNumber: 178,
+          columnNumber: 21
+        },
+        this
+      )
+    ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
       lineNumber: 173,
-      columnNumber: 13
-    }, this),
-    /* @__PURE__ */ jsxDEV("div", { className: "small text-muted mb-2", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: hintIdentifier, component: COMPONENT }, void 0, false, {
-      fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-      lineNumber: 184,
-      columnNumber: 17
-    }, this) }, void 0, false, {
-      fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-      lineNumber: 183,
       columnNumber: 13
     }, this),
     rows.length === 0 && /* @__PURE__ */ jsxDEV("div", { className: "text-muted small mb-2", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: emptyIdentifier, component: COMPONENT }, void 0, false, {

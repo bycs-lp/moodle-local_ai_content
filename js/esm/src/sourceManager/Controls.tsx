@@ -102,18 +102,20 @@ export function TableHeader({checkbox, firstColumnIdentifier}: {
 }
 
 /**
- * Renders the heading of a group of sources with optional actions.
+ * Renders a group of sources as a card with a heading, so the groups stand out from each other.
  */
-export function GroupHeader({titleIdentifier, children}: {
+export function SourceGroupCard({titleIdentifier, children}: {
     titleIdentifier: string;
-    children?: ReactNode;
+    children: ReactNode;
 }) {
     return (
-        <div className='d-flex align-items-center gap-2 pb-1 mb-2 border-bottom'>
-            {/* The groups are the sections below the heading of the page (h2), so they are h3 in the size of an h5. */}
-            <h3 className='h5 mb-0 flex-grow-1'><MoodleString identifier={titleIdentifier} component={COMPONENT} /></h3>
-            {children}
-        </div>
+        <section className='card mb-4'>
+            <div className='card-body'>
+                {/* The groups are the sections below the heading of the page (h2), so they are h3 in the size of an h5. */}
+                <h3 className='h5 card-title'><MoodleString identifier={titleIdentifier} component={COMPONENT} /></h3>
+                {children}
+            </div>
+        </section>
     );
 }
 

@@ -126,25 +126,29 @@ function TableHeader({ checkbox, firstColumnIdentifier }) {
   }, this);
 }
 __name(TableHeader, "TableHeader");
-function GroupHeader({ titleIdentifier, children }) {
-  return /* @__PURE__ */ jsxDEV("div", { className: "d-flex align-items-center gap-2 pb-1 mb-2 border-bottom", children: [
-    /* @__PURE__ */ jsxDEV("h3", { className: "h5 mb-0 flex-grow-1", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: titleIdentifier, component: COMPONENT }, void 0, false, {
+function SourceGroupCard({ titleIdentifier, children }) {
+  return /* @__PURE__ */ jsxDEV("section", { className: "card mb-4", children: /* @__PURE__ */ jsxDEV("div", { className: "card-body", children: [
+    /* @__PURE__ */ jsxDEV("h3", { className: "h5 card-title", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: titleIdentifier, component: COMPONENT }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/Controls.tsx",
-      lineNumber: 114,
-      columnNumber: 49
+      lineNumber: 115,
+      columnNumber: 47
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/Controls.tsx",
-      lineNumber: 114,
-      columnNumber: 13
+      lineNumber: 115,
+      columnNumber: 17
     }, this),
     children
   ] }, void 0, true, {
+    fileName: "public/local/ai_content/js/esm/src/sourceManager/Controls.tsx",
+    lineNumber: 113,
+    columnNumber: 13
+  }, this) }, void 0, false, {
     fileName: "public/local/ai_content/js/esm/src/sourceManager/Controls.tsx",
     lineNumber: 112,
     columnNumber: 9
   }, this);
 }
-__name(GroupHeader, "GroupHeader");
+__name(SourceGroupCard, "SourceGroupCard");
 function CreateDocumentButton({ disabled, onClick }) {
   return /* @__PURE__ */ jsxDEV(
     Button,
@@ -154,7 +158,7 @@ function CreateDocumentButton({ disabled, onClick }) {
       onClick,
       startIcon: /* @__PURE__ */ jsxDEV("i", { className: "icon fa fa-plus", "aria-hidden": "true" }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/Controls.tsx",
-        lineNumber: 129,
+        lineNumber: 131,
         columnNumber: 24
       }, this),
       label: use(pluginString("manager_createdocument"))
@@ -163,7 +167,7 @@ function CreateDocumentButton({ disabled, onClick }) {
     false,
     {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/Controls.tsx",
-      lineNumber: 125,
+      lineNumber: 127,
       columnNumber: 9
     },
     this
@@ -182,7 +186,7 @@ function DocumentActionButton({ labelIdentifier, icon, variant, name, disabled, 
       title: label,
       startIcon: /* @__PURE__ */ jsxDEV("i", { className: `icon fa ${icon} m-0`, "aria-hidden": "true" }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/Controls.tsx",
-        lineNumber: 154,
+        lineNumber: 156,
         columnNumber: 24
       }, this)
     },
@@ -190,7 +194,7 @@ function DocumentActionButton({ labelIdentifier, icon, variant, name, disabled, 
     false,
     {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/Controls.tsx",
-      lineNumber: 148,
+      lineNumber: 150,
       columnNumber: 9
     },
     this
@@ -211,7 +215,7 @@ function PreviewButton({ name, state, onClick }) {
       title: searchable ? label : notSearchableLabel,
       startIcon: /* @__PURE__ */ jsxDEV("i", { className: "icon fa fa-magnifying-glass m-0", "aria-hidden": "true" }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/Controls.tsx",
-        lineNumber: 173,
+        lineNumber: 175,
         columnNumber: 24
       }, this)
     },
@@ -219,7 +223,7 @@ function PreviewButton({ name, state, onClick }) {
     false,
     {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/Controls.tsx",
-      lineNumber: 167,
+      lineNumber: 169,
       columnNumber: 9
     },
     this
@@ -229,10 +233,10 @@ __name(PreviewButton, "PreviewButton");
 export {
   CreateDocumentButton,
   DocumentActionButton,
-  GroupHeader,
   PreviewButton,
   RowCheckbox,
   SelectAllCheckbox,
+  SourceGroupCard,
   TableHeader
 };
 //# sourceMappingURL=Controls.dev.js.map

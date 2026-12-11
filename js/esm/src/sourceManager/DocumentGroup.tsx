@@ -30,10 +30,10 @@ import {COMPONENT, pluginString} from '../strings';
 import {
     CreateDocumentButton,
     DocumentActionButton,
-    GroupHeader,
     PreviewButton,
     RowCheckbox,
     SelectAllCheckbox,
+    SourceGroupCard,
     TableHeader,
 } from './Controls';
 import {
@@ -169,8 +169,11 @@ export function DocumentGroup({
 }) {
     const editableIds = rows.filter(row => row.canEdit).map(row => row.id);
     return (
-        <section className='mb-4'>
-            <GroupHeader titleIdentifier={titleIdentifier}>
+        <SourceGroupCard titleIdentifier={titleIdentifier}>
+            <div className='d-flex align-items-center gap-2 mb-2'>
+                <div className='small text-muted flex-grow-1'>
+                    <MoodleString identifier={hintIdentifier} component={COMPONENT} />
+                </div>
                 {canCreate && (
                     <CreateDocumentButton
                         disabled={actions.disabled}
@@ -179,9 +182,6 @@ export function DocumentGroup({
                         }}
                     />
                 )}
-            </GroupHeader>
-            <div className='small text-muted mb-2'>
-                <MoodleString identifier={hintIdentifier} component={COMPONENT} />
             </div>
             {rows.length === 0 && (
                 <div className='text-muted small mb-2'><MoodleString identifier={emptyIdentifier} component={COMPONENT} /></div>
@@ -221,6 +221,6 @@ export function DocumentGroup({
                     </tbody>
                 </table>
             )}
-        </section>
+        </SourceGroupCard>
     );
 }

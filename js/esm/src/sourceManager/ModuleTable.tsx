@@ -27,10 +27,10 @@ import type {ModuleSource} from '../api/types';
 import {SectionToggle, SourceLabel} from '../SourceUi';
 import {COMPONENT} from '../strings';
 import {
-    GroupHeader,
     PreviewButton,
     RowCheckbox,
     SelectAllCheckbox,
+    SourceGroupCard,
     TableHeader,
 } from './Controls';
 import {
@@ -132,8 +132,7 @@ export function ModuleTable({
     );
 
     return (
-        <section className='mb-4'>
-            <GroupHeader titleIdentifier='selector_courseactivities' />
+        <SourceGroupCard titleIdentifier='selector_courseactivities'>
             <div className='small text-muted mb-2'>
                 <MoodleString identifier='manager_activitieshint' component={COMPONENT} />
             </div>
@@ -190,6 +189,6 @@ export function ModuleTable({
                     )}
                 </tbody>
             </table>
-        </section>
+        </SourceGroupCard>
     );
 }
