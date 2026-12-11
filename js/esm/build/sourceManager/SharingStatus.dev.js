@@ -186,7 +186,7 @@ function SharingCells({ id, name, enabled, state, indexingAvailable, disabled, o
       lineNumber: 169,
       columnNumber: 13
     }, this),
-    /* @__PURE__ */ jsxDEV("td", { className: "text-nowrap", children: enabled && state.hasIndex && (state.lastIndexedLabel ?? "-") }, void 0, false, {
+    /* @__PURE__ */ jsxDEV("td", { children: enabled && state.hasIndex && (state.lastIndexedLabel ?? "-") }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
       lineNumber: 175,
       columnNumber: 13

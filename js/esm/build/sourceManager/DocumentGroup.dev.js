@@ -134,7 +134,7 @@ function DocumentRow({ row, selected, actions, onSelect, onEdit, onDelete }) {
       },
       this
     ),
-    /* @__PURE__ */ jsxDEV("td", { children: /* @__PURE__ */ jsxDEV("div", { className: "d-flex gap-1", children: [
+    /* @__PURE__ */ jsxDEV("td", { children: /* @__PURE__ */ jsxDEV("div", { className: "d-flex flex-wrap gap-1", children: [
       /* @__PURE__ */ jsxDEV(
         PreviewButton,
         {
@@ -270,7 +270,7 @@ function DocumentGroup({
       lineNumber: 187,
       columnNumber: 17
     }, this),
-    rows.length > 0 && /* @__PURE__ */ jsxDEV("table", { className: TABLE_CLASSES, children: [
+    rows.length > 0 && /* @__PURE__ */ jsxDEV("div", { className: "table-responsive", children: /* @__PURE__ */ jsxDEV("table", { className: TABLE_CLASSES, children: [
       /* @__PURE__ */ jsxDEV(
         TableHeader,
         {
@@ -288,8 +288,8 @@ function DocumentGroup({
             false,
             {
               fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-              lineNumber: 194,
-              columnNumber: 29
+              lineNumber: 195,
+              columnNumber: 33
             },
             this
           )
@@ -298,8 +298,8 @@ function DocumentGroup({
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-          lineNumber: 191,
-          columnNumber: 21
+          lineNumber: 192,
+          columnNumber: 25
         },
         this
       ),
@@ -323,16 +323,20 @@ function DocumentGroup({
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-          lineNumber: 205,
-          columnNumber: 29
+          lineNumber: 206,
+          columnNumber: 33
         },
         this
       )) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-        lineNumber: 203,
-        columnNumber: 21
+        lineNumber: 204,
+        columnNumber: 25
       }, this)
     ] }, void 0, true, {
+      fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
+      lineNumber: 191,
+      columnNumber: 21
+    }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
       lineNumber: 190,
       columnNumber: 17

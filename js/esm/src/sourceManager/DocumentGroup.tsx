@@ -112,7 +112,7 @@ function DocumentRow({row, selected, actions, onSelect, onEdit, onDelete}: {
                 }}
             />
             <td>
-                <div className='d-flex gap-1'>
+                <div className='d-flex flex-wrap gap-1'>
                     <PreviewButton
                         name={row.name}
                         state={row.indexState}
@@ -187,39 +187,41 @@ export function DocumentGroup({
                 <div className='text-muted small mb-2'><MoodleString identifier={emptyIdentifier} component={COMPONENT} /></div>
             )}
             {rows.length > 0 && (
-                <table className={TABLE_CLASSES}>
-                    <TableHeader
-                        firstColumnIdentifier='manager_column_document'
-                        checkbox={editableIds.length > 0 && (
-                            <SelectAllCheckbox
-                                id={`${ID_PREFIX}-document-select-all-${scope}`}
-                                ids={editableIds}
-                                selected={selected}
-                                disabled={actions.disabled}
-                                onChange={onSelect}
-                            />
-                        )}
-                    />
-                    <tbody>
-                        {rows.map(row => (
-                            <DocumentRow
-                                key={row.id}
-                                row={row}
-                                selected={selected.has(row.id)}
-                                actions={actions}
-                                onSelect={() => {
-                                    onSelect([row.id], !selected.has(row.id));
-                                }}
-                                onEdit={() => {
-                                    onEdit(row, scope);
-                                }}
-                                onDelete={() => {
-                                    onDelete(row);
-                                }}
-                            />
-                        ))}
-                    </tbody>
-                </table>
+                <div className='table-responsive'>
+                    <table className={TABLE_CLASSES}>
+                        <TableHeader
+                            firstColumnIdentifier='manager_column_document'
+                            checkbox={editableIds.length > 0 && (
+                                <SelectAllCheckbox
+                                    id={`${ID_PREFIX}-document-select-all-${scope}`}
+                                    ids={editableIds}
+                                    selected={selected}
+                                    disabled={actions.disabled}
+                                    onChange={onSelect}
+                                />
+                            )}
+                        />
+                        <tbody>
+                            {rows.map(row => (
+                                <DocumentRow
+                                    key={row.id}
+                                    row={row}
+                                    selected={selected.has(row.id)}
+                                    actions={actions}
+                                    onSelect={() => {
+                                        onSelect([row.id], !selected.has(row.id));
+                                    }}
+                                    onEdit={() => {
+                                        onEdit(row, scope);
+                                    }}
+                                    onDelete={() => {
+                                        onDelete(row);
+                                    }}
+                                />
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
             )}
         </SourceGroupCard>
     );

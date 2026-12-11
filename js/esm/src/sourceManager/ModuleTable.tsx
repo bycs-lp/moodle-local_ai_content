@@ -136,59 +136,61 @@ export function ModuleTable({
             <div className='small text-muted mb-2'>
                 <MoodleString identifier='manager_activitieshint' component={COMPONENT} />
             </div>
-            <table className={TABLE_CLASSES}>
-                <TableHeader
-                    firstColumnIdentifier='manager_column_activity'
-                    checkbox={(
-                        <SelectAllCheckbox
-                            id={`${ID_PREFIX}-module-select-all`}
-                            ids={visibleModules.map(row => row.cmId)}
-                            selected={selected}
-                            disabled={actions.disabled}
-                            onChange={onSelect}
-                        />
-                    )}
-                />
-                <tbody>
-                    {!hasSections && visibleModules.map(row => renderRow(row))}
-                    {visibleSections.map(({section, rows}) => {
-                        const isExpanded = expanded.has(section.id);
-                        return (
-                            <Fragment key={section.id}>
-                                <tr className='border-top'>
-                                    <td>
-                                        <SelectAllCheckbox
-                                            id={`${ID_PREFIX}-module-select-section-${section.id}`}
-                                            ids={rows.map(row => row.cmId)}
-                                            selected={selected}
-                                            disabled={actions.disabled}
-                                            label={section.name}
-                                            onChange={onSelect}
-                                        />
-                                    </td>
-                                    <td colSpan={5}>
-                                        <SectionToggle
-                                            name={section.name}
-                                            expanded={isExpanded}
-                                            onToggle={() => {
-                                                onToggleSection(section.id);
-                                            }}
-                                        />
-                                    </td>
-                                </tr>
-                                {isExpanded && rows.map(row => renderRow(row))}
-                            </Fragment>
-                        );
-                    })}
-                    {modules.length === 0 && (
-                        <tr>
-                            <td colSpan={6} className='text-muted'>
-                                <MoodleString identifier='manager_noactivities' component={COMPONENT} />
-                            </td>
-                        </tr>
-                    )}
-                </tbody>
-            </table>
+            <div className='table-responsive'>
+                <table className={TABLE_CLASSES}>
+                    <TableHeader
+                        firstColumnIdentifier='manager_column_activity'
+                        checkbox={(
+                            <SelectAllCheckbox
+                                id={`${ID_PREFIX}-module-select-all`}
+                                ids={visibleModules.map(row => row.cmId)}
+                                selected={selected}
+                                disabled={actions.disabled}
+                                onChange={onSelect}
+                            />
+                        )}
+                    />
+                    <tbody>
+                        {!hasSections && visibleModules.map(row => renderRow(row))}
+                        {visibleSections.map(({section, rows}) => {
+                            const isExpanded = expanded.has(section.id);
+                            return (
+                                <Fragment key={section.id}>
+                                    <tr className='border-top'>
+                                        <td>
+                                            <SelectAllCheckbox
+                                                id={`${ID_PREFIX}-module-select-section-${section.id}`}
+                                                ids={rows.map(row => row.cmId)}
+                                                selected={selected}
+                                                disabled={actions.disabled}
+                                                label={section.name}
+                                                onChange={onSelect}
+                                            />
+                                        </td>
+                                        <td colSpan={5}>
+                                            <SectionToggle
+                                                name={section.name}
+                                                expanded={isExpanded}
+                                                onToggle={() => {
+                                                    onToggleSection(section.id);
+                                                }}
+                                            />
+                                        </td>
+                                    </tr>
+                                    {isExpanded && rows.map(row => renderRow(row))}
+                                </Fragment>
+                            );
+                        })}
+                        {modules.length === 0 && (
+                            <tr>
+                                <td colSpan={6} className='text-muted'>
+                                    <MoodleString identifier='manager_noactivities' component={COMPONENT} />
+                                </td>
+                            </tr>
+                        )}
+                    </tbody>
+                </table>
+            </div>
         </SourceGroupCard>
     );
 }

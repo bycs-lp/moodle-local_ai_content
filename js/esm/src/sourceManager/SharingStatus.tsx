@@ -172,7 +172,7 @@ export function SharingCells({id, name, enabled, state, indexingAvailable, disab
                 )}
             </td>
             {/* Sources with an index that has never been completed have no time of indexing. */}
-            <td className='text-nowrap'>{enabled && state.hasIndex && (state.lastIndexedLabel ?? '-')}</td>
+            <td>{enabled && state.hasIndex && (state.lastIndexedLabel ?? '-')}</td>
         </>
     );
 }

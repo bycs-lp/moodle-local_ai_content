@@ -12,9 +12,11 @@
     -webkit-text-stroke: 0.5px #343a40;
 }
 
-/* Source tables of the source manager: same column widths in all tables, so their columns line up. */
+/* Source tables of the source manager: same column widths in all tables, so their columns line up. Below the minimum
+   width the tables scroll horizontally in their .table-responsive wrapper instead of squeezing the columns. */
 .local_ai_content-source-table {
     table-layout: fixed;
+    min-width: 52rem;
 }
 
 .local_ai_content-source-table > thead > tr > :nth-child(1) {
@@ -22,19 +24,29 @@
 }
 
 .local_ai_content-source-table > thead > tr > :nth-child(3) {
-    width: 9rem;
+    width: 8rem;
 }
 
 .local_ai_content-source-table > thead > tr > :nth-child(4) {
-    width: 30%;
+    width: 25%;
 }
 
 .local_ai_content-source-table > thead > tr > :nth-child(5) {
-    width: 12rem;
+    width: 9rem;
 }
 
 .local_ai_content-source-table > thead > tr > :nth-child(6) {
     width: 9rem;
+}
+
+/* Fixed column widths: long words and status labels wrap instead of overlapping the neighbouring columns. */
+.local_ai_content-source-table > tbody > tr > td {
+    overflow-wrap: anywhere;
+}
+
+.local_ai_content-source-table .badge {
+    white-space: normal;
+    text-align: start;
 }
 
 /* Text preview of a source: keep its line breaks and scroll long texts. */

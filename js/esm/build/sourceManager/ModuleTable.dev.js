@@ -166,7 +166,7 @@ function ModuleTable({
       lineNumber: 136,
       columnNumber: 13
     }, this),
-    /* @__PURE__ */ jsxDEV("table", { className: TABLE_CLASSES, children: [
+    /* @__PURE__ */ jsxDEV("div", { className: "table-responsive", children: /* @__PURE__ */ jsxDEV("table", { className: TABLE_CLASSES, children: [
       /* @__PURE__ */ jsxDEV(
         TableHeader,
         {
@@ -184,8 +184,8 @@ function ModuleTable({
             false,
             {
               fileName: "public/local/ai_content/js/esm/src/sourceManager/ModuleTable.tsx",
-              lineNumber: 143,
-              columnNumber: 25
+              lineNumber: 144,
+              columnNumber: 29
             },
             this
           )
@@ -194,8 +194,8 @@ function ModuleTable({
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/sourceManager/ModuleTable.tsx",
-          lineNumber: 140,
-          columnNumber: 17
+          lineNumber: 141,
+          columnNumber: 21
         },
         this
       ),
@@ -219,14 +219,14 @@ function ModuleTable({
                 false,
                 {
                   fileName: "public/local/ai_content/js/esm/src/sourceManager/ModuleTable.tsx",
-                  lineNumber: 160,
-                  columnNumber: 41
+                  lineNumber: 161,
+                  columnNumber: 45
                 },
                 this
               ) }, void 0, false, {
                 fileName: "public/local/ai_content/js/esm/src/sourceManager/ModuleTable.tsx",
-                lineNumber: 159,
-                columnNumber: 37
+                lineNumber: 160,
+                columnNumber: 41
               }, this),
               /* @__PURE__ */ jsxDEV("td", { colSpan: 5, children: /* @__PURE__ */ jsxDEV(
                 SectionToggle,
@@ -241,28 +241,32 @@ function ModuleTable({
                 false,
                 {
                   fileName: "public/local/ai_content/js/esm/src/sourceManager/ModuleTable.tsx",
-                  lineNumber: 170,
-                  columnNumber: 41
+                  lineNumber: 171,
+                  columnNumber: 45
                 },
                 this
               ) }, void 0, false, {
                 fileName: "public/local/ai_content/js/esm/src/sourceManager/ModuleTable.tsx",
-                lineNumber: 169,
-                columnNumber: 37
+                lineNumber: 170,
+                columnNumber: 41
               }, this)
             ] }, void 0, true, {
               fileName: "public/local/ai_content/js/esm/src/sourceManager/ModuleTable.tsx",
-              lineNumber: 158,
-              columnNumber: 33
+              lineNumber: 159,
+              columnNumber: 37
             }, this),
             isExpanded && rows.map((row) => renderRow(row))
           ] }, section.id, true, {
             fileName: "public/local/ai_content/js/esm/src/sourceManager/ModuleTable.tsx",
-            lineNumber: 157,
-            columnNumber: 29
+            lineNumber: 158,
+            columnNumber: 33
           }, this);
         }),
         modules.length === 0 && /* @__PURE__ */ jsxDEV("tr", { children: /* @__PURE__ */ jsxDEV("td", { colSpan: 6, className: "text-muted", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "manager_noactivities", component: COMPONENT }, void 0, false, {
+          fileName: "public/local/ai_content/js/esm/src/sourceManager/ModuleTable.tsx",
+          lineNumber: 187,
+          columnNumber: 37
+        }, this) }, void 0, false, {
           fileName: "public/local/ai_content/js/esm/src/sourceManager/ModuleTable.tsx",
           lineNumber: 186,
           columnNumber: 33
@@ -270,17 +274,17 @@ function ModuleTable({
           fileName: "public/local/ai_content/js/esm/src/sourceManager/ModuleTable.tsx",
           lineNumber: 185,
           columnNumber: 29
-        }, this) }, void 0, false, {
-          fileName: "public/local/ai_content/js/esm/src/sourceManager/ModuleTable.tsx",
-          lineNumber: 184,
-          columnNumber: 25
         }, this)
       ] }, void 0, true, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/ModuleTable.tsx",
-        lineNumber: 152,
-        columnNumber: 17
+        lineNumber: 153,
+        columnNumber: 21
       }, this)
     ] }, void 0, true, {
+      fileName: "public/local/ai_content/js/esm/src/sourceManager/ModuleTable.tsx",
+      lineNumber: 140,
+      columnNumber: 17
+    }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/ModuleTable.tsx",
       lineNumber: 139,
       columnNumber: 13
