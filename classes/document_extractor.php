@@ -16,7 +16,7 @@
 
 namespace local_ai_content;
 
-use local_ai_content\backend\ai_backend;
+use local_ai_content\local\backend\ai_backend;
 use stored_file;
 
 /**
@@ -38,27 +38,28 @@ class document_extractor {
     /** @var string[] Image MIME types that can be sent to AI for text extraction via ITT. */
     private const IMAGE_MIMETYPES = ['image/png', 'image/jpeg', 'image/webp', 'image/gif'];
 
-    /** @var string[] Text MIME types that can be processed directly. */
-    private const TEXT_MIMETYPES = [
-        'text/plain',
-        'text/html',
-        'text/xml',
-        'text/markdown',
-        'text/rtf',
-        'text/csv',
-    ];
+    /** @var string[] Extensions of the image files that can be sent to AI for text extraction via ITT. */
+    private const IMAGE_EXTENSIONS = ['gif', 'jpeg', 'jpg', 'png', 'webp'];
+
+    /**
+     * @var string[] Extensions of the plain text files that are read directly.
+     *
+     * Formats with markup (HTML, XML, RTF) are not read directly, as the markup would end up in the text. They are only
+     * supported if a document converter can convert them.
+     */
+    private const TEXT_EXTENSIONS = ['csv', 'txt'];
 
     /** @var string[] Common document extensions to check for converter support. */
     private const DOCUMENT_EXTENSIONS = [
         'doc', 'docx', 'rtf', 'odt',
         'xls', 'xlsx', 'ods',
         'ppt', 'pptx', 'odp',
-        'html', 'csv',
+        'html', 'htm', 'pdf',
     ];
 
     /** @var int Log output mode none. */
     const LOG_OUTPUT_NONE = -1;
-    /** @var int Log output mode auto (CLI or mtrace). */
+    /** @var int Log output mode auto (mtrace on CLI, no output in web requests). */
     const LOG_OUTPUT_AUTO = 0;
     /** @var int Log output mode echo. */
     const LOG_OUTPUT_ECHO = 1;
@@ -69,6 +70,17 @@ class document_extractor {
     private int $logoutputmode = self::LOG_OUTPUT_AUTO;
     /** @var string[] The log messages. */
     private array $logmessages = [];
+
+    /**
+     * Constructor.
+     */
+    public function __construct(
+        /** @var ai_backend The configured AI backend for the ITT requests. */
+        private readonly ai_backend $backend,
+        /** @var \core\clock Clock for the cache timestamps. */
+        private readonly \core\clock $clock,
+    ) {
+    }
 
     /**
      * Check whether the current user can test text extraction.
@@ -90,12 +102,7 @@ class document_extractor {
      */
     public static function require_can_test_extraction(\context $context): void {
         if (!self::can_test_extraction($context)) {
-            throw new \moodle_exception(
-                'error_cannottestextraction',
-                'local_ai_content',
-                '',
-                get_string('cannottestextraction', 'local_ai_content')
-            );
+            throw new \moodle_exception('error_cannottestextraction', 'local_ai_content');
         }
     }
 
@@ -109,12 +116,11 @@ class document_extractor {
         // Store the message for later retrieval.
         $this->logmessages[] = $message;
 
-        // Default logging behavior: echo to CLI or mtrace.
+        // Default logging behavior: mtrace on CLI (e.g. tasks). Web requests get no output, because it would corrupt
+        // their response, e.g. the JSON of REST requests.
         if ($this->logoutputmode === self::LOG_OUTPUT_AUTO) {
             if (CLI_SCRIPT) {
                 mtrace($message);
-            } else {
-                echo $message . "\n";
             }
             return;
         }
@@ -196,6 +202,11 @@ class document_extractor {
             return $cached;
         }
 
+        // A missing file would only raise a warning and be extracted as empty content, which means "nothing to extract".
+        if (!get_file_storage()->get_file_system()->is_file_readable_remotely_by_storedfile($file)) {
+            throw new \moodle_exception('error_filenotreadable', 'local_ai_content', '', $file->get_filename());
+        }
+
         // Extract based on MIME type.
         $content = $this->extract_by_mimetype($file, $mimetype, $contextid, $userid);
 
@@ -210,110 +221,83 @@ class document_extractor {
     /**
      * Check whether a stored file's type is supported for text extraction.
      *
-     * A file is supported if at least one extraction path exists:
-     * - Plain text: always supported (read directly, no AI needed).
-     * - Images/PDF: supported if the AI backend has ITT configured.
-     * - Connector-native types: supported if the backend declares them.
-     * - Convertible types: supported if a core_files converter can handle them.
+     * The file is supported if its extension is one of the supported extensions, see {@see self::get_supported_types()}.
      *
      * @param stored_file $file The file to check.
      * @return bool True if the file type can be processed.
      */
     public function is_file_supported(stored_file $file): bool {
-        $mimetype = $file->get_mimetype();
-
-        // Plain text: always supported, no AI needed.
-        if (in_array($mimetype, self::TEXT_MIMETYPES)) {
-            return true;
-        }
-
-        // AI backend support: images and PDFs require ITT capability.
-        $backend = $this->get_backend();
-        if ($backend->is_itt_available()) {
-            // Standard ITT input: every ITT connector can process images.
-            if (in_array($mimetype, self::IMAGE_MIMETYPES)) {
-                return true;
-            }
-            // PDF: extractable via page-by-page rendering (Ghostscript) + ITT.
-            if ($mimetype === 'application/pdf') {
-                return true;
-            }
-        }
-
-        // Additional types natively supported by the backend's connector.
-        // Separate from ITT check: a backend may support specific MIME types
-        // natively without providing general ITT capability.
-        if ($backend->is_mimetype_natively_supported($mimetype)) {
-            return true;
-        }
-
-        // Document converter support (DOCX, ODT, etc. — also PDF fallback if converter exists).
-        $converter = new \core_files\converter();
-        if ($converter->can_convert_storedfile_to($file, 'txt')) {
-            return true;
-        }
-
-        return false;
+        return in_array('.' . self::get_extension($file), $this->get_supported_types(), true);
     }
 
     /**
-     * Get a formatted list of all file extensions supported for text extraction.
+     * Get a formatted list of all file extensions supported for text extraction, e.g. to show it to users.
      *
-     * Collects supported formats from three sources:
-     * - Always available: txt (plain text, no AI needed).
-     * - AI backend ITT: images, PDF, and connector-declared MIME types.
-     * - Document converter: common document formats convertible to txt.
-     *
-     * @return string Comma-separated list of uppercase extensions (e.g. "DOC, DOCX, PDF, PNG, TXT").
+     * @return string Comma-separated list of uppercase extensions (e.g. "DOC, DOCX, PDF, PNG, TXT"),
+     *     see {@see self::get_supported_types()}.
      */
     public function get_supported_extensions(): string {
-        // Plain text is always supported.
-        $mimetypes = self::TEXT_MIMETYPES;
+        return implode(', ', array_map(
+            static fn(string $type): string => strtoupper(ltrim($type, '.')),
+            $this->get_supported_types(),
+        ));
+    }
 
-        // Add AI backend types if ITT is available.
+    /**
+     * Return the file extensions supported for text extraction, e.g. as accepted types of file pickers.
+     *
+     * A file type is supported if at least one extraction path exists:
+     * - Plain text (TXT, CSV): always supported (read directly, no AI needed).
+     * - Images/PDF: supported if the AI backend has ITT configured.
+     * - Connector-native types: supported if the backend declares them.
+     * - Convertible types: supported if a core_files converter can convert them to text.
+     *
+     * @return string[] The extensions with leading dot (e.g. ".pdf"), sorted.
+     */
+    public function get_supported_types(): array {
         $backend = $this->get_backend();
+        $extensions = self::TEXT_EXTENSIONS;
         if ($backend->is_itt_available()) {
-            $mimetypes = array_merge($mimetypes, self::IMAGE_MIMETYPES);
-            $mimetypes[] = 'application/pdf';
+            $extensions = array_merge($extensions, self::IMAGE_EXTENSIONS, ['pdf']);
         }
 
-        // Add types natively supported by the backend's connector.
-        $mimetypes = array_merge($mimetypes, $backend->get_natively_supported_mimetypes());
-
-        // Convert MIME types to file extensions.
-        $mimetypes = array_unique($mimetypes);
-        $typesarray = get_mimetypes_array();
-        $extensions = [];
-        foreach ($mimetypes as $mimetype) {
-            foreach ($typesarray as $ext => $info) {
-                if ($info['type'] === $mimetype) {
-                    $extensions[] = strtoupper($ext);
-                    break;
-                }
+        // Types natively supported by the backend's connector, with all extensions of their MIME types.
+        foreach ($backend->get_natively_supported_mimetypes() as $mimetype) {
+            foreach (file_get_typegroup('extension', $mimetype) as $extension) {
+                $extensions[] = ltrim($extension, '.');
             }
         }
 
-        // Add document formats supported by enabled converter plugins.
         $converter = new \core_files\converter();
-        foreach (self::DOCUMENT_EXTENSIONS as $ext) {
-            if ($converter->can_convert_format_to($ext, 'txt')) {
-                $extensions[] = strtoupper($ext);
+        foreach (self::DOCUMENT_EXTENSIONS as $extension) {
+            if ($converter->can_convert_format_to($extension, 'txt')) {
+                $extensions[] = $extension;
             }
         }
 
         $extensions = array_unique($extensions);
         sort($extensions);
-        return implode(', ', $extensions);
+        return array_map(static fn(string $extension): string => '.' . $extension, $extensions);
+    }
+
+    /**
+     * Return the lowercase extension of a file.
+     *
+     * @param stored_file $file The file.
+     * @return string The extension without dot, empty if the file name has none.
+     */
+    private static function get_extension(stored_file $file): string {
+        return \core_text::strtolower(pathinfo($file->get_filename(), PATHINFO_EXTENSION));
     }
 
 
     /**
-     * Get the configured AI backend instance via DI.
+     * Get the configured AI backend.
      *
      * @return ai_backend The active AI backend.
      */
     private function get_backend(): ai_backend {
-        return \core\di::get(ai_backend::class);
+        return $this->backend;
     }
 
     /**
@@ -332,8 +316,8 @@ class document_extractor {
         int $contextid,
         ?int $userid
     ): string {
-        // Plain text: read directly.
-        if (in_array($mimetype, self::TEXT_MIMETYPES)) {
+        // Plain text: read directly. Decided by the extension, as other text formats share the MIME type text/plain.
+        if (in_array(self::get_extension($file), self::TEXT_EXTENSIONS, true)) {
             return $this->extract_from_text_file($file);
         }
 
@@ -474,7 +458,7 @@ class document_extractor {
     /**
      * Convert a PDF file into an array of base64-encoded page images.
      *
-     * Uses Poppler's pdftoppm binary to render each page to PNG.
+     * Uses Poppler's pdftoppm binary to render each page to JPEG.
      *
      * @param stored_file $file The PDF file.
      * @return string[] Array of base64-encoded data URLs, one per page.
@@ -496,8 +480,9 @@ class document_extractor {
         $outputprefix = $tmpdir . '/page';
         $file->copy_content_to($tmppdfpath);
 
+        // Use moderate DPI and JPEG quality to keep page images smaller without sacrificing readability.
         $command = \escapeshellarg($pdftoppm)
-            . ' -q -r 150 -png '
+            . ' -q -r 120 -jpeg -jpegopt quality=82,optimize=y,progressive=n '
             . \escapeshellarg($tmppdfpath)
             . ' '
             . \escapeshellarg($outputprefix);
@@ -509,7 +494,7 @@ class document_extractor {
             throw new \moodle_exception('error_pdfrenderingunavailable', 'local_ai_content');
         }
 
-        $images = glob($outputprefix . '-*.png') ?: [];
+        $images = glob($outputprefix . '-*.jpg') ?: [];
         sort($images, SORT_NATURAL);
 
         if (empty($images)) {
@@ -522,7 +507,7 @@ class document_extractor {
             if ($imagecontent === false) {
                 throw new \moodle_exception('error_conversionfailed', 'local_ai_content', '', $file->get_filename());
             }
-            $imagemime = 'image/png';
+            $imagemime = 'image/jpeg';
             $imagearray[] = 'data:' . $imagemime . ';base64,' . base64_encode($imagecontent);
         }
 
@@ -642,8 +627,7 @@ class document_extractor {
         }
 
         // Update last accessed time and hit counter.
-        $clock = \core\di::get(\core\clock::class);
-        $record->timelastaccessed = $clock->now()->getTimestamp();
+        $record->timelastaccessed = $this->clock->now()->getTimestamp();
         $record->cachehit++;
         $DB->update_record('local_ai_content_cache', $record);
 
@@ -663,8 +647,7 @@ class document_extractor {
             return;
         }
 
-        $clock = \core\di::get(\core\clock::class);
-        $now = $clock->now()->getTimestamp();
+        $now = $this->clock->now()->getTimestamp();
 
         $existing = $DB->get_record('local_ai_content_cache', ['contenthash' => $contenthash]);
         if ($existing) {

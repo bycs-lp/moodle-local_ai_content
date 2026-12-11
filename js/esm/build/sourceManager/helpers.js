@@ -1,0 +1,8 @@
+import{isFiltering as x,matchesFilter as a}from"../SourceUi";/**
+ * Types and pure helpers of the source management.
+ *
+ * @module     local_ai_content/sourceManager/helpers
+ * @copyright  2026 ISB Bayern
+ * @author     Philipp Memmel
+ * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */const f="table table-sm table-hover table-borderless align-middle local_ai_content-source-table",h="local_ai_content-manager",I=e=>e instanceof Error?e.message:String(e),p=e=>e.status==="queued"||e.status==="running",S=(e,o)=>o&&(!e.hasIndex||e.canIndexCurrentModel&&e.currentModel!==null),v=(e,o,s)=>e&&!p(o)&&S(o,s),w=e=>e.models.some(o=>o.status==="indexed"||o.status==="outdated"),M=e=>{const o=e.models.filter(n=>n.status==="indexed"||n.status==="outdated");return(o.find(n=>n.model===e.currentModel)??o[0])?.status==="outdated"},D=(e,o,{modules:s,courseDocuments:n,globalDocuments:r})=>{const l=x(e),u=o.map(({section:t,rows:m})=>({section:t,rows:m.filter(b=>a(e,b.name,b.modDisplayName,t.name))})).filter(t=>t.rows.length>0),i=o.length===0?s.filter(t=>a(e,t.name,t.modDisplayName)):u.flatMap(t=>t.rows),d=n.filter(t=>a(e,t.name,t.description)),c=r.filter(t=>a(e,t.name,t.description));return{visibleSections:u,visibleModules:i,visibleCourseDocuments:d,visibleGlobalDocuments:c,showModules:!l||i.length>0,showCourseDocuments:!l||d.length>0,showGlobalDocuments:!l||c.length>0,noMatch:l&&i.length+d.length+c.length===0}},C=(e,o,s)=>{const n=new Set(e);for(const r of o)s?n.add(r):n.delete(r);return n},_=(e,o)=>e.filter(s=>o.has(s)).length;export{h as ID_PREFIX,f as TABLE_CLASSES,S as canOfferIndexing,_ as countSelected,I as errorMessage,D as filterOverview,p as isActive,v as isIndexable,M as isPreviewOutdated,w as isSearchable,C as setIds};

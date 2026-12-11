@@ -1,0 +1,58 @@
+/* Launcher button of the source selector: marks a selection containing outdated sources. */
+.local_ai_content-source-selector-launcher {
+    position: relative;
+}
+
+.local_ai_content-source-selector-outdated {
+    position: absolute;
+    right: -0.5em;
+    bottom: -0.25em;
+    font-size: 0.65em;
+    color: var(--bs-warning, #f0ad4e);
+    -webkit-text-stroke: 0.5px #343a40;
+}
+
+/* Source tables of the source manager: same column widths in all tables, so their columns line up. Below the minimum
+   width the tables scroll horizontally in their .table-responsive wrapper instead of squeezing the columns. */
+.local_ai_content-source-table {
+    table-layout: fixed;
+    min-width: 52rem;
+}
+
+.local_ai_content-source-table > thead > tr > :nth-child(1) {
+    width: 2.5rem;
+}
+
+.local_ai_content-source-table > thead > tr > :nth-child(3) {
+    width: 8rem;
+}
+
+.local_ai_content-source-table > thead > tr > :nth-child(4) {
+    width: 25%;
+}
+
+.local_ai_content-source-table > thead > tr > :nth-child(5) {
+    width: 9rem;
+}
+
+.local_ai_content-source-table > thead > tr > :nth-child(6) {
+    width: 9rem;
+}
+
+/* Fixed column widths: long words and status labels wrap instead of overlapping the neighbouring columns. */
+.local_ai_content-source-table > tbody > tr > td {
+    overflow-wrap: anywhere;
+}
+
+.local_ai_content-source-table .badge {
+    white-space: normal;
+    text-align: start;
+}
+
+/* Text preview of a source: keep its line breaks and scroll long texts. */
+.local_ai_content-content-preview {
+    max-height: 60vh;
+    overflow-y: auto;
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}

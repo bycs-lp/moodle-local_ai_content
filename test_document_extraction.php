@@ -54,7 +54,9 @@ if ($form->is_cancelled()) {
         $errormessage = get_string('test_extraction_nofile', 'local_ai_content');
     } else {
         $file = reset($files);
-        $extractor = new \local_ai_content\document_extractor();
+        $extractor = \core\di::get(\local_ai_content\document_extractor::class);
+        // The log is captured below and shown on the page.
+        $extractor->set_log_outputmode(\local_ai_content\document_extractor::LOG_OUTPUT_ECHO);
 
         // Collect file metadata.
         $fileinfo = new stdClass();

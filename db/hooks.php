@@ -30,4 +30,28 @@ $callbacks = [
         'hook' => \core\hook\di_configuration::class,
         'callback' => \local_ai_content\local\hook_callbacks::class . '::configure_di',
     ],
+    [
+        'hook' => \local_ai_manager\hook\vecstore_usage::class,
+        'callback' => \local_ai_content\local\hook_callbacks::class . '::vecstore_usage',
+    ],
+    [
+        'hook' => \local_ai_manager\hook\before_vecstore_instance_deleted::class,
+        'callback' => \local_ai_content\local\hook_callbacks::class . '::before_vecstore_instance_deleted',
+    ],
+    [
+        'hook' => \local_ai_manager\hook\additional_request_options::class,
+        'callback' => \local_ai_content\local\hook_callbacks::class . '::additional_request_options',
+    ],
+    [
+        'hook' => \local_ai_manager\hook\additional_prompt_context::class,
+        'callback' => \local_ai_content\local\hook_callbacks::class . '::additional_prompt_context',
+    ],
+    [
+        'hook' => \core_course\hook\before_course_deleted::class,
+        'callback' => \local_ai_content\local\hook_callbacks::class . '::before_course_deleted',
+    ],
+    [
+        'hook' => \core_backup\hook\after_restore_root_define_settings::class,
+        'callback' => \local_ai_content\local\hook_callbacks::class . '::after_restore_root_define_settings',
+    ],
 ];
