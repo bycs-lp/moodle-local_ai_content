@@ -87,28 +87,22 @@ class source_deletion_service {
         $select = 'vecstoreid = :vecstoreid AND sourcetype <> :external';
         $params = ['vecstoreid' => $vecstoreid, 'external' => source::TYPE_EXTERNAL];
 
-        if ($deletevectors) {
-            $vecstore = $this->vecstorefactory->get_vecstore_by_id($vecstoreid);
-            $sourceids = [];
-            $records = $DB->get_recordset_select('local_ai_content_sources', $select, $params, 'id', 'id');
-            foreach ($records as $record) {
-                $sourceids[] = (int) $record->id;
-                if (count($sourceids) === self::DELETE_CHUNK_SIZE) {
-                    $this->delete_from_vecstore($vecstore, $sourceids);
-                    $sourceids = [];
-                }
-            }
-            $records->close();
-            $this->delete_from_vecstore($vecstore, $sourceids);
-        }
-
-        $now = $this->clock->time();
-        // Deleting the indexes makes queued indexing tasks no-ops.
+        // The indexes are deleted before the vectors: queued indexing tasks become no-ops and running ones do not store
+        // their vectors afterwards, which would remain unnoticed in the vector store. The price: if deleting the vectors
+        // fails, the sources stay bound to the instance but are "not indexed". Retrying deletes the vectors anyway, they are
+        // selected by the binding to the instance. A transaction does not help, running tasks would not see the deleted
+        // indexes before the commit and the locks would be held during the vector store requests.
         $DB->delete_records_select(
             'local_ai_content_index',
             "sourceid IN (SELECT id FROM {local_ai_content_sources} WHERE {$select})",
             $params
         );
+
+        if ($deletevectors) {
+            $this->delete_indexed_vectors($vecstoreid);
+        }
+
+        $now = $this->clock->time();
         $DB->execute(
             "UPDATE {local_ai_content_sources}
                 SET vecstoreid = NULL, timemodified = :now
@@ -170,6 +164,57 @@ class source_deletion_service {
     }
 
     /**
+     * Delete all vectors we have written to vector stores, e.g. because the plugin is uninstalled.
+     *
+     * Deletes all indexes first, so running indexing tasks do not store their vectors afterwards. Then runs the queued
+     * vector deletions, because the plugin's adhoc tasks are dropped on uninstall, and deletes the vectors of all indexed
+     * sources synchronously. External sources are never indexed by us, so their vectors are never deleted. A failing
+     * vector store does not stop the deletion from the other vector stores, its error is returned.
+     *
+     * @return array<int, string> Error messages of the vector stores whose vectors could not be deleted, keyed by instance id.
+     */
+    public function delete_all_vectors(): array {
+        global $DB;
+
+        $DB->delete_records('local_ai_content_index');
+
+        $errors = [];
+        foreach (\core\task\manager::get_adhoc_tasks(delete_vectors_adhoc::class) as $task) {
+            $data = $task->get_custom_data();
+            $this->try_delete($errors, $data->vecstoreid, fn() => $this->delete_vectors($data->vecstoreid, $data->sourceids));
+        }
+
+        $vecstoreids = $DB->get_fieldset_select(
+            'local_ai_content_sources',
+            'DISTINCT vecstoreid',
+            'vecstoreid IS NOT NULL AND sourcetype <> :external',
+            ['external' => source::TYPE_EXTERNAL],
+        );
+        foreach ($vecstoreids as $vecstoreid) {
+            $vecstoreid = (int) $vecstoreid;
+            $this->try_delete($errors, $vecstoreid, fn() => $this->delete_indexed_vectors($vecstoreid));
+        }
+        return $errors;
+    }
+
+
+    /**
+     * Run a vector deletion and record the error of the vector store instead of throwing it.
+     *
+     * @param array<int, string> $errors Error messages keyed by vector store instance id, the first error per instance is kept.
+     * @param int $vecstoreid The vector store instance id.
+     * @param callable $deletion The vector deletion.
+     */
+    private function try_delete(array &$errors, int $vecstoreid, callable $deletion): void {
+        try {
+            $deletion();
+        } catch (\Exception $e) {
+            // The vector store is an external system which may be unreachable or misconfigured.
+            $errors[$vecstoreid] ??= $e->getMessage();
+        }
+    }
+
+    /**
      * Delete the vectors of the given sources from a vector store instance.
      *
      * @param int $vecstoreid The vector store instance id.
@@ -205,6 +250,35 @@ class source_deletion_service {
                 $response->get_debuginfo()
             );
         }
+    }
+
+    /**
+     * Delete the vectors of all indexed sources bound to a vector store instance, one request per chunk of sources.
+     *
+     * @param int $vecstoreid The vector store instance id.
+     * @throws \moodle_exception If the vector store reports an error.
+     */
+    private function delete_indexed_vectors(int $vecstoreid): void {
+        global $DB;
+
+        $vecstore = $this->vecstorefactory->get_vecstore_by_id($vecstoreid);
+        $sourceids = [];
+        $records = $DB->get_recordset_select(
+            'local_ai_content_sources',
+            'vecstoreid = :vecstoreid AND sourcetype <> :external',
+            ['vecstoreid' => $vecstoreid, 'external' => source::TYPE_EXTERNAL],
+            'id',
+            'id',
+        );
+        foreach ($records as $record) {
+            $sourceids[] = (int) $record->id;
+            if (count($sourceids) === self::DELETE_CHUNK_SIZE) {
+                $this->delete_from_vecstore($vecstore, $sourceids);
+                $sourceids = [];
+            }
+        }
+        $records->close();
+        $this->delete_from_vecstore($vecstore, $sourceids);
     }
 
     /**

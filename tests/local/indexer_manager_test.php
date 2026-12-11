@@ -110,6 +110,26 @@ final class indexer_manager_test extends \advanced_testcase {
     }
 
     /**
+     * Test that no vectors are stored if the index has been deleted during the indexing, e.g. by deleting the source.
+     */
+    public function test_index_single_source_skips_deleted_index(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $index = $this->create_index(false);
+        $embeddingmanager = $this->create_embedding_manager(
+            function (array $prompttexts) use ($DB, $index): ?prompt_response {
+                $DB->delete_records('local_ai_content_index', ['id' => $index->get_id()]);
+                return null;
+            }
+        );
+
+        $this->create_indexer(['first'])->index_single_source($this->create_source(), $index, $embeddingmanager);
+
+        $this->assertCount(1, $this->requestprompttexts);
+        $this->assertEmpty($this->storedrecords);
+    }
+
+    /**
      * Creates the indexer with mocked content reader and vector store, which records the stored vectors.
      *
      * @param string[] $chunks The chunks the content reader returns.
@@ -176,13 +196,17 @@ final class indexer_manager_test extends \advanced_testcase {
     }
 
     /**
-     * Creates a mocked index of an embedding model.
+     * Creates a mocked index of an embedding model, backed by an index record.
      *
      * @param bool $expectstored Whether the indexing is expected to succeed and store the content hash.
      * @return model_index The mocked index.
      */
     private function create_index(bool $expectstored = true): model_index {
+        /** @var \local_ai_content_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_ai_content');
+        $record = $generator->create_model_index(['sourceid' => 7, 'embeddingmodel' => 'model']);
         $index = $this->createMock(model_index::class);
+        $index->method('get_id')->willReturn($record->get_id());
         $index->method('get_embeddingmodel')->willReturn('model');
         $index->expects($expectstored ? $this->once() : $this->never())->method('set_contenthash')->with('contenthash');
         $index->expects($expectstored ? $this->once() : $this->never())->method('store');

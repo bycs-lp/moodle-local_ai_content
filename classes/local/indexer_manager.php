@@ -56,6 +56,7 @@ class indexer_manager {
      *
      * The embedding requests are made with the given AI manager, which has to use the embedding model of the index. Every
      * case in which nothing could be indexed is an error, so a source is never reported as indexed without having vectors.
+     * Only if the index has been deleted during the indexing, nothing is stored, because the indexing is obsolete.
      *
      * @param source $source The source to index.
      * @param model_index $index The index of the source for the embedding model, updated with the indexing metadata.
@@ -93,6 +94,8 @@ class indexer_manager {
         string $contenthash,
         manager $embeddingmanager,
     ): void {
+        global $DB;
+
         $chunks = array_values(array_filter(array_map('trim', $chunks), fn(string $chunk): bool => $chunk !== ''));
         if (empty($chunks)) {
             throw new \moodle_exception('indexingerror_nocontent', 'local_ai_content');
@@ -161,6 +164,12 @@ class indexer_manager {
                 (new chunk_payload($chunkcount, $maxchunks))->to_metadata()
             );
             $chunkcount++;
+        }
+
+        // Embedding takes a while: if the index has been deleted meanwhile (source deleted, indexing stopped, plugin
+        // uninstalled), its vectors have already been deleted and storing new ones would leave them behind.
+        if (!$DB->record_exists('local_ai_content_index', ['id' => $index->get_id()])) {
+            return;
         }
 
         $response = $vecstore->insert_embeddings($index->get_embeddingmodel(), $vectorrecords);

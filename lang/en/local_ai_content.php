@@ -231,5 +231,6 @@ $string['test_extraction_supported'] = 'Supported';
 $string['test_extraction_supportedext'] = 'Supported extensions';
 $string['test_extraction_upload'] = 'Upload file';
 $string['test_extraction_value'] = 'Value';
+$string['uninstall_vectorsnotdeleted'] = 'The vectors in the vector database with id {$a->vecstoreid} could not be deleted ({$a->error}). They contain the original texts of the sources and have to be deleted manually.';
 $string['vecstoreusage_externalsources'] = '{$a} external sources reference this vector database. They will be disabled.';
 $string['vecstoreusage_sources'] = '{$a} activities and documents are indexed in this vector database. They will be reset to "not indexed".';
