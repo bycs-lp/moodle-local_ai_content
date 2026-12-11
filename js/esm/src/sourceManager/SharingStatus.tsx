@@ -45,6 +45,29 @@ const STATUS_BADGE_VARIANTS: Record<IndexState['status'], 'secondary' | 'success
 };
 
 /**
+ * Get the string identifier of the indexing action: retrying a failed and updating an outdated index of the own
+ * embedding model, otherwise making the source searchable (for the current user as well).
+ */
+const indexLabelIdentifier = (state: IndexState): string => {
+    if (!state.hasIndex || state.currentModel === null) {
+        return 'makesearchable';
+    }
+
+    // The own embedding model has no index yet if the source is only indexed with other models.
+    const ownStatus = state.models.find(model => model.model === state.currentModel)?.status;
+
+    if (ownStatus === 'failed') {
+        return 'indexretry';
+    }
+
+    if (ownStatus === 'outdated') {
+        return 'indexupdate';
+    }
+
+    return 'indexwithmymodel';
+};
+
+/**
  * Renders the status of a shared source: the indexing state if it has an index, otherwise a hint that it can only be
  * read but not searched; with the action to index it with the embedding model of the current user if offered.
  */
@@ -55,7 +78,7 @@ export function SharingStatus({state, indexingAvailable, disabled, onIndex}: {
     onIndex: () => void;
 }) {
     const active = isActive(state);
-    const indexLabel = use(pluginString(state.hasIndex && state.currentModel !== null ? 'indexwithmymodel' : 'makesearchable'));
+    const indexLabel = use(pluginString(indexLabelIdentifier(state)));
     // Users only need to know whether the content is searchable; the embedding models only matter if the content is
     // not searchable with their own model yet.
     const otherModels = state.canIndexCurrentModel

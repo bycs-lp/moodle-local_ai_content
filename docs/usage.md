@@ -30,10 +30,11 @@
    purpose `embedding`), queues the indexing right away (adhoc task, cron required); otherwise the source is only shared
    and can be indexed later with "Make searchable". Status is polled. Bulk actions: "Make searchable or update".
    Indexing uses your embedding model and quota. The status shows each embedding model the source is indexed with; if
-   the source is not indexed with your model yet, "Make searchable for me as well" adds an index for it.
+   the source is not indexed with your model yet, "Make searchable for me as well" adds an index for it; if indexing
+   with your model failed, "Try again" restarts it.
    If the content of an indexed activity changes (e.g. settings form, book chapters, lesson pages, folder files; checked
    by cron), the status shows "Content changed, needs to be made searchable again"; the old content stays searchable
-   until you re-index it with "Make searchable for me as well".
+   until you re-index it with "Update".
 3. Documents: create, edit, delete documents in the course or globally (only with `managesources` in the system context).
    A document contains either entered text or an uploaded file ("Upload file", size limited by the admin setting
    `documentmaxbytes` and the site/course limits); the text of a file is extracted when the document is made searchable
