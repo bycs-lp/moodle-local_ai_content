@@ -103,6 +103,7 @@ class source_management_service {
 
         $documents = $this->load_managed_documents($coursecontext, array_keys($documentstates));
         $this->require_course_modules($coursecontext, array_keys($modulestates));
+        $this->require_supported_modules($coursecontext, array_keys(array_filter($modulestates)));
         $indexingavailable = in_array(true, [...$modulestates, ...$documentstates], true)
             && $this->indexservice->is_indexing_available($coursecontext->id);
 
@@ -306,7 +307,7 @@ class source_management_service {
     }
 
     /**
-     * Build the rows of all modules of the course that have a content extractor, in course page order.
+     * Build the rows of all modules of the course whose content can be read or which are shared, in course page order.
      *
      * @param \core\context\course $coursecontext The context of the course.
      * @return array{0: array[], 1: array<int, array{id: int, name: string}>} The module rows and, if the course format
@@ -326,10 +327,14 @@ class source_management_service {
         }
         $states = $this->statusservice->get_states($modulesources);
 
+        // Shared modules stay listed even if no longer supported (e.g. converter removed), so they can stop being shared.
         $modulerows = $this->coursestructure->get_module_rows(
             $modinfo,
             fn(\core_course\cm_info $cm): bool => empty($cm->deletioninprogress)
-                && $this->contentreader->get_extractor_class($cm->modname) !== null
+                && (
+                    (isset($sourcebycmid[$cm->id]) && $sourcebycmid[$cm->id]->get_enabled())
+                    || $this->contentreader->is_module_supported($cm)
+                )
         );
         $rows = [];
         foreach ($modulerows->rows as $row) {
@@ -474,6 +479,23 @@ class source_management_service {
         foreach ($cmids as $cmid) {
             if (!isset($cms[$cmid])) {
                 throw new not_found_exception('course module', (string) $cmid);
+            }
+        }
+    }
+
+    /**
+     * Require that the content of course modules of the course can be read, e.g. that a converter for the file of a resource
+     * is configured.
+     *
+     * @param \core\context\course $coursecontext The context of the course.
+     * @param int[] $cmids The course module ids, see {@see self::require_course_modules()}.
+     * @throws validation_failed_exception If the content of a course module cannot be read.
+     */
+    private function require_supported_modules(\core\context\course $coursecontext, array $cmids): void {
+        $modinfo = get_fast_modinfo($coursecontext->instanceid);
+        foreach ($cmids as $cmid) {
+            if (!$this->contentreader->is_module_supported($modinfo->get_cm($cmid))) {
+                throw new validation_failed_exception('modules.cmId', validation_failed_exception::CODE_INVALID);
             }
         }
     }

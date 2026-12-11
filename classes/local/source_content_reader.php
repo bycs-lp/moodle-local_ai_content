@@ -184,6 +184,16 @@ class source_content_reader {
     }
 
     /**
+     * Check whether the content of a course module can be read, e.g. a resource only if its file type can be extracted.
+     *
+     * @param \core_course\cm_info $cm The course module.
+     * @return bool True if the module type and the course module are supported.
+     */
+    public function is_module_supported(\core_course\cm_info $cm): bool {
+        return $this->get_cm_content_extractor($cm) !== null;
+    }
+
+    /**
      * Resolve and instantiate the content extractor for a course module.
      *
      * @param \core_course\cm_info $cm The course module.

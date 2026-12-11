@@ -121,6 +121,39 @@ final class source_overview_test extends api_route_testcase {
     }
 
     /**
+     * Activities whose content cannot be read (here a file of an unsupported type) are not listed and cannot be shared;
+     * already shared ones stay listed, so they can stop being shared.
+     */
+    public function test_unsupported_activity(): void {
+        $resource = $this->getDataGenerator()->create_module(
+            'resource',
+            ['course' => $this->course->id, 'defaultfilename' => 'notes.xyz'],
+        );
+
+        $payload = $this->decode_response($this->process_api_request('GET', "/contexts/{$this->contextid}/source-overview"));
+        $this->assertSame([(int) $this->page->cmid], array_column($payload->modules, 'cmId'));
+
+        $response = $this->patch_overview(['modules' => [['cmId' => $resource->cmid, 'enabled' => true]]]);
+        $this->assert_valid_response($response, 422);
+        $this->assertSame('modules.cmId', $this->decode_response($response)->details[0]->field);
+        $this->assertNull(source::get_record(['cmid' => $resource->cmid]));
+
+        /** @var \local_ai_content_generator $aicontentgenerator */
+        $aicontentgenerator = $this->getDataGenerator()->get_plugin_generator('local_ai_content');
+        $aicontentgenerator->create_source([
+            'contextid' => $this->contextid,
+            'sourcetype' => source::TYPE_MODULE,
+            'cmid' => $resource->cmid,
+        ]);
+        $payload = $this->decode_response($this->process_api_request('GET', "/contexts/{$this->contextid}/source-overview"));
+        $this->assertSame([(int) $this->page->cmid, (int) $resource->cmid], array_column($payload->modules, 'cmId'));
+
+        $response = $this->patch_overview(['modules' => [['cmId' => $resource->cmid, 'enabled' => false]]]);
+        $this->assert_valid_response($response);
+        $this->assertSame([(int) $this->page->cmid], array_column($this->decode_response($response)->modules, 'cmId'));
+    }
+
+    /**
      * Students may not manage the sources.
      */
     public function test_get_source_overview_without_capability(): void {
