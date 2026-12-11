@@ -34,6 +34,12 @@ class rag_result {
     /** @var string Reason for an unusable source: it is not indexed with the embedding model of the user. */
     public const UNAVAILABLE_OTHERMODEL = 'othermodel';
 
+    /**
+     * @var string Reason for an unusable source selected for looking up: the purpose "embedding" is not available for the
+     *  user (e.g. no AI tool assigned, restricted or request limit reached).
+     */
+    public const UNAVAILABLE_NOEMBEDDING = 'noembedding';
+
     /** @var string Reason for an unusable source selected with its full content: its content could not be read. */
     public const UNAVAILABLE_NOCONTENT = 'nocontent';
 

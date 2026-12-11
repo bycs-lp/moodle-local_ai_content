@@ -50,6 +50,8 @@
    "Read fully" (the complete content is added to every request; the selection warns about long contents).
    The selection currently applies to the whole context, not per user.
    Selected sources not indexed with the user's embedding model are skipped; the answer lists them after the sources.
+   The same applies to all sources selected for "Look up" if the purpose `embedding` is not available for the user
+   (e.g. request limit reached); sources selected for "Read fully" are still used.
    Sources whose content changed since indexing are marked "Outdated" in the selection; if at least one selected source
    is outdated, a small warning triangle is shown at the sources button (answers may be based on the old content).
 2. Every chat request uses the selected sources; the source list with links is shown below the answer. Messages are

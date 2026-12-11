@@ -141,7 +141,8 @@ class rag_manager {
      * other sources the search text built from the user prompt and the conversation (see {@see search_query_builder}) is
      * embedded via the "embedding" purpose, vector searches restricted to these sources are performed and the matching
      * chunks are assembled into a single string. Selected sources which are not indexed with the embedding model of the
-     * user or whose content cannot be read are reported as unavailable in the result.
+     * user, which cannot be searched because the purpose "embedding" is not available for the user or whose content cannot
+     * be read are reported as unavailable in the result.
      *
      * @param string $userprompt the user prompt to embed and search for
      * @param int[] $sourceids list of local_ai_content_sources record IDs to filter by (client input)
@@ -263,6 +264,19 @@ class rag_manager {
         }
         // Fetch enough candidates per query to fill the maximum length with chunks of the usual size.
         $candidates = max(self::CANDIDATES_PER_QUERY, (int) ceil($maxchars / source_content_reader::CHUNK_SIZE));
+
+        // The selection applies to all users of the context, but whether the purpose "embedding" can be used depends on the
+        // requesting user. Without it the sources are reported as unavailable, so the sources read fully are still used.
+        if (!$this->modelresolver->is_purpose_available($contextid)) {
+            foreach ($sources as $source) {
+                $resultbuilder->add_unavailable(
+                    $source->get_id(),
+                    $source->get_effective_citation()->get_title(),
+                    rag_result::UNAVAILABLE_NOEMBEDDING
+                );
+            }
+            return '';
+        }
 
         // Only sources indexed with the embedding model of the user can be searched.
         $model = $this->modelresolver->get_current_model();

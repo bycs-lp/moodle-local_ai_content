@@ -21,7 +21,6 @@ use local_ai_content\exception\validation_failed_exception;
 use local_ai_content\task\check_source_changes_adhoc;
 use local_ai_content\task\delete_vectors_adhoc;
 use local_ai_content\task\index_source_adhoc;
-use local_ai_manager\ai_manager_utils;
 use local_ai_manager\local\vecstore_factory;
 
 /**
@@ -37,9 +36,6 @@ use local_ai_manager\local\vecstore_factory;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class index_service {
-    /** @var string Name of the purpose creating the embeddings. */
-    private const PURPOSE_EMBEDDING = 'embedding';
-
     /** @var string Reason why indexing is not available: the tenant has no primary vector store. */
     public const UNAVAILABLE_NOVECSTORE = 'novecstore';
 
@@ -87,24 +83,10 @@ class index_service {
      * @return ?string One of the UNAVAILABLE_* constants, null if sources can be indexed.
      */
     public function get_indexing_unavailable_reason(int $contextid): ?string {
-        global $USER;
-
         if ($this->vecstorefactory->find_primary_instance() === null) {
             return self::UNAVAILABLE_NOVECSTORE;
         }
-        $aiconfig = ai_manager_utils::get_ai_config($USER, $contextid, null, [self::PURPOSE_EMBEDDING]);
-        if ($aiconfig['availability']['available'] !== ai_manager_utils::AVAILABILITY_AVAILABLE) {
-            return self::UNAVAILABLE_NOEMBEDDING;
-        }
-        foreach ($aiconfig['purposes'] as $purposeconfig) {
-            if ($purposeconfig['purpose'] === self::PURPOSE_EMBEDDING) {
-                return $purposeconfig['available'] === ai_manager_utils::AVAILABILITY_AVAILABLE
-                    ? null
-                    : self::UNAVAILABLE_NOEMBEDDING;
-            }
-        }
-        // The purpose subplugin is not installed.
-        return self::UNAVAILABLE_NOEMBEDDING;
+        return $this->modelresolver->is_purpose_available($contextid) ? null : self::UNAVAILABLE_NOEMBEDDING;
     }
 
     /**

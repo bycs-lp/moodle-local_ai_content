@@ -16,11 +16,12 @@
 
 namespace local_ai_content\local;
 
+use local_ai_manager\ai_manager_utils;
 use local_ai_manager\local\connector_factory;
 use local_ai_manager\local\userinfo;
 
 /**
- * Resolves the embedding model of the current user.
+ * Resolves the embedding model of the current user and whether the user can use it.
  *
  * Sources are indexed with the embedding model of the user starting the indexing and can only be searched with the same
  * embedding model. The embedding model is the model of the AI tool the tenant of the user assigned to the purpose
@@ -34,6 +35,33 @@ use local_ai_manager\local\userinfo;
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class embedding_model_resolver {
+    /** @var string Name of the purpose creating the embeddings. */
+    private const PURPOSE_EMBEDDING = 'embedding';
+
+    /**
+     * Whether the current user can use the purpose "embedding" in the given context.
+     *
+     * The purpose needs an assigned AI tool and must neither be restricted for the user nor have reached its request limit.
+     *
+     * @param int $contextid The context id the embedding requests are performed in.
+     * @return bool True if the user can perform embedding requests.
+     */
+    public function is_purpose_available(int $contextid): bool {
+        global $USER;
+
+        $aiconfig = ai_manager_utils::get_ai_config($USER, $contextid, null, [self::PURPOSE_EMBEDDING]);
+        if ($aiconfig['availability']['available'] !== ai_manager_utils::AVAILABILITY_AVAILABLE) {
+            return false;
+        }
+        foreach ($aiconfig['purposes'] as $purposeconfig) {
+            if ($purposeconfig['purpose'] === self::PURPOSE_EMBEDDING) {
+                return $purposeconfig['available'] === ai_manager_utils::AVAILABILITY_AVAILABLE;
+            }
+        }
+        // The purpose subplugin is not installed.
+        return false;
+    }
+
     /**
      * Return the name of the embedding model of the current user.
      *
