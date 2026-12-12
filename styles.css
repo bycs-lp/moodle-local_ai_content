@@ -12,6 +12,17 @@
     -webkit-text-stroke: 0.5px #343a40;
 }
 
+/* Save and cancel buttons of the source selector, kept at the bottom of the scrolling modal body. A sticky element stops
+   at the padding of its scroll container, so the bar covers the bottom padding of the modal body as well; otherwise the
+   list would scroll visibly below the bar. Outside a modal there is no modal padding, so nothing is shifted. */
+.local_ai_content-source-selector-actions {
+    position: sticky;
+    z-index: 1;
+    bottom: calc(-1 * var(--bs-modal-padding, 0px));
+    margin-bottom: calc(-1 * var(--bs-modal-padding, 0px));
+    padding-bottom: calc(1rem + var(--bs-modal-padding, 0px));
+}
+
 /* Source tables of the source manager: same column widths in all tables, so their columns line up. Below the minimum
    width the tables scroll horizontally in their .table-responsive wrapper instead of squeezing the columns. */
 .local_ai_content-source-table {

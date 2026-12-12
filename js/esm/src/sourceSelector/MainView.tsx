@@ -37,19 +37,24 @@ import type {SelectionHandle} from './useSelection';
 import MoodleString from '@moodle/lms/core/String';
 
 /**
- * Render the selectable sources of the context grouped by their origin.
+ * Render the selectable sources of the context grouped by their origin, with the buttons saving or discarding the
+ * changes of the selection.
  *
- * @param props The id of the context, its selection state, the filter and the callback opening the import views.
+ * @param props The id of the context, its selection state, the filter and the callbacks opening the import views,
+ * saving the selection and closing the selector.
  * @returns Main UI.
  */
-export function MainView({contextId, state, filter, onFilterChange, onAddSource}: {
+export function MainView({contextId, state, filter, onFilterChange, onAddSource, onSave, onClose}: {
     contextId: number;
     state: SelectionHandle;
     filter: string;
     onFilterChange: (filter: string) => void;
     onAddSource: () => void;
+    onSave: () => void;
+    /** Closes the selector; unsaved changes are discarded. */
+    onClose: () => void;
 }) {
-    const {sources, externalSources, listedSources, selection, saving, saveSuccess} = state;
+    const {sources, externalSources, listedSources, selection, saving} = state;
     const {canSelect, courseActivities, courseSections, courseDocuments, globalDocuments} = sources;
     const hasOutdatedSources = listedSources.some(source => source.outdated);
     const fullLength = listedSources
@@ -59,7 +64,8 @@ export function MainView({contextId, state, filter, onFilterChange, onAddSource}
     const rowContext = (idPrefix: string, onRemove?: (source: SourceOption) => void): RowContext => ({
         idPrefix: `local_ai_content-source-selector-${contextId}-${idPrefix}`,
         selection,
-        readOnly: !canSelect,
+        // The edits are stored as they are when saving, so they are locked until the save has finished.
+        readOnly: !canSelect || saving,
         warnChars: sources.fullContentWarnChars,
         onToggle: state.toggle,
         onModeChange: state.changeMode,
@@ -137,15 +143,37 @@ export function MainView({contextId, state, filter, onFilterChange, onAddSource}
                 )}
             />
 
-            <div className='mt-2 d-flex align-items-center gap-3 small' aria-live='polite'>
+            <SelectorError error={state.error} />
+            {/* Kept visible at the bottom of the scrolling modal body, so the selection can be saved without scrolling. */}
+            <div className={'local_ai_content-source-selector-actions bg-body border-top mt-3 pt-3 '
+                + 'd-flex justify-content-end align-items-center gap-2'}>
                 {saving && (
-                    <span className='text-muted'><MoodleString identifier='selector_saving' component={COMPONENT} /></span>
+                    <span className='text-muted small me-auto' role='status'>
+                        <MoodleString identifier='selector_saving' component={COMPONENT} />
+                    </span>
                 )}
-                {!saving && saveSuccess && (
-                    <span className='text-success'><MoodleString identifier='selector_saved' component={COMPONENT} /></span>
+                {canSelect && (
+                    <>
+                        <StringButton
+                            variant='secondary'
+                            identifier='cancel'
+                            component='core'
+                            onClick={onClose}
+                            disabled={saving}
+                        />
+                        <StringButton
+                            variant='primary'
+                            identifier='savechanges'
+                            component='core'
+                            onClick={onSave}
+                            disabled={saving || !state.changed}
+                        />
+                    </>
+                )}
+                {!canSelect && (
+                    <StringButton variant='secondary' identifier='closebuttontitle' component='core' onClick={onClose} />
                 )}
             </div>
-            <SelectorError error={state.error} />
         </div>
     );
 }

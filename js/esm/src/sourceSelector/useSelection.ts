@@ -14,7 +14,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * React hook loading the selectable sources of a context and saving their selection on every change.
+ * React hook loading the selectable sources of a context and editing their selection until it is saved.
  *
  * @module     local_ai_content/sourceSelector/useSelection
  * @copyright  2026 ISB Bayern
@@ -52,15 +52,16 @@ const NO_SOURCES: SelectableSources = {
 export type SelectionHandle = {
     loading: boolean;
     sources: SelectableSources;
-    /** The sources of other courses added to the selection. */
+    /** The sources of other courses added to the edited selection. */
     externalSources: SourceOption[];
     /** All listed sources, own and external. */
     listedSources: SourceOption[];
+    /** The edited selection, stored only by {@link SelectionHandle.save}. */
     selection: Selection;
+    /** Whether the edited selection differs from the stored one. */
+    changed: boolean;
     /** Whether a save is running. */
     saving: boolean;
-    /** Whether the last save succeeded. */
-    saveSuccess: boolean;
     /** The error of the last failed request, null if none. */
     error: string | null;
     setError: (error: string | null) => void;
@@ -83,10 +84,34 @@ export type SelectionHandle = {
      * @param staged The staged sources with their mode.
      */
     addExternal: (importable: SourceOption[], staged: Selection) => void;
+    /**
+     * Store the edited selection.
+     *
+     * @returns Whether the selection was stored.
+     */
+    save: () => Promise<boolean>;
+    /** Discard the changes of the edited selection. */
+    reset: () => void;
+};
+
+/** The selection and the external sources as stored on the server. */
+type StoredSelection = {
+    selection: Selection;
+    externalSources: SourceOption[];
 };
 
 /**
- * Load the selectable sources and the selection of a context; every change of the selection is saved immediately.
+ * Check whether two selections contain the same sources with the same modes.
+ *
+ * @param first The edited selection.
+ * @param second The selection to compare with, e.g. the stored one.
+ * @returns Whether both selections are equal.
+ */
+const isSameSelection = (first: Selection, second: Selection): boolean =>
+    first.size === second.size && [...first].every(([id, mode]) => second.get(id) === mode);
+
+/**
+ * Load the selectable sources and the selection of a context; changes of the selection are stored by save().
  *
  * @param contextId The context whose sources are selected, e.g. the context of a chat.
  * @param defaultMode How a newly selected source is used, if the source supports it.
@@ -98,11 +123,15 @@ export function useSelection(contextId: number, defaultMode: SelectionMode): Sel
     const [selection, setSelection] = useState<Selection>(new Map());
     const [loading, setLoading] = useState<boolean>(true);
     const [saving, setSaving] = useState<boolean>(false);
-    const [saveSuccess, setSaveSuccess] = useState<boolean>(false);
     const [error, setError] = useState<string | null>(null);
-    const pendingSaves = useRef<number>(0);
+    const savingReference = useRef<boolean>(false);
     /** The latest selection, so changes made before the next render build on each other. */
     const selectionReference = useRef<Selection>(selection);
+    /**
+     * The selection as stored on the server, restored when the changes are discarded. A reference, as the modal calls
+     * reset() of the render it was opened in; every change of it comes with a change of the selection, which re-renders.
+     */
+    const storedReference = useRef<StoredSelection>({selection, externalSources});
     /** Counts the loads, so a load finishing late does not replace the result of a later one. */
     const loadCounterReference = useRef<number>(0);
 
@@ -132,6 +161,7 @@ export function useSelection(contextId: number, defaultMode: SelectionMode): Sel
         const loadedSelection = new Map(selectedSources.map(source => [source.id, source.mode]));
         selectionReference.current = loadedSelection;
         setSelection(loadedSelection);
+        storedReference.current = {selection: loadedSelection, externalSources: loadedExternalSources};
     }, []);
 
     /**
@@ -169,38 +199,47 @@ export function useSelection(contextId: number, defaultMode: SelectionMode): Sel
     }, [loadSelection]);
 
     /**
-     * Change the selection and persist it immediately.
+     * Change the edited selection.
      *
      * @param change Computes the new selection from the current one.
      */
-    const updateSelection = async (change: (current: Selection) => Selection) => {
-        const next = change(selectionReference.current);
-        applySelection(next);
-        setSaveSuccess(false);
+    const updateSelection = (change: (current: Selection) => Selection) => {
+        applySelection(change(selectionReference.current));
+        setError(null);
+    };
+
+    const save = async (): Promise<boolean> => {
+        const submitted: StoredSelection = {selection: selectionReference.current, externalSources};
         setError(null);
         setSaving(true);
-        pendingSaves.current++;
+        savingReference.current = true;
         try {
-            await saveSelection(contextId, [...next].map(([id, selectedMode]) => ({id, mode: selectedMode})));
-            setSaveSuccess(true);
+            await saveSelection(contextId, [...submitted.selection].map(([id, selectedMode]) => ({id, mode: selectedMode})));
+            storedReference.current = submitted;
+            // The modal may have been closed meanwhile, which discarded the edits; editing is disabled while saving.
+            applySelection(submitted.selection);
+            setExternalSources(submitted.externalSources);
+            return true;
         } catch {
             showError('selector_saveerror');
-            // Roll back to the sources and the selection actually stored on the server.
-            try {
-                applyLoaded(await loadSourceSelection(contextId, true));
-            } catch {
-                // Keep the error message, the selection is reloaded the next time the selector is opened.
-            }
+            // The data manager already holds the failed selection, so sync it with the server.
+            // The edits are kept for a retry.
+            loadSourceSelection(contextId, true).catch(() => undefined);
+            return false;
         } finally {
-            pendingSaves.current--;
-            if (pendingSaves.current === 0) {
-                setSaving(false);
-            }
+            savingReference.current = false;
+            setSaving(false);
         }
     };
 
+    const reset = () => {
+        applySelection(storedReference.current.selection);
+        setExternalSources(storedReference.current.externalSources);
+        setError(null);
+    };
+
     const toggle = (source: SourceOption) => {
-        void updateSelection(current => {
+        updateSelection(current => {
             const next = new Map(current);
             if (next.has(source.id)) {
                 next.delete(source.id);
@@ -213,7 +252,7 @@ export function useSelection(contextId: number, defaultMode: SelectionMode): Sel
     };
 
     const toggleAll = (toggled: SourceOption[]) => {
-        void updateSelection(current => {
+        updateSelection(current => {
             const next = new Map(current);
             const allSelected = toggled.every(source => next.has(source.id));
             for (const source of toggled) {
@@ -229,12 +268,12 @@ export function useSelection(contextId: number, defaultMode: SelectionMode): Sel
     };
 
     const changeMode = (source: SourceOption, newMode: SelectionMode) => {
-        void updateSelection(current => new Map(current).set(source.id, newMode));
+        updateSelection(current => new Map(current).set(source.id, newMode));
     };
 
     const removeExternal = (source: SourceOption) => {
         setExternalSources(previous => previous.filter(external => external.id !== source.id));
-        void updateSelection(current => {
+        updateSelection(current => {
             const next = new Map(current);
             next.delete(source.id);
             return next;
@@ -252,7 +291,7 @@ export function useSelection(contextId: number, defaultMode: SelectionMode): Sel
             return [...previous, ...added].sort((a, b) => a.name.localeCompare(b.name));
         });
 
-        void updateSelection(current => {
+        updateSelection(current => {
             const next = new Map(current);
             for (const [id, stagedMode] of staged) {
                 next.set(id, stagedMode);
@@ -268,13 +307,13 @@ export function useSelection(contextId: number, defaultMode: SelectionMode): Sel
         externalSources,
         listedSources: [...sources.globalDocuments, ...sources.courseActivities, ...sources.courseDocuments, ...externalSources],
         selection,
+        changed: !isSameSelection(selection, storedReference.current.selection),
         saving,
-        saveSuccess,
         error,
         setError,
         showError,
         refresh() {
-            if (pendingSaves.current === 0) {
+            if (!savingReference.current) {
                 loadSelection(true);
             }
         },
@@ -283,5 +322,7 @@ export function useSelection(contextId: number, defaultMode: SelectionMode): Sel
         changeMode,
         removeExternal,
         addExternal,
+        save,
+        reset,
     };
 }

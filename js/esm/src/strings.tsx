@@ -54,6 +54,7 @@ const CORE_STRINGS = [
     'add',
     'back',
     'cancel',
+    'closebuttontitle',
     'content',
     'delete',
     'description',

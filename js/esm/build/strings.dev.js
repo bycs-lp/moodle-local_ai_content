@@ -25,6 +25,7 @@ const CORE_STRINGS = [
   "add",
   "back",
   "cancel",
+  "closebuttontitle",
   "content",
   "delete",
   "description",
@@ -59,7 +60,7 @@ function Preloaded({ children }) {
   use(preloadStrings());
   return /* @__PURE__ */ jsxDEV(Fragment, { children }, void 0, false, {
     fileName: "public/local/ai_content/js/esm/src/strings.tsx",
-    lineNumber: 121,
+    lineNumber: 122,
     columnNumber: 12
   }, this);
 }
@@ -67,11 +68,11 @@ __name(Preloaded, "Preloaded");
 function StringsProvider({ children, fallback = null }) {
   return /* @__PURE__ */ jsxDEV(Suspense, { fallback, children: /* @__PURE__ */ jsxDEV(Preloaded, { children }, void 0, false, {
     fileName: "public/local/ai_content/js/esm/src/strings.tsx",
-    lineNumber: 133,
+    lineNumber: 134,
     columnNumber: 13
   }, this) }, void 0, false, {
     fileName: "public/local/ai_content/js/esm/src/strings.tsx",
-    lineNumber: 132,
+    lineNumber: 133,
     columnNumber: 9
   }, this);
 }

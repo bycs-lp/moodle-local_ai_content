@@ -1,7 +1,7 @@
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
 /**
- * React hook loading the selectable sources of a context and saving their selection on every change.
+ * React hook loading the selectable sources of a context and editing their selection until it is saved.
  *
  * @module     local_ai_content/sourceSelector/useSelection
  * @copyright  2026 ISB Bayern
@@ -27,16 +27,17 @@ const NO_SOURCES = {
   fullContentWarnChars: 0,
   fullContentTotalWarnChars: 0
 };
+const isSameSelection = /* @__PURE__ */ __name((first, second) => first.size === second.size && [...first].every(([id, mode]) => second.get(id) === mode), "isSameSelection");
 function useSelection(contextId, defaultMode) {
   const [sources, setSources] = useState(NO_SOURCES);
   const [externalSources, setExternalSources] = useState([]);
   const [selection, setSelection] = useState(/* @__PURE__ */ new Map());
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
-  const [saveSuccess, setSaveSuccess] = useState(false);
   const [error, setError] = useState(null);
-  const pendingSaves = useRef(0);
+  const savingReference = useRef(false);
   const selectionReference = useRef(selection);
+  const storedReference = useRef({ selection, externalSources });
   const loadCounterReference = useRef(0);
   const showError = useCallback((identifier) => {
     pluginString(identifier).then(setError).catch(() => void 0);
@@ -52,6 +53,7 @@ function useSelection(contextId, defaultMode) {
     const loadedSelection = new Map(selectedSources.map((source) => [source.id, source.mode]));
     selectionReference.current = loadedSelection;
     setSelection(loadedSelection);
+    storedReference.current = { selection: loadedSelection, externalSources: loadedExternalSources };
   }, []);
   const loadSelection = useCallback((reload) => {
     loadCounterReference.current++;
@@ -75,31 +77,37 @@ function useSelection(contextId, defaultMode) {
   useEffect(() => {
     loadSelection(false);
   }, [loadSelection]);
-  const updateSelection = /* @__PURE__ */ __name(async (change) => {
-    const next = change(selectionReference.current);
-    applySelection(next);
-    setSaveSuccess(false);
+  const updateSelection = /* @__PURE__ */ __name((change) => {
+    applySelection(change(selectionReference.current));
+    setError(null);
+  }, "updateSelection");
+  const save = /* @__PURE__ */ __name(async () => {
+    const submitted = { selection: selectionReference.current, externalSources };
     setError(null);
     setSaving(true);
-    pendingSaves.current++;
+    savingReference.current = true;
     try {
-      await saveSelection(contextId, [...next].map(([id, selectedMode]) => ({ id, mode: selectedMode })));
-      setSaveSuccess(true);
+      await saveSelection(contextId, [...submitted.selection].map(([id, selectedMode]) => ({ id, mode: selectedMode })));
+      storedReference.current = submitted;
+      applySelection(submitted.selection);
+      setExternalSources(submitted.externalSources);
+      return true;
     } catch {
       showError("selector_saveerror");
-      try {
-        applyLoaded(await loadSourceSelection(contextId, true));
-      } catch {
-      }
+      loadSourceSelection(contextId, true).catch(() => void 0);
+      return false;
     } finally {
-      pendingSaves.current--;
-      if (pendingSaves.current === 0) {
-        setSaving(false);
-      }
+      savingReference.current = false;
+      setSaving(false);
     }
-  }, "updateSelection");
+  }, "save");
+  const reset = /* @__PURE__ */ __name(() => {
+    applySelection(storedReference.current.selection);
+    setExternalSources(storedReference.current.externalSources);
+    setError(null);
+  }, "reset");
   const toggle = /* @__PURE__ */ __name((source) => {
-    void updateSelection((current) => {
+    updateSelection((current) => {
       const next = new Map(current);
       if (next.has(source.id)) {
         next.delete(source.id);
@@ -110,7 +118,7 @@ function useSelection(contextId, defaultMode) {
     });
   }, "toggle");
   const toggleAll = /* @__PURE__ */ __name((toggled) => {
-    void updateSelection((current) => {
+    updateSelection((current) => {
       const next = new Map(current);
       const allSelected = toggled.every((source) => next.has(source.id));
       for (const source of toggled) {
@@ -124,11 +132,11 @@ function useSelection(contextId, defaultMode) {
     });
   }, "toggleAll");
   const changeMode = /* @__PURE__ */ __name((source, newMode) => {
-    void updateSelection((current) => new Map(current).set(source.id, newMode));
+    updateSelection((current) => new Map(current).set(source.id, newMode));
   }, "changeMode");
   const removeExternal = /* @__PURE__ */ __name((source) => {
     setExternalSources((previous) => previous.filter((external) => external.id !== source.id));
-    void updateSelection((current) => {
+    updateSelection((current) => {
       const next = new Map(current);
       next.delete(source.id);
       return next;
@@ -142,7 +150,7 @@ function useSelection(contextId, defaultMode) {
       const added = importable.filter((source) => staged.has(source.id) && !existingIds.has(source.id) && !localIds.has(source.id));
       return [...previous, ...added].sort((a, b) => a.name.localeCompare(b.name));
     });
-    void updateSelection((current) => {
+    updateSelection((current) => {
       const next = new Map(current);
       for (const [id, stagedMode] of staged) {
         next.set(id, stagedMode);
@@ -156,13 +164,13 @@ function useSelection(contextId, defaultMode) {
     externalSources,
     listedSources: [...sources.globalDocuments, ...sources.courseActivities, ...sources.courseDocuments, ...externalSources],
     selection,
+    changed: !isSameSelection(selection, storedReference.current.selection),
     saving,
-    saveSuccess,
     error,
     setError,
     showError,
     refresh() {
-      if (pendingSaves.current === 0) {
+      if (!savingReference.current) {
         loadSelection(true);
       }
     },
@@ -170,7 +178,9 @@ function useSelection(contextId, defaultMode) {
     toggleAll,
     changeMode,
     removeExternal,
-    addExternal
+    addExternal,
+    save,
+    reset
   };
 }
 __name(useSelection, "useSelection");

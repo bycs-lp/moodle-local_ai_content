@@ -12,23 +12,31 @@ import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
  * @author     Philipp Memmel
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import { use, useState } from "react";
+import {
+  use,
+  useEffect,
+  useRef,
+  useState
+} from "react";
 import { createPortal } from "react-dom";
 import { Button } from "@moodlehq/design-system";
 import { ImportFlow } from "./sourceSelector/ImportFlow";
 import { MainView } from "./sourceSelector/MainView";
 import { useSelection } from "./sourceSelector/useSelection";
+import { escapeHtml } from "./modal";
 import { COMPONENT, pluginString, StringsProvider } from "./strings";
 import { useModal } from "./useModal";
+import { requireAsync } from "@moodle/lms/core/amd";
+import Pending from "@moodle/lms/core/pending";
 import MoodleString from "@moodle/lms/core/String";
 function SourceSelector(props) {
   return /* @__PURE__ */ jsxDEV(StringsProvider, { children: /* @__PURE__ */ jsxDEV(SourceSelectorContent, { ...props }, void 0, false, {
     fileName: "public/local/ai_content/js/esm/src/SourceSelector.tsx",
-    lineNumber: 59,
+    lineNumber: 78,
     columnNumber: 13
   }, this) }, void 0, false, {
     fileName: "public/local/ai_content/js/esm/src/SourceSelector.tsx",
-    lineNumber: 58,
+    lineNumber: 77,
     columnNumber: 9
   }, this);
 }
@@ -39,6 +47,8 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [view, setView] = useState("main");
   const [filter, setFilter] = useState("");
+  const closeRequestReference = useRef(() => true);
+  const confirmingReference = useRef(false);
   const hasOutdatedSelection = state.listedSources.some((source) => source.outdated && state.selection.has(source.id));
   const launcherTitle = hasOutdatedSelection ? `${use(pluginString("selector_launcher"))} \u2013 ${use(pluginString("selectedsourcesoutdated"))}` : use(pluginString("selector_launcher"));
   const openSelectorModal = /* @__PURE__ */ __name(async () => {
@@ -48,23 +58,87 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
     state.refresh();
     await modal.open({
       title: await pluginString("selector_launcher"),
+      // The content renders its own save and cancel buttons.
+      ownButtons: true,
+      onCloseRequest() {
+        return closeRequestReference.current();
+      },
       onShown() {
         setIsModalOpen(true);
       },
       onHidden() {
         setIsModalOpen(false);
+        state.reset();
       }
     });
   }, "openSelectorModal");
+  const saveSelection = /* @__PURE__ */ __name(async () => {
+    if (await state.save()) {
+      await modal.close();
+    }
+  }, "saveSelection");
+  const confirmDiscard = /* @__PURE__ */ __name(async () => {
+    const pending = new Pending("local_ai_content/SourceSelector:confirmdiscard");
+    let decision;
+    try {
+      const notification = await requireAsync("core/notification");
+      const modalEvents = await requireAsync("core/modal_events");
+      const title = await pluginString("selector_discardchanges");
+      const question = escapeHtml(await pluginString("selector_discardchanges_confirm"));
+      const discardLabel = await pluginString("selector_discard");
+      decision = new Promise((resolve) => {
+        notification.deleteCancel(title, question, discardLabel, () => {
+          resolve(true);
+        }, () => {
+          resolve(false);
+        }).then((confirmation) => {
+          confirmation.getRoot().on(modalEvents.hidden, () => {
+            resolve(false);
+          });
+          return confirmation;
+        }).catch(() => {
+          resolve(false);
+        });
+      });
+    } finally {
+      pending.resolve();
+    }
+    return decision;
+  }, "confirmDiscard");
+  const cancelSelection = /* @__PURE__ */ __name(async () => {
+    if (state.changed) {
+      if (confirmingReference.current) {
+        return;
+      }
+      confirmingReference.current = true;
+      try {
+        if (!await confirmDiscard()) {
+          return;
+        }
+      } finally {
+        confirmingReference.current = false;
+      }
+    }
+    await modal.close();
+  }, "cancelSelection");
+  useEffect(() => {
+    closeRequestReference.current = () => {
+      if (!state.changed) {
+        return true;
+      }
+      void cancelSelection();
+      return false;
+    };
+  });
   const renderSelectorContent = /* @__PURE__ */ __name(() => {
     if (state.loading) {
       return /* @__PURE__ */ jsxDEV("div", { className: "text-muted", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_loading", component: COMPONENT }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/SourceSelector.tsx",
-        lineNumber: 104,
+        lineNumber: 212,
         columnNumber: 48
       }, this) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/SourceSelector.tsx",
-        lineNumber: 104,
+        lineNumber: 212,
         columnNumber: 20
       }, this);
     }
@@ -83,7 +157,7 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/SourceSelector.tsx",
-          lineNumber: 109,
+          lineNumber: 217,
           columnNumber: 17
         },
         this
@@ -99,13 +173,19 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
         onAddSource: () => {
           state.setError(null);
           setView("import");
+        },
+        onSave: () => {
+          void saveSelection();
+        },
+        onClose: () => {
+          void cancelSelection();
         }
       },
       void 0,
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/SourceSelector.tsx",
-        lineNumber: 121,
+        lineNumber: 229,
         columnNumber: 13
       },
       this
@@ -121,12 +201,12 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
         "aria-label": launcherTitle,
         startIcon: /* @__PURE__ */ jsxDEV("i", { className: "fa fa-paperclip", "aria-hidden": "true" }, void 0, false, {
           fileName: "public/local/ai_content/js/esm/src/SourceSelector.tsx",
-          lineNumber: 142,
+          lineNumber: 256,
           columnNumber: 28
         }, this),
         endIcon: hasOutdatedSelection ? /* @__PURE__ */ jsxDEV("i", { className: "fa fa-exclamation-triangle local_ai_content-source-selector-outdated", "aria-hidden": "true" }, void 0, false, {
           fileName: "public/local/ai_content/js/esm/src/SourceSelector.tsx",
-          lineNumber: 144,
+          lineNumber: 258,
           columnNumber: 23
         }, this) : void 0,
         onClick: () => {
@@ -137,7 +217,7 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/SourceSelector.tsx",
-        lineNumber: 137,
+        lineNumber: 251,
         columnNumber: 13
       },
       this
@@ -145,7 +225,7 @@ function SourceSelectorContent({ contextId, defaultMode = "search" }) {
     isModalOpen && modal.bodyRoot && createPortal(renderSelectorContent(), modal.bodyRoot)
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/SourceSelector.tsx",
-    lineNumber: 135,
+    lineNumber: 249,
     columnNumber: 9
   }, this);
 }
