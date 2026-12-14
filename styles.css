@@ -3,10 +3,12 @@
     position: relative;
 }
 
+/* The paperclip is centered in the button, so the badge starts at the center and overlaps its bottom right corner. */
 .local_ai_content-source-selector-outdated {
     position: absolute;
-    right: -0.5em;
-    bottom: -0.25em;
+    top: 50%;
+    left: 50%;
+    line-height: 1;
     font-size: 0.65em;
     color: var(--bs-warning, #f0ad4e);
     -webkit-text-stroke: 0.5px #343a40;
