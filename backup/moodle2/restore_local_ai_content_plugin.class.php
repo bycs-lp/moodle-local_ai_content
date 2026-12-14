@@ -181,7 +181,9 @@ class restore_local_ai_content_plugin extends restore_local_plugin {
      */
     private function is_enabled(): bool {
         if ($this->enabled === null) {
-            $this->enabled = $this->get_setting_value(restore_source_service::SETTING_SOURCES)
+            // The settings are added by a hook callback, which is not run if the hook manager has been replaced (e.g. in tests).
+            $this->enabled = $this->task->setting_exists(restore_source_service::SETTING_SOURCES)
+                && $this->get_setting_value(restore_source_service::SETTING_SOURCES)
                 && has_capability(
                     'local/ai_content:managesources',
                     context_course::instance($this->task->get_courseid()),
