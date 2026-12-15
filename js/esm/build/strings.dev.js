@@ -13,7 +13,7 @@ import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import { Suspense, use } from "react";
-import { requireAsync } from "@moodle/lms/core/amd";
+import { loadAjax } from "./coreModules";
 import {
   cacheStrings,
   getString,
@@ -40,7 +40,7 @@ const CORE_STRINGS = [
   "status"
 ];
 const loadComponentStrings = /* @__PURE__ */ __name(async () => {
-  const ajax = await requireAsync("core/ajax");
+  const ajax = await loadAjax();
   const strings = await ajax.call([
     { methodname: "core_get_component_strings", args: { component: COMPONENT } }
   ])[0];
@@ -60,7 +60,7 @@ function Preloaded({ children }) {
   use(preloadStrings());
   return /* @__PURE__ */ jsxDEV(Fragment, { children }, void 0, false, {
     fileName: "public/local/ai_content/js/esm/src/strings.tsx",
-    lineNumber: 122,
+    lineNumber: 117,
     columnNumber: 12
   }, this);
 }
@@ -68,11 +68,11 @@ __name(Preloaded, "Preloaded");
 function StringsProvider({ children, fallback = null }) {
   return /* @__PURE__ */ jsxDEV(Suspense, { fallback, children: /* @__PURE__ */ jsxDEV(Preloaded, { children }, void 0, false, {
     fileName: "public/local/ai_content/js/esm/src/strings.tsx",
-    lineNumber: 134,
+    lineNumber: 129,
     columnNumber: 13
   }, this) }, void 0, false, {
     fileName: "public/local/ai_content/js/esm/src/strings.tsx",
-    lineNumber: 133,
+    lineNumber: 128,
     columnNumber: 9
   }, this);
 }

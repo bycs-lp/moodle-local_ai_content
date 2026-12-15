@@ -16,7 +16,8 @@ import {
   useState
 } from "react";
 import { Checkbox } from "@moodlehq/design-system";
-import { isFiltering, SectionToggle } from "../SourceUi";
+import { isFiltering } from "../filter";
+import { SectionToggle } from "../SourceUi";
 import { COMPONENT, pluginString } from "../strings";
 import { filterSources } from "./helpers";
 import { SourceRow } from "./SourceRow";
@@ -40,7 +41,7 @@ function BulkCheckbox({ id, name, sources, context }) {
     false,
     {
       fileName: "public/local/ai_content/js/esm/src/sourceSelector/SourceGroup.tsx",
-      lineNumber: 49,
+      lineNumber: 50,
       columnNumber: 9
     },
     this
@@ -67,7 +68,7 @@ function CourseSectionGroup({ section, sources, initiallyExpanded, filter, conte
     /* @__PURE__ */ jsxDEV("div", { className: "d-flex align-items-center gap-2 py-2", children: [
       /* @__PURE__ */ jsxDEV(BulkCheckbox, { id: `${listId}-all`, name: section.name, sources, context }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceSelector/SourceGroup.tsx",
-        lineNumber: 98,
+        lineNumber: 99,
         columnNumber: 17
       }, this),
       /* @__PURE__ */ jsxDEV(
@@ -84,28 +85,28 @@ function CourseSectionGroup({ section, sources, initiallyExpanded, filter, conte
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/sourceSelector/SourceGroup.tsx",
-          lineNumber: 99,
+          lineNumber: 100,
           columnNumber: 17
         },
         this
       )
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/sourceSelector/SourceGroup.tsx",
-      lineNumber: 97,
+      lineNumber: 98,
       columnNumber: 13
     }, this),
     expanded && /* @__PURE__ */ jsxDEV("ul", { id: listId, className: "list-unstyled mb-0 ps-4", children: sources.map((source) => /* @__PURE__ */ jsxDEV(SourceRow, { source, context }, source.id, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceSelector/SourceGroup.tsx",
-      lineNumber: 110,
+      lineNumber: 111,
       columnNumber: 44
     }, this)) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceSelector/SourceGroup.tsx",
-      lineNumber: 109,
+      lineNumber: 110,
       columnNumber: 17
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/sourceSelector/SourceGroup.tsx",
-    lineNumber: 96,
+    lineNumber: 97,
     columnNumber: 9
   }, this);
 }
@@ -121,27 +122,27 @@ function SourceGroup({ titleIdentifier, emptyIdentifier, sources, sections = [],
     /* @__PURE__ */ jsxDEV("div", { className: "d-flex align-items-center gap-2 pb-1 border-bottom", children: [
       visible.length > 0 && /* @__PURE__ */ jsxDEV(BulkCheckbox, { id: `${groupId}-all`, name: title, sources: visible, context }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceSelector/SourceGroup.tsx",
-        lineNumber: 146,
+        lineNumber: 147,
         columnNumber: 40
       }, this),
       /* @__PURE__ */ jsxDEV("h3", { className: "h6 mb-0 flex-grow-1", children: title }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceSelector/SourceGroup.tsx",
-        lineNumber: 148,
+        lineNumber: 149,
         columnNumber: 17
       }, this),
       actions
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/sourceSelector/SourceGroup.tsx",
-      lineNumber: 145,
+      lineNumber: 146,
       columnNumber: 13
     }, this),
     sources.length === 0 && /* @__PURE__ */ jsxDEV("div", { className: "text-muted small mt-2", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: emptyIdentifier, component: COMPONENT }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceSelector/SourceGroup.tsx",
-      lineNumber: 152,
+      lineNumber: 153,
       columnNumber: 56
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceSelector/SourceGroup.tsx",
-      lineNumber: 152,
+      lineNumber: 153,
       columnNumber: 17
     }, this),
     sectionsWithSources.length > 0 && sectionsWithSources.map((entry) => /* @__PURE__ */ jsxDEV(
@@ -157,23 +158,23 @@ function SourceGroup({ titleIdentifier, emptyIdentifier, sources, sections = [],
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/sourceSelector/SourceGroup.tsx",
-        lineNumber: 155,
+        lineNumber: 156,
         columnNumber: 17
       },
       this
     )),
     visible.length > 0 && sectionsWithSources.length === 0 && /* @__PURE__ */ jsxDEV("ul", { className: "list-unstyled mb-0", children: visible.map((source) => /* @__PURE__ */ jsxDEV(SourceRow, { source, context }, source.id, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceSelector/SourceGroup.tsx",
-      lineNumber: 166,
+      lineNumber: 167,
       columnNumber: 44
     }, this)) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceSelector/SourceGroup.tsx",
-      lineNumber: 165,
+      lineNumber: 166,
       columnNumber: 17
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/sourceSelector/SourceGroup.tsx",
-    lineNumber: 144,
+    lineNumber: 145,
     columnNumber: 9
   }, this);
 }

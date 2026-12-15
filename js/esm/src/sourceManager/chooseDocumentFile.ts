@@ -26,24 +26,9 @@
  */
 
 import type {UploadedFile} from '../api/types';
+import {loadModalForm} from '../coreModules';
 import {pluginString} from '../strings';
-import {requireAsync} from '@moodle/lms/core/amd';
 import Pending from '@moodle/lms/core/pending';
-
-/** The parts of an instance of the AMD module core_form/modalform used here, see modal.ts for why it is typed locally. */
-type ModalForm = {
-    events: {FORM_SUBMITTED: string};
-    addEventListener: (event: string, listener: (event: CustomEvent<UploadedFile>) => void) => void;
-    show: () => Promise<void>;
-};
-
-/** The AMD module core_form/modalform. */
-type ModalFormClass = new (config: {
-    formClass: string;
-    args: Record<string, number>;
-    modalConfig: {title: string};
-    returnFocus: HTMLElement | null;
-}) => ModalForm;
 
 /**
  * Open the modal form choosing the file of a document.
@@ -59,8 +44,8 @@ export const chooseDocumentFile = async (
 ): Promise<void> => {
     const pending = new Pending('local_ai_content/chooseDocumentFile:open');
     try {
-        const ModalFormModule = await requireAsync<ModalFormClass>('core_form/modalform');
-        const form = new ModalFormModule({
+        const ModalFormModule = await loadModalForm();
+        const form = new ModalFormModule<UploadedFile>({
             formClass: String.raw`local_ai_content\form\document_file_form`,
             args: {contextid: contextId},
             modalConfig: {title: await pluginString('manager_documentfile_choose')},
@@ -74,4 +59,3 @@ export const chooseDocumentFile = async (
         pending.resolve();
     }
 };
-

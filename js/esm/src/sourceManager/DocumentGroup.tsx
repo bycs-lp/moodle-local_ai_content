@@ -22,11 +22,9 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {use} from 'react';
-import {Link} from '@moodlehq/design-system';
 import type {DocumentSource} from '../api/types';
-import {SourceLabel} from '../SourceUi';
-import {COMPONENT, pluginString} from '../strings';
+import {DocumentFileLink, SourceLabel} from '../SourceUi';
+import {COMPONENT} from '../strings';
 import {
     CreateDocumentButton,
     DocumentActionButton,
@@ -41,25 +39,10 @@ import {
     type RowActions,
     type Scope,
     TABLE_CLASSES,
+    TABLE_CONTAINER_CLASSES,
 } from './helpers';
 import {SharingCells} from './SharingStatus';
 import MoodleString from '@moodle/lms/core/String';
-
-/**
- * Renders the download link of the file of a document created from a file.
- */
-function DocumentFileLink({name, url}: {name: string; url: string}) {
-    return (
-        <div className='small'>
-            <Link
-                href={url}
-                label={name}
-                aria-label={use(pluginString('manager_documentfile_download', name))}
-                startIcon={<i className='icon fa fa-download' aria-hidden='true' />}
-            />
-        </div>
-    );
-}
 
 /**
  * Renders the row of one document.
@@ -187,7 +170,7 @@ export function DocumentGroup({
                 <div className='text-muted small mb-2'><MoodleString identifier={emptyIdentifier} component={COMPONENT} /></div>
             )}
             {rows.length > 0 && (
-                <div className='table-responsive'>
+                <div className={TABLE_CONTAINER_CLASSES}>
                     <table className={TABLE_CLASSES}>
                         <TableHeader
                             firstColumnIdentifier='manager_column_document'

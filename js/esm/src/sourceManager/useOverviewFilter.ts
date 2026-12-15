@@ -24,7 +24,7 @@
 
 import {useRef, useState} from 'react';
 import type {SourceOverview} from '../api/types';
-import {isFiltering} from '../SourceUi';
+import {isFiltering} from '../filter';
 import {filterOverview, setIds} from './helpers';
 
 /**

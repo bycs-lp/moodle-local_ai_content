@@ -538,4 +538,3 @@ class source_management_service {
         return $modulesources;
     }
 }
-

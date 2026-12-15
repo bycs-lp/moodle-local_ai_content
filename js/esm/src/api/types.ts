@@ -170,6 +170,10 @@ export type SourceOption = {
     modes: SelectionMode[];
     /** Number of characters of the content, null if unknown. */
     contentLength: number | null;
+    /** The plain text description of the source, empty if it has none. */
+    description: string;
+    /** The url of the view page of the activity of a module source, null for other sources or activities without one. */
+    url: string | null;
     /** Id of the course section of an activity in a course format with sections, null otherwise. */
     sectionId: number | null;
     /** Whether the content changed since the source was indexed with the embedding model of the current user. */
@@ -201,6 +205,8 @@ export type ContextSourceSelection = {
     fullContentWarnChars: number;
     /** Number of characters of all complete contents above which a warning is shown, 0 for no warning. */
     fullContentTotalWarnChars: number;
+    /** Whether the current user may manage the sources of the course of the context. */
+    canManageSources: boolean;
 };
 
 /** The sources of another course that can be added to the selection of a context. */
@@ -214,4 +220,18 @@ export type ImportableCourse = {
     id: number;
     name: string;
     shortName: string;
+};
+
+/** A document selectable in a context, as returned by GET /contexts/{contextId}/selectable-documents/{sourceId}. */
+export type SelectableDocument = {
+    id: number;
+    name: string;
+    /** The plain text description, empty if it has none. */
+    description: string;
+    /** The plain text content; for a document created from a file the extracted text, empty until it is extracted. */
+    content: string;
+    /** The name of the file of a document created from a file, null for a plain text document. */
+    fileName: string | null;
+    /** The download URL of the file, null for a plain text document. */
+    fileUrl: string | null;
 };

@@ -14,25 +14,22 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * Jest tests for the modal helpers of local_ai_content.
+ * Helpers for HTML passed to core modules.
  *
- * @module     local_ai_content/tests/modal
+ * @module     local_ai_content/html
  * @copyright  2026 ISB Bayern
  * @author     Philipp Memmel
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {escapeHtml} from '../src/modal';
-
-describe('escapeHtml', () => {
-    it('escapes markup so that it is shown as text', () => {
-        expect(escapeHtml('Preview of <img src=x onerror=alert(1)> & more')).toBe(
-            'Preview of &lt;img src=x onerror=alert(1)&gt; &amp; more',
-        );
-    });
-
-    it('keeps plain text unchanged', () => {
-        expect(escapeHtml('Photosynthesis "basics"')).toBe('Photosynthesis "basics"');
-    });
-});
-
+/**
+ * Escape plain text for core modals, notifications and toasts, which render their title and texts as HTML.
+ *
+ * @param text The plain text, e.g. a string containing the name of a source.
+ * @returns The HTML representing the text.
+ */
+export const escapeHtml = (text: string): string => {
+    const element = document.createElement('span');
+    element.textContent = text;
+    return element.innerHTML;
+};

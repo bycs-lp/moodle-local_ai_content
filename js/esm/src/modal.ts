@@ -22,46 +22,17 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {requireAsync} from '@moodle/lms/core/amd';
+import {
+    loadModal,
+    loadModalEvents,
+    loadTemplates,
+    type ModalRoot,
+    type ModalType,
+    type MoodleModal,
+} from './coreModules';
+import {escapeHtml} from './html';
 import Pending from '@moodle/lms/core/pending';
 import {getString} from '@moodle/lms/core/stringUtils';
-
-/*
- * The AMD modules are typed locally: the declarations generated from their sources (typeof import('core/...')) lack the
- * inherited static create() of the modal classes and type most results as any.
- */
-
-/** The parts of the jQuery wrapped modal root element used here. */
-type ModalRoot = {
-    [index: number]: HTMLElement;
-    on: (event: string, handler: (event: {preventDefault: () => void}) => void) => void;
-};
-
-export type MoodleModal = {
-    getRoot: () => ModalRoot;
-    setBody: (value: string) => void;
-    show: () => Promise<void>;
-    hide: () => Promise<void>;
-};
-
-/** The parts of the AMD modules core/modal, core/modal_cancel and core/modal_save_cancel used here. */
-type ModalModule = {
-    create: (config: {
-        title: string;
-        body: string;
-        large: boolean;
-        removeOnClose: boolean;
-        buttons: Record<string, string>;
-    }) => Promise<MoodleModal>;
-};
-
-/** The parts of the AMD module core/modal_events used here. */
-type ModalEventsModule = {
-    shown: string;
-    hidden: string;
-    save: string;
-    outsideClick: string;
-};
 
 /** Options for opening a modal. */
 export type ModalOptions = {
@@ -69,12 +40,27 @@ export type ModalOptions = {
     title: string;
     /** Label of the save button. Without it, the modal only has a close button. */
     saveLabel?: string;
-    /** Whether the content renders its own buttons; the modal then has no footer buttons and ignores saveLabel. */
-    ownButtons?: boolean;
+    /**
+     * Whether the content renders its own title and buttons: the modal shows no header and no footer, its body has no
+     * padding and a fixed height, and saveLabel is ignored. The title remains the accessible name of the modal.
+     */
+    frameless?: boolean;
+    /**
+     * A footer rendered from a template instead of the buttons of core modals, e.g. for more than two buttons; saveLabel is
+     * ignored. A click on an element with data-action in it calls onAction with its action.
+     */
+    footer?: {
+        template: string;
+        context: Record<string, unknown>;
+        onAction: (action: string) => void;
+    };
+    /** Whether the modal has the default size of core modals instead of the large one, e.g. for a short question. */
+    small?: boolean;
     /** Called on save; the modal stays open, close it with {@link closeModal} once saved. */
     onSave?: () => void;
     /**
-     * Called when the user closes the modal with the close button, the Escape key or a click outside of it.
+     * Called when the user closes the modal with the close button or the Escape key. A click outside of the modal never
+     * closes it.
      *
      * @returns Whether the modal may close; if not, the caller closes it later with {@link closeModal}, e.g. after
      * a confirmation.
@@ -84,32 +70,21 @@ export type ModalOptions = {
     onHidden?: () => void;
 };
 
-/** The region the React content is mounted into. */
-const BODY_REGION = 'local_ai_content-modal-body';
+/** The class of the element the React content is mounted into; styles.css styles it in frameless modals. */
+const BODY_CLASS = 'local_ai_content-modal-body';
 
 /** The close button in the header of core modals. */
 const CLOSE_BUTTON = '[data-action="hide"]';
 
 /**
- * Escape plain text for core modals and notifications, which render their title and texts as HTML.
- *
- * @param text The plain text, e.g. a string containing the name of a source.
- * @returns The HTML representing the text.
- */
-export const escapeHtml = (text: string): string => {
-    const element = document.createElement('span');
-    element.textContent = text;
-    return element.innerHTML;
-};
-
-/**
  * Return the AMD module and the footer buttons of a modal.
  *
- * @param options Whether the content renders its own buttons and the label of the save button.
- * @returns The AMD module name and the footer buttons.
+ * @param options Whether the content renders its own title and buttons or the footer is rendered from a template, and the
+ * label of the save button.
+ * @returns The AMD module and the footer buttons.
  */
-const getModalType = async ({ownButtons, saveLabel}: ModalOptions): Promise<[string, Record<string, string>]> => {
-    if (ownButtons) {
+const getModalType = async ({frameless, footer, saveLabel}: ModalOptions): Promise<[ModalType, Record<string, string>]> => {
+    if (frameless === true || footer !== undefined) {
         return ['core/modal', {}];
     }
 
@@ -121,17 +96,15 @@ const getModalType = async ({ownButtons, saveLabel}: ModalOptions): Promise<[str
 };
 
 /**
- * Ask before the user closes a modal with the close button, the Escape key or a click outside of it.
+ * Ask before the user closes a modal with the close button or the Escape key.
  *
- * Core modals only allow preventing the click outside, the close button and the Escape key hide the modal directly.
- * Therefore, these are intercepted in the capture phase on the modal root, before the handlers of the core modal get
- * them.
+ * Core modals hide the modal directly on the close button and the Escape key. Therefore, these are intercepted in the
+ * capture phase on the modal root, before the handlers of the core modal get them.
  *
  * @param root The root of the modal.
- * @param modalEvents The events of core modals.
  * @param onCloseRequest Returns whether the modal may close.
  */
-const guardClosing = (root: ModalRoot, modalEvents: ModalEventsModule, onCloseRequest: () => boolean): void => {
+const guardClosing = (root: ModalRoot, onCloseRequest: () => boolean): void => {
     const element = root[0];
     /**
      * Stop an event closing the modal unless the modal may close.
@@ -158,47 +131,65 @@ const guardClosing = (root: ModalRoot, modalEvents: ModalEventsModule, onCloseRe
             intercept(event);
         }
     }, {capture: true});
-    root.on(modalEvents.outsideClick, event => {
-        if (!onCloseRequest()) {
-            event.preventDefault();
-        }
-    });
 };
 
 /**
- * Open a large Moodle core modal and provide a mount target for React content.
+ * Open a Moodle core modal and provide a mount target for React content.
  *
- * @param options Title, buttons and callbacks of the modal.
+ * @param options Title, size, buttons and callbacks of the modal.
  * @returns The modal and the element to render its body into.
  */
 export const openModal = async (options: ModalOptions): Promise<{modal: MoodleModal; bodyRoot: HTMLElement}> => {
     const pending = new Pending('local_ai_content/modal:open');
     try {
         const [modalTypeName, buttons] = await getModalType(options);
-        const modalType = await requireAsync<ModalModule>(modalTypeName);
-        const modalEvents = await requireAsync<ModalEventsModule>('core/modal_events');
+        const modalType = await loadModal(modalTypeName);
+        const modalEvents = await loadModalEvents();
+        const {footer} = options;
+        const templates = footer === undefined ? undefined : await loadTemplates();
 
         const modal = await modalType.create({
             title: escapeHtml(options.title),
             body: '',
-            large: true,
+            footer: footer === undefined ? undefined : templates!.render(footer.template, footer.context),
+            large: options.small !== true,
             removeOnClose: true,
             buttons,
         });
 
-        // Core modals only accept HTML as body, so an empty region is rendered and React content is mounted into it.
+        // Core modals only accept HTML as body, so an empty element is rendered and React content is mounted into it.
         const root = modal.getRoot();
-        modal.setBody(`<div data-region="${BODY_REGION}"></div>`);
-        // The region has just been rendered into the modal.
-        const bodyRoot = root[0].querySelector<HTMLElement>(`[data-region="${CSS.escape(BODY_REGION)}"]`)!;
+        modal.setBody(`<div class="${BODY_CLASS}"></div>`);
+        // The element has just been rendered into the modal.
+        const bodyRoot = root[0].querySelector<HTMLElement>(`.${BODY_CLASS}`)!;
+
+        if (options.frameless) {
+            // Core modals always render their dialog. The hidden header still provides the accessible name.
+            root[0].querySelector('.modal-dialog')!.classList.add('local_ai_content-modal-frameless');
+        }
+
+        if (footer !== undefined) {
+            root[0].addEventListener('click', event => {
+                const action = event.target instanceof Element
+                    ? event.target.closest<HTMLElement>('.modal-footer [data-action]')?.dataset.action
+                    : undefined;
+                if (action !== undefined) {
+                    footer.onAction(action);
+                }
+            });
+        }
 
         root.on(modalEvents.save, event => {
             // Keep the modal open, e.g. to show validation errors.
             event.preventDefault();
             options.onSave?.();
         });
+        // A click outside of the modal must not close it, e.g. a click next to it while editing would lose the input.
+        root.on(modalEvents.outsideClick, event => {
+            event.preventDefault();
+        });
         if (options.onCloseRequest) {
-            guardClosing(root, modalEvents, options.onCloseRequest);
+            guardClosing(root, options.onCloseRequest);
         }
 
         if (options.onShown) {
@@ -217,14 +208,15 @@ export const openModal = async (options: ModalOptions): Promise<{modal: MoodleMo
 };
 
 /**
- * Close a modal opened with {@link openModal}.
+ * Close a modal opened with {@link openModal} and remove it from the page.
  *
  * @param modal The modal to close.
  */
 export const closeModal = async (modal: MoodleModal): Promise<void> => {
     const pending = new Pending('local_ai_content/modal:close');
     try {
-        await modal.hide();
+        // Hiding alone would keep the modal in the page; onHidden is called nevertheless.
+        modal.destroy();
     } finally {
         pending.resolve();
     }

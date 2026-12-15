@@ -44,13 +44,13 @@ import type {
     DocumentSource,
     UploadedFile,
 } from '../api/types';
-import {escapeHtml} from '../modal';
+import {loadNotification} from '../coreModules';
+import {escapeHtml} from '../html';
 import {COMPONENT, pluginString} from '../strings';
 import {useModal} from '../useModal';
 import {chooseDocumentFile} from './chooseDocumentFile';
 import type {Scope} from './helpers';
 import type {SourceOverviewHandle} from './useSourceOverview';
-import {requireAsync} from '@moodle/lms/core/amd';
 import Pending from '@moodle/lms/core/pending';
 import MoodleString from '@moodle/lms/core/String';
 import {getString} from '@moodle/lms/core/stringUtils';
@@ -63,11 +63,6 @@ type DocumentDraft = DocumentFields & {
     file: {name: string; url: string} | null;
     /** The file chosen in the modal, which replaces the content or the current file when saving. */
     upload: UploadedFile | null;
-};
-
-/** The parts of the AMD module core/notification used here, see modal.ts for why AMD modules are typed locally. */
-type NotificationModule = {
-    deleteCancelPromise: (title: string, question: string, deleteLabel: string) => Promise<void>;
 };
 
 /**
@@ -300,7 +295,7 @@ export function useDocumentDialog(contextId: number, overview: SourceOverviewHan
         const pending = new Pending('local_ai_content/useDocumentDialog:confirmdelete');
         let confirmation: Promise<void>;
         try {
-            const notification = await requireAsync<NotificationModule>('core/notification');
+            const notification = await loadNotification();
             confirmation = notification.deleteCancelPromise(
                 await pluginString('manager_deletedocument'),
                 // The question is rendered as HTML.

@@ -154,7 +154,7 @@ function SharingStatus({ state, indexingAvailable, disabled, onIndex }) {
 __name(SharingStatus, "SharingStatus");
 function SharingCells({ id, name, enabled, state, indexingAvailable, disabled, onToggle, onIndex }) {
   return /* @__PURE__ */ jsxDEV(Fragment, { children: [
-    /* @__PURE__ */ jsxDEV("td", { children: /* @__PURE__ */ jsxDEV(
+    /* @__PURE__ */ jsxDEV("td", { "data-label": use(pluginString("manager_column_shared")), children: /* @__PURE__ */ jsxDEV(
       Switch,
       {
         id,
@@ -168,32 +168,32 @@ function SharingCells({ id, name, enabled, state, indexingAvailable, disabled, o
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-        lineNumber: 160,
+        lineNumber: 161,
         columnNumber: 17
       },
       this
     ) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-      lineNumber: 159,
+      lineNumber: 160,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV("td", { children: enabled && /* @__PURE__ */ jsxDEV(SharingStatus, { state, indexingAvailable, disabled, onIndex }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-      lineNumber: 171,
+      lineNumber: 172,
       columnNumber: 21
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-      lineNumber: 169,
+      lineNumber: 170,
       columnNumber: 13
     }, this),
-    /* @__PURE__ */ jsxDEV("td", { children: enabled && state.hasIndex && (state.lastIndexedLabel ?? "-") }, void 0, false, {
+    /* @__PURE__ */ jsxDEV("td", { "data-label": use(pluginString("manager_column_lastindexed")), children: enabled && state.hasIndex && (state.lastIndexedLabel ?? "-") }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-      lineNumber: 175,
+      lineNumber: 176,
       columnNumber: 13
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/sourceManager/SharingStatus.tsx",
-    lineNumber: 158,
+    lineNumber: 159,
     columnNumber: 9
   }, this);
 }

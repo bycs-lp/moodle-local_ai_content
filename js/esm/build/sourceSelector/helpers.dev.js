@@ -8,7 +8,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  * @author     Philipp Memmel
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import { matchesFilter } from "../SourceUi";
+import { isFiltering, matchesFilter } from "../filter";
 const PAGE_CHARS = 3e3;
 const MODES = ["full", "search"];
 const MODE_ICONS = {
@@ -16,6 +16,20 @@ const MODE_ICONS = {
   search: "fa-magnifying-glass"
 };
 const chooseMode = /* @__PURE__ */ __name((source, preferred) => source.modes.includes(preferred) ? preferred : source.modes[0], "chooseMode");
+const setSelected = /* @__PURE__ */ __name((selection, sources, select, modeOf) => {
+  const next = new Map(selection);
+  for (const source of sources) {
+    if (!select) {
+      next.delete(source.id);
+    } else if (!next.has(source.id)) {
+      next.set(source.id, modeOf(source));
+    }
+  }
+  return next;
+}, "setSelected");
+const toggleAllSelected = /* @__PURE__ */ __name((selection, sources, modeOf) => setSelected(selection, sources, sources.some((source) => !selection.has(source.id)), modeOf), "toggleAllSelected");
+const ownSources = /* @__PURE__ */ __name((sources) => [...sources.globalDocuments, ...sources.courseActivities, ...sources.courseDocuments], "ownSources");
+const selectorElementId = /* @__PURE__ */ __name((contextId, name) => `local_ai_content-source-selector-${contextId}-${name}`, "selectorElementId");
 const getSizeString = /* @__PURE__ */ __name((length) => {
   if (length === null) {
     return ["selector_size_unknown", void 0];
@@ -37,11 +51,17 @@ const filterSources = /* @__PURE__ */ __name((filter, sources, sections = []) =>
   })).filter((entry) => entry.sources.length > 0);
   return { visible: sectionsWithSources.flatMap((entry) => entry.sources), sectionsWithSources };
 }, "filterSources");
+const hasNoFilterMatch = /* @__PURE__ */ __name((filter, groups) => isFiltering(filter) && groups.every(({ sources, sections }) => filterSources(filter, sources, sections).visible.length === 0), "hasNoFilterMatch");
 export {
   MODES,
   MODE_ICONS,
   chooseMode,
   filterSources,
-  getSizeString
+  getSizeString,
+  hasNoFilterMatch,
+  ownSources,
+  selectorElementId,
+  setSelected,
+  toggleAllSelected
 };
 //# sourceMappingURL=helpers.dev.js.map

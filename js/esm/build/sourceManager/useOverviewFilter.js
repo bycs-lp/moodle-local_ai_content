@@ -1,4 +1,4 @@
-import{useRef as p,useState as m}from"react";import{isFiltering as c}from"../SourceUi";import{filterOverview as u,setIds as v}from"./helpers";/**
+import{useRef as p,useState as m}from"react";import{isFiltering as c}from"../filter";import{filterOverview as u,setIds as v}from"./helpers";/**
  * React hook keeping the filter and the expanded course sections of the source management.
  *
  * @module     local_ai_content/sourceManager/useOverviewFilter

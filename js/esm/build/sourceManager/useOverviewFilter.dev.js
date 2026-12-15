@@ -9,7 +9,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import { useRef, useState } from "react";
-import { isFiltering } from "../SourceUi";
+import { isFiltering } from "../filter";
 import { filterOverview, setIds } from "./helpers";
 function useOverviewFilter(payload) {
   const [expandedSections, setExpandedSections] = useState(null);

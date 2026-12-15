@@ -47,6 +47,10 @@ final class selectable_source {
         public readonly array $modes,
         /** @var ?int The number of characters of the content, null if unknown. */
         public readonly ?int $contentlength,
+        /** @var string The plain text description of the source, empty if it has none. */
+        public readonly string $description,
+        /** @var ?string The url of the view page of the activity of module sources, null for other sources. */
+        public readonly ?string $url,
         /** @var ?int The id of the course section of activities in a course format with sections, null otherwise. */
         public readonly ?int $sectionid = null,
         /** @var bool Whether the index for the embedding model of the current user is outdated. */
@@ -71,6 +75,8 @@ final class selectable_source {
             $this->origin,
             $this->modes,
             $this->contentlength,
+            $this->description,
+            $this->url,
             $this->sectionid,
             $outdated,
         );
@@ -80,7 +86,7 @@ final class selectable_source {
      * Export to the API representation.
      *
      * @return array The entry with the camelCase keys id, cmId, name, sourceType, typeName, iconUrl, origin, modes,
-     *  contentLength, sectionId and outdated.
+     *  contentLength, description, url, sectionId and outdated.
      */
     public function to_array(): array {
         return [
@@ -93,6 +99,8 @@ final class selectable_source {
             'origin' => $this->origin,
             'modes' => $this->modes,
             'contentLength' => $this->contentlength,
+            'description' => $this->description,
+            'url' => $this->url,
             'sectionId' => $this->sectionid,
             'outdated' => $this->outdated,
         ];

@@ -40,6 +40,11 @@ import MoodleString from '@moodle/lms/core/String';
 type Props = {
     /** The context of the course whose sources are managed. */
     contextId: number;
+    /**
+     * Whether the source management is embedded into the source selector, which introduces it itself: only the notice
+     * about personal data is shown, not the introduction of the page.
+     */
+    embedded?: boolean;
 };
 
 /**
@@ -62,16 +67,23 @@ export default function SourceManager(props: Props) {
  * @param props Component props.
  * @returns The rendered component.
  */
-function SourceManagerContent({contextId}: Props) {
+function SourceManagerContent({contextId, embedded = false}: Props) {
     const overview = useSourceOverview(contextId);
 
-    if (!overview.payload) {
-        return overview.error === null
-            ? <div className='text-muted'><MoodleString identifier='loading' /></div>
-            : <div className='alert alert-danger' role='alert'>{overview.error}</div>;
-    }
-
-    return <SourceManagerPage contextId={contextId} overview={overview} payload={overview.payload} />;
+    return (
+        <>
+            {!embedded && <p><MoodleString identifier='managesources_intro' component={COMPONENT} /></p>}
+            {/* Shown on the page and inside the source selector, before anything can be made available to AI. */}
+            <div className='alert alert-info' role='note'>
+                <MoodleString identifier='managesources_personaldatainfo' component={COMPONENT} />
+            </div>
+            {overview.payload
+                ? <SourceManagerPage contextId={contextId} overview={overview} payload={overview.payload} />
+                : (overview.error === null
+                    ? <div className='text-muted'><MoodleString identifier='loading' /></div>
+                    : <div className='alert alert-danger' role='alert'>{overview.error}</div>)}
+        </>
+    );
 }
 
 /**
@@ -146,7 +158,7 @@ function SourceManagerPage({contextId, overview, payload}: Props & {
                 </div>
             )}
 
-            <SourceFilter id='local_ai_content-source-manager-filter' onChange={changeFilter} />
+            <SourceFilter id={`local_ai_content-source-manager-${contextId}-filter`} onChange={changeFilter} />
             {filtered.noMatch && <NoFilterMatch />}
 
             {filtered.showModules && (

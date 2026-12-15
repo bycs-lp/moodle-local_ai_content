@@ -154,9 +154,10 @@ export function SharingCells({id, name, enabled, state, indexingAvailable, disab
     onToggle: () => void;
     onIndex: () => void;
 }) {
+    // The labels of the columns are shown next to the cells when the cells of a row are stacked, see styles.css.
     return (
         <>
-            <td>
+            <td data-label={use(pluginString('manager_column_shared'))}>
                 <Switch
                     id={id}
                     checked={enabled}
@@ -172,7 +173,9 @@ export function SharingCells({id, name, enabled, state, indexingAvailable, disab
                 )}
             </td>
             {/* Sources with an index that has never been completed have no time of indexing. */}
-            <td>{enabled && state.hasIndex && (state.lastIndexedLabel ?? '-')}</td>
+            <td data-label={use(pluginString('manager_column_lastindexed'))}>
+                {enabled && state.hasIndex && (state.lastIndexedLabel ?? '-')}
+            </td>
         </>
     );
 }

@@ -30,34 +30,13 @@ import {
     useRef,
     useState,
 } from 'react';
-import {Button} from '@moodlehq/design-system';
+import {Button, Link} from '@moodlehq/design-system';
 import {COMPONENT, pluginString} from './strings';
 import MoodleString from '@moodle/lms/core/String';
 import {debounce} from '@moodle/lms/core/utils';
 
 /** Milliseconds the filter waits after the last key stroke before it filters the list. */
 const FILTER_DELAY = 250;
-
-/**
- * Return whether a source matches the filter: every word of the filter must occur in one of the texts.
- *
- * @param query The filter as typed by the user.
- * @param texts The texts of the source, e.g. its name, type and course section.
- * @returns Whether the source is shown.
- */
-export const matchesFilter = (query: string, ...texts: string[]): boolean => {
-    const haystack = texts.join(' ').toLocaleLowerCase();
-    return query.toLocaleLowerCase().split(/\s+/u).filter(word => word !== '')
-        .every(word => haystack.includes(word));
-};
-
-/**
- * Return whether a filter is entered.
- *
- * @param query The filter as typed by the user.
- * @returns Whether the list is filtered.
- */
-export const isFiltering = (query: string): boolean => query.trim() !== '';
 
 /**
  * Render the text field filtering the listed sources, reporting its value shortly after the last key stroke.
@@ -96,6 +75,12 @@ export function SourceFilter({id, initialQuery = '', onChange}: {
                 onChange={event => {
                     setValue(event.target.value);
                     report(event.target.value);
+                }}
+                onKeyDown={event => {
+                    // The list filters while typing; Enter must not submit a form the field is embedded in.
+                    if (event.key === 'Enter') {
+                        event.preventDefault();
+                    }
                 }}
             />
         </div>
@@ -158,8 +143,11 @@ export function SectionToggle({name, expanded, controls, onToggle}: {
 /**
  * Render the icon and the name of a source with its type (and further details) below.
  *
- * @param props The id of the checkbox of the source (undefined if it has none), its icon url (empty for none), name, details
- * and the url the name links to.
+ * Sources which are no activity, e.g. documents, get a generic document icon. The icon is aligned with the first line of
+ * the name, as names and details may wrap.
+ *
+ * @param props The id of the checkbox of the source (undefined if it has none), its icon url (empty for sources which are
+ * no activity), name, details and the url the name links to.
  * @returns Label UI.
  */
 export function SourceLabel({htmlFor, iconUrl, name, details, url}: {
@@ -171,16 +159,17 @@ export function SourceLabel({htmlFor, iconUrl, name, details, url}: {
 }) {
     const content = (
         <>
+            {/* The icon (16px) is centred on the first line of the name (24px). */}
             {iconUrl === ''
-                ? <i className='icon fa fa-file-lines fa-fw m-0' aria-hidden='true' />
-                : <img src={iconUrl} className='icon activityicon m-0' alt='' />}
+                ? <i className='icon fa fa-file-lines fa-fw mx-0 mb-0 mt-1' aria-hidden='true' />
+                : <img src={iconUrl} className='icon activityicon mx-0 mb-0 mt-1' alt='' />}
             <span className='d-flex flex-column'>
                 {url === undefined || url === null ? <span>{name}</span> : <a href={url}>{name}</a>}
                 <span className='small text-muted'>{details}</span>
             </span>
         </>
     );
-    const classes = 'flex-grow-1 mb-0 d-flex align-items-center gap-2';
+    const classes = 'flex-grow-1 mb-0 d-flex align-items-start gap-2';
 
     // A label without checkbox would label nothing.
     return htmlFor === undefined
@@ -188,3 +177,21 @@ export function SourceLabel({htmlFor, iconUrl, name, details, url}: {
         : <label htmlFor={htmlFor} className={classes}>{content}</label>;
 }
 
+/**
+ * Render the download link of the file of a document created from a file.
+ *
+ * @param props The file name and the download url.
+ * @returns Link UI.
+ */
+export function DocumentFileLink({name, url}: {name: string; url: string}) {
+    return (
+        <div className='small'>
+            <Link
+                href={url}
+                label={name}
+                aria-label={use(pluginString('manager_documentfile_download', name))}
+                startIcon={<i className='icon fa fa-download' aria-hidden='true' />}
+            />
+        </div>
+    );
+}

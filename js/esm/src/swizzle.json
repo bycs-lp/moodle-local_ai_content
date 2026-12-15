@@ -39,11 +39,23 @@
     "eject": "risky",
     "wrap": "risky"
   },
-  "sourceSelector/ImportFlow": {
+  "sourceSelector/ImportView": {
     "eject": "risky",
     "wrap": "risky"
   },
   "sourceSelector/MainView": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceSelector/ManageView": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceSelector/PanelFrame": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceSelector/SelectorPanel": {
     "eject": "risky",
     "wrap": "risky"
   },
@@ -52,6 +64,18 @@
     "wrap": "risky"
   },
   "sourceSelector/SourceRow": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceSelector/SourceView": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceSelector/useDocumentPreview": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "SourceSelectorInline": {
     "eject": "risky",
     "wrap": "risky"
   }

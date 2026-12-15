@@ -60,6 +60,13 @@ class source_option_schema extends schema_object {
                 'The number of characters of the content, null if unknown.',
                 nullable: true,
             ),
+            'description' => new typed_scalar(param::TEXT, 'The plain text description of the source, empty if it has none.'),
+            'url' => new typed_scalar(
+                param::URL,
+                'The url of the view page of the activity of an activity source, null for other sources or activities '
+                    . 'without view page.',
+                nullable: true,
+            ),
             'sectionId' => new typed_scalar(
                 param::INT,
                 'The course section of an activity in course formats with sections, null otherwise.',

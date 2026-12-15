@@ -26,30 +26,10 @@
  */
 
 import {useEffect, useRef} from 'react';
+import {loadAutocomplete, loadJquery} from '../coreModules';
 import {COMPONENT, pluginString} from '../strings';
-import {requireAsync} from '@moodle/lms/core/amd';
 import Pending from '@moodle/lms/core/pending';
 import MoodleString from '@moodle/lms/core/String';
-
-/** The used function of core/form-autocomplete, see modal.ts for why AMD modules are typed locally. */
-type AutocompleteModule = {
-    // eslint-disable-next-line max-params -- Signature of core/form-autocomplete.
-    enhanceField: (
-        selector: string,
-        tags: boolean,
-        ajax: string,
-        placeholder: string | Promise<string>,
-        caseSensitive: boolean,
-        showSuggestions: boolean,
-        noSelectionString: string | Promise<string>,
-    ) => Promise<unknown>;
-};
-
-/**
- * The used part of jQuery: core/form-autocomplete reports changes as jQuery events only. jQuery has no type declarations
- * in Moodle, so it is typed locally.
- */
-type JqueryModule = (element: Element) => {on: (event: string, handler: () => void) => void};
 
 /** A selected course. */
 export type SelectedCourse = {
@@ -91,10 +71,7 @@ export function CourseAutocomplete({contextId, onChange}: Props) {
         const pending = new Pending('local_ai_content/CourseAutocomplete:enhance');
         void (async () => {
             try {
-                const [autocomplete, jquery] = await Promise.all([
-                    requireAsync<AutocompleteModule>('core/form-autocomplete'),
-                    requireAsync<JqueryModule>('jquery'),
-                ]);
+                const [autocomplete, jquery] = await Promise.all([loadAutocomplete(), loadJquery()]);
                 if (cancelled) {
                     return;
                 }
@@ -127,13 +104,14 @@ export function CourseAutocomplete({contextId, onChange}: Props) {
         };
     }, [id, contextId]);
 
+    // The label next to the search field, which takes the remaining width.
     return (
-        <div className='mb-3'>
-            <label className='form-label' htmlFor={id}>
+        <div className='d-flex align-items-start gap-3 mb-3'>
+            <label className='col-form-label flex-shrink-0' htmlFor={id}>
                 <MoodleString identifier='selector_course' component={COMPONENT} />
             </label>
             {/* Managed by core/form-autocomplete, React never renders children into it. */}
-            <div ref={containerReference} />
+            <div ref={containerReference} className='flex-grow-1 local_ai_content-course-search' />
         </div>
     );
 }

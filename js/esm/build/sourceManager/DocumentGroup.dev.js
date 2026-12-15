@@ -9,10 +9,8 @@ import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
  * @author     Philipp Memmel
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import { use } from "react";
-import { Link } from "@moodlehq/design-system";
-import { SourceLabel } from "../SourceUi";
-import { COMPONENT, pluginString } from "../strings";
+import { DocumentFileLink, SourceLabel } from "../SourceUi";
+import { COMPONENT } from "../strings";
 import {
   CreateDocumentButton,
   DocumentActionButton,
@@ -24,38 +22,11 @@ import {
 } from "./Controls";
 import {
   ID_PREFIX,
-  TABLE_CLASSES
+  TABLE_CLASSES,
+  TABLE_CONTAINER_CLASSES
 } from "./helpers";
 import { SharingCells } from "./SharingStatus";
 import MoodleString from "@moodle/lms/core/String";
-function DocumentFileLink({ name, url }) {
-  return /* @__PURE__ */ jsxDEV("div", { className: "small", children: /* @__PURE__ */ jsxDEV(
-    Link,
-    {
-      href: url,
-      label: name,
-      "aria-label": use(pluginString("manager_documentfile_download", name)),
-      startIcon: /* @__PURE__ */ jsxDEV("i", { className: "icon fa fa-download", "aria-hidden": "true" }, void 0, false, {
-        fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-        lineNumber: 58,
-        columnNumber: 28
-      }, this)
-    },
-    void 0,
-    false,
-    {
-      fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-      lineNumber: 54,
-      columnNumber: 13
-    },
-    this
-  ) }, void 0, false, {
-    fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-    lineNumber: 53,
-    columnNumber: 9
-  }, this);
-}
-__name(DocumentFileLink, "DocumentFileLink");
 function DocumentRow({ row, selected, actions, onSelect, onEdit, onDelete }) {
   const checkboxId = `${ID_PREFIX}-document-select-${row.id}`;
   return /* @__PURE__ */ jsxDEV("tr", { children: [
@@ -72,13 +43,13 @@ function DocumentRow({ row, selected, actions, onSelect, onEdit, onDelete }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-        lineNumber: 80,
+        lineNumber: 63,
         columnNumber: 21
       },
       this
     ) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-      lineNumber: 78,
+      lineNumber: 61,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV("td", { children: [
@@ -94,19 +65,19 @@ function DocumentRow({ row, selected, actions, onSelect, onEdit, onDelete }) {
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-          lineNumber: 90,
+          lineNumber: 73,
           columnNumber: 17
         },
         this
       ),
       row.fileName !== null && row.fileUrl !== null && /* @__PURE__ */ jsxDEV(DocumentFileLink, { name: row.fileName, url: row.fileUrl }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-        lineNumber: 97,
+        lineNumber: 80,
         columnNumber: 21
       }, this)
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-      lineNumber: 89,
+      lineNumber: 72,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV(
@@ -129,7 +100,7 @@ function DocumentRow({ row, selected, actions, onSelect, onEdit, onDelete }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-        lineNumber: 100,
+        lineNumber: 83,
         columnNumber: 13
       },
       this
@@ -148,7 +119,7 @@ function DocumentRow({ row, selected, actions, onSelect, onEdit, onDelete }) {
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-          lineNumber: 116,
+          lineNumber: 99,
           columnNumber: 21
         },
         this
@@ -168,7 +139,7 @@ function DocumentRow({ row, selected, actions, onSelect, onEdit, onDelete }) {
           false,
           {
             fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-            lineNumber: 125,
+            lineNumber: 108,
             columnNumber: 29
           },
           this
@@ -187,28 +158,28 @@ function DocumentRow({ row, selected, actions, onSelect, onEdit, onDelete }) {
           false,
           {
             fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-            lineNumber: 133,
+            lineNumber: 116,
             columnNumber: 29
           },
           this
         )
       ] }, void 0, true, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-        lineNumber: 124,
+        lineNumber: 107,
         columnNumber: 25
       }, this)
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-      lineNumber: 115,
+      lineNumber: 98,
       columnNumber: 17
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-      lineNumber: 114,
+      lineNumber: 97,
       columnNumber: 13
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-    lineNumber: 77,
+    lineNumber: 60,
     columnNumber: 9
   }, this);
 }
@@ -232,11 +203,11 @@ function DocumentGroup({
     /* @__PURE__ */ jsxDEV("div", { className: "d-flex align-items-center gap-2 mb-2", children: [
       /* @__PURE__ */ jsxDEV("div", { className: "small text-muted flex-grow-1", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: hintIdentifier, component: COMPONENT }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-        lineNumber: 175,
+        lineNumber: 158,
         columnNumber: 21
       }, this) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-        lineNumber: 174,
+        lineNumber: 157,
         columnNumber: 17
       }, this),
       canCreate && /* @__PURE__ */ jsxDEV(
@@ -251,26 +222,26 @@ function DocumentGroup({
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-          lineNumber: 178,
+          lineNumber: 161,
           columnNumber: 21
         },
         this
       )
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-      lineNumber: 173,
+      lineNumber: 156,
       columnNumber: 13
     }, this),
     rows.length === 0 && /* @__PURE__ */ jsxDEV("div", { className: "text-muted small mb-2", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: emptyIdentifier, component: COMPONENT }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-      lineNumber: 187,
+      lineNumber: 170,
       columnNumber: 56
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-      lineNumber: 187,
+      lineNumber: 170,
       columnNumber: 17
     }, this),
-    rows.length > 0 && /* @__PURE__ */ jsxDEV("div", { className: "table-responsive", children: /* @__PURE__ */ jsxDEV("table", { className: TABLE_CLASSES, children: [
+    rows.length > 0 && /* @__PURE__ */ jsxDEV("div", { className: TABLE_CONTAINER_CLASSES, children: /* @__PURE__ */ jsxDEV("table", { className: TABLE_CLASSES, children: [
       /* @__PURE__ */ jsxDEV(
         TableHeader,
         {
@@ -288,7 +259,7 @@ function DocumentGroup({
             false,
             {
               fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-              lineNumber: 195,
+              lineNumber: 178,
               columnNumber: 33
             },
             this
@@ -298,7 +269,7 @@ function DocumentGroup({
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-          lineNumber: 192,
+          lineNumber: 175,
           columnNumber: 25
         },
         this
@@ -323,27 +294,27 @@ function DocumentGroup({
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-          lineNumber: 206,
+          lineNumber: 189,
           columnNumber: 33
         },
         this
       )) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-        lineNumber: 204,
+        lineNumber: 187,
         columnNumber: 25
       }, this)
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-      lineNumber: 191,
+      lineNumber: 174,
       columnNumber: 21
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-      lineNumber: 190,
+      lineNumber: 173,
       columnNumber: 17
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/sourceManager/DocumentGroup.tsx",
-    lineNumber: 172,
+    lineNumber: 155,
     columnNumber: 9
   }, this);
 }

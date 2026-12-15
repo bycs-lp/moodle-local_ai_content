@@ -51,4 +51,3 @@ export default function ContentPreview({content, error = null}: {
 
     return <div className='local_ai_content-content-preview border rounded p-2 bg-light'>{content}</div>;
 }
-

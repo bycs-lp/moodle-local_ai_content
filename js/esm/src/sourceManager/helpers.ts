@@ -28,10 +28,16 @@ import type {
     ModuleSource,
     SourceOverview,
 } from '../api/types';
-import {isFiltering, matchesFilter} from '../SourceUi';
+import {isFiltering, matchesFilter} from '../filter';
 
 /** The classes of all source tables; styles.css gives them the same column widths. */
 export const TABLE_CLASSES = 'table table-sm table-hover table-borderless align-middle local_ai_content-source-table';
+
+/**
+ * The classes of the element around a source table: styles.css stacks the cells of every row if the element is too narrow
+ * for the table, e.g. in the source selector.
+ */
+export const TABLE_CONTAINER_CLASSES = 'table-responsive local_ai_content-source-table-container';
 
 /** The prefix of the element ids of the source management, so they cannot collide with other ids of the page. */
 export const ID_PREFIX = 'local_ai_content-manager';

@@ -31,7 +31,13 @@ import {
 import type {ContextSourceSelection, SelectionMode, SourceOption} from '../api/types';
 import {pluginString} from '../strings';
 import {loadSourceSelection, saveSelection} from './dataManager';
-import {chooseMode, type Selection} from './helpers';
+import {
+    chooseMode,
+    ownSources,
+    type Selection,
+    setSelected,
+    toggleAllSelected,
+} from './helpers';
 
 /** The selectable sources of the context and the settings of the selection, without the changing parts. */
 export type SelectableSources = Omit<ContextSourceSelection, 'externalSources' | 'selectedSources'>;
@@ -46,10 +52,13 @@ const NO_SOURCES: SelectableSources = {
     canUseGlobalSources: false,
     fullContentWarnChars: 0,
     fullContentTotalWarnChars: 0,
+    canManageSources: false,
 };
 
 /** The selectable sources and the selection of a context with the actions changing the selection. */
 export type SelectionHandle = {
+    /** The context whose sources are selected. */
+    contextId: number;
     loading: boolean;
     sources: SelectableSources;
     /** The sources of other courses added to the edited selection. */
@@ -71,10 +80,20 @@ export type SelectionHandle = {
      * @param identifier The string identifier of the error message.
      */
     showError: (identifier: string) => void;
-    /** Reload the sources, unless a save is still running; sources may have finished indexing meanwhile. */
+    /**
+     * Reload the sources in the background, unless a save is still running; sources may have finished indexing or been
+     * made available to AI meanwhile. Changes of the selection are kept for the sources that can still be selected.
+     */
     refresh: () => void;
     toggle: (source: SourceOption) => void;
     toggleAll: (sources: SourceOption[]) => void;
+    /**
+     * Return how a source is used when it is newly selected: the default mode of the selector, if the source supports it.
+     *
+     * @param source The newly selected source.
+     * @returns The selection mode.
+     */
+    chooseMode: (source: SourceOption) => SelectionMode;
     changeMode: (source: SourceOption, mode: SelectionMode) => void;
     removeExternal: (source: SourceOption) => void;
     /**
@@ -132,6 +151,8 @@ export function useSelection(contextId: number, defaultMode: SelectionMode): Sel
      * reset() of the render it was opened in; every change of it comes with a change of the selection, which re-renders.
      */
     const storedReference = useRef<StoredSelection>({selection, externalSources});
+    /** The latest edited external sources, for loads finishing after they changed. */
+    const externalSourcesReference = useRef<SourceOption[]>(externalSources);
     /** Counts the loads, so a load finishing late does not replace the result of a later one. */
     const loadCounterReference = useRef<number>(0);
 
@@ -149,36 +170,55 @@ export function useSelection(contextId: number, defaultMode: SelectionMode): Sel
         setSelection(next);
     };
 
+    useEffect(() => {
+        externalSourcesReference.current = externalSources;
+    }, [externalSources]);
+
     /**
      * Apply the sources and the selection of a context loaded from the server.
      *
      * @param loaded The loaded source selection.
+     * @param keepChanges Whether to keep the changes of the edited selection.
      */
-    const applyLoaded = useCallback((loaded: ContextSourceSelection) => {
+    const applyLoaded = useCallback((loaded: ContextSourceSelection, keepChanges: boolean) => {
         const {externalSources: loadedExternalSources, selectedSources, ...loadedSources} = loaded;
-        setSources(loadedSources);
-        setExternalSources(loadedExternalSources);
         const loadedSelection = new Map(selectedSources.map(source => [source.id, source.mode]));
-        selectionReference.current = loadedSelection;
-        setSelection(loadedSelection);
+        const edited = selectionReference.current;
+        const hasChanges = !isSameSelection(edited, storedReference.current.selection);
         storedReference.current = {selection: loadedSelection, externalSources: loadedExternalSources};
+        setSources(loadedSources);
+
+        let nextSelection: Selection = loadedSelection;
+        if (keepChanges && hasChanges) {
+            // Sources no longer made available to AI cannot be selected any more, so they drop out of the edits.
+            const selectableIds = new Set([...ownSources(loadedSources), ...externalSourcesReference.current]
+                .map(source => source.id));
+            nextSelection = new Map([...edited].filter(([id]) => selectableIds.has(id)));
+        } else {
+            setExternalSources(loadedExternalSources);
+        }
+
+        applySelection(nextSelection);
     }, []);
 
     /**
      * Load the sources and the selection of the context into the component state.
      *
      * @param reload Whether to bypass the cache of the data manager.
+     * @param background Whether to load in the background, keeping the shown sources and the changes of the selection.
      */
-    const loadSelection = useCallback((reload: boolean) => {
+    const loadSelection = useCallback((reload: boolean, background: boolean) => {
         loadCounterReference.current++;
         const load = loadCounterReference.current;
-        setLoading(true);
-        setError(null);
+        if (!background) {
+            setLoading(true);
+            setError(null);
+        }
 
         loadSourceSelection(contextId, reload)
             .then(loaded => {
                 if (load === loadCounterReference.current) {
-                    applyLoaded(loaded);
+                    applyLoaded(loaded, background);
                     setLoading(false);
                 }
 
@@ -195,7 +235,7 @@ export function useSelection(contextId: number, defaultMode: SelectionMode): Sel
     }, [contextId, applyLoaded, showError]);
 
     useEffect(() => {
-        loadSelection(false);
+        loadSelection(false, false);
     }, [loadSelection]);
 
     /**
@@ -209,7 +249,10 @@ export function useSelection(contextId: number, defaultMode: SelectionMode): Sel
     };
 
     const save = async (): Promise<boolean> => {
-        const submitted: StoredSelection = {selection: selectionReference.current, externalSources};
+        const submitted: StoredSelection = {
+            selection: selectionReference.current,
+            externalSources: externalSourcesReference.current,
+        };
         setError(null);
         setSaving(true);
         savingReference.current = true;
@@ -238,33 +281,20 @@ export function useSelection(contextId: number, defaultMode: SelectionMode): Sel
         setError(null);
     };
 
-    const toggle = (source: SourceOption) => {
-        updateSelection(current => {
-            const next = new Map(current);
-            if (next.has(source.id)) {
-                next.delete(source.id);
-            } else {
-                next.set(source.id, chooseMode(source, defaultMode));
-            }
+    /**
+     * Return the mode a source is newly selected with.
+     *
+     * @param source The newly selected source.
+     * @returns The default mode of the selector if the source supports it, otherwise its first mode.
+     */
+    const modeOf = (source: SourceOption): SelectionMode => chooseMode(source, defaultMode);
 
-            return next;
-        });
+    const toggle = (source: SourceOption) => {
+        updateSelection(current => setSelected(current, [source], !current.has(source.id), modeOf));
     };
 
     const toggleAll = (toggled: SourceOption[]) => {
-        updateSelection(current => {
-            const next = new Map(current);
-            const allSelected = toggled.every(source => next.has(source.id));
-            for (const source of toggled) {
-                if (allSelected) {
-                    next.delete(source.id);
-                } else if (!next.has(source.id)) {
-                    next.set(source.id, chooseMode(source, defaultMode));
-                }
-            }
-
-            return next;
-        });
+        updateSelection(current => toggleAllSelected(current, toggled, modeOf));
     };
 
     const changeMode = (source: SourceOption, newMode: SelectionMode) => {
@@ -273,16 +303,11 @@ export function useSelection(contextId: number, defaultMode: SelectionMode): Sel
 
     const removeExternal = (source: SourceOption) => {
         setExternalSources(previous => previous.filter(external => external.id !== source.id));
-        updateSelection(current => {
-            const next = new Map(current);
-            next.delete(source.id);
-            return next;
-        });
+        updateSelection(current => setSelected(current, [source], false, modeOf));
     };
 
     const addExternal = (importable: SourceOption[], staged: Selection) => {
-        const {globalDocuments, courseActivities, courseDocuments} = sources;
-        const localIds = new Set([...globalDocuments, ...courseActivities, ...courseDocuments].map(source => source.id));
+        const localIds = new Set(ownSources(sources).map(source => source.id));
 
         setExternalSources(previous => {
             const existingIds = new Set(previous.map(source => source.id));
@@ -302,10 +327,11 @@ export function useSelection(contextId: number, defaultMode: SelectionMode): Sel
     };
 
     return {
+        contextId,
         loading,
         sources,
         externalSources,
-        listedSources: [...sources.globalDocuments, ...sources.courseActivities, ...sources.courseDocuments, ...externalSources],
+        listedSources: [...ownSources(sources), ...externalSources],
         selection,
         changed: !isSameSelection(selection, storedReference.current.selection),
         saving,
@@ -314,11 +340,12 @@ export function useSelection(contextId: number, defaultMode: SelectionMode): Sel
         showError,
         refresh() {
             if (!savingReference.current) {
-                loadSelection(true);
+                loadSelection(true, true);
             }
         },
         toggle,
         toggleAll,
+        chooseMode: modeOf,
         changeMode,
         removeExternal,
         addExternal,

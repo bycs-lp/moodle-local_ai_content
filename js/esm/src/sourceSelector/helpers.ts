@@ -22,8 +22,13 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import type {CourseSection, SelectionMode, SourceOption} from '../api/types';
-import {matchesFilter} from '../SourceUi';
+import type {
+    ContextSourceSelection,
+    CourseSection,
+    SelectionMode,
+    SourceOption,
+} from '../api/types';
+import {isFiltering, matchesFilter} from '../filter';
 import type {StringParams} from '@moodle/lms/core/stringUtils';
 
 /** Approximate number of characters of one page, used to show the size of a source. */
@@ -67,6 +72,71 @@ export const chooseMode = (source: SourceOption, preferred: SelectionMode): Sele
     source.modes.includes(preferred) ? preferred : source.modes[0];
 
 /**
+ * Return a copy of the selection with the sources selected or deselected. Sources which are already selected keep their
+ * mode.
+ *
+ * @param selection The selection to change.
+ * @param sources The sources to select or deselect.
+ * @param select Whether to select the sources.
+ * @param modeOf Returns the mode a newly selected source is selected with.
+ * @returns The changed selection.
+ */
+export const setSelected = (
+    selection: Selection,
+    sources: SourceOption[],
+    select: boolean,
+    modeOf: (source: SourceOption) => SelectionMode,
+): Selection => {
+    const next = new Map(selection);
+    for (const source of sources) {
+        if (!select) {
+            next.delete(source.id);
+        } else if (!next.has(source.id)) {
+            next.set(source.id, modeOf(source));
+        }
+    }
+
+    return next;
+};
+
+/**
+ * Return the selection after the user clicked the checkbox selecting several sources at once: all of them are deselected
+ * if all are selected, otherwise all are selected.
+ *
+ * @param selection The selection to change.
+ * @param sources The sources of the checkbox.
+ * @param modeOf Returns the mode a newly selected source is selected with.
+ * @returns The changed selection.
+ */
+export const toggleAllSelected = (
+    selection: Selection,
+    sources: SourceOption[],
+    modeOf: (source: SourceOption) => SelectionMode,
+): Selection => setSelected(selection, sources, sources.some(source => !selection.has(source.id)), modeOf);
+
+/** The groups of own sources of a context. */
+type OwnSourceGroups = Pick<ContextSourceSelection, 'globalDocuments' | 'courseActivities' | 'courseDocuments'>;
+
+/**
+ * Return the own sources of the context (documents and activities), without the sources of other courses.
+ *
+ * @param sources The selectable sources of the context.
+ * @returns The documents and activities of the context.
+ */
+export const ownSources = (sources: OwnSourceGroups): SourceOption[] =>
+    [...sources.globalDocuments, ...sources.courseActivities, ...sources.courseDocuments];
+
+/**
+ * Return the id of an element of the selector, unique per selector on the page.
+ *
+ * @param contextId The context the selector selects the sources for.
+ * @param name The name of the element, e.g. "filter" or the prefix of the rows of a list.
+ * @returns The id of the element, prefixed with the plugin and the context.
+ */
+export const selectorElementId = (contextId: number, name: string): string =>
+    `local_ai_content-source-selector-${contextId}-${name}`;
+
+/**
  * Return the string describing the size of a content.
  *
  * @param length The number of characters, null if unknown.
@@ -108,3 +178,16 @@ export const filterSources = (filter: string, sources: SourceOption[], sections:
         .filter(entry => entry.sources.length > 0);
     return {visible: sectionsWithSources.flatMap(entry => entry.sources), sectionsWithSources};
 };
+
+/**
+ * Return whether a filter is entered but no source of the groups matches it.
+ *
+ * @param filter The filter as typed by the user.
+ * @param groups The sources of every group with the course sections of the activities, if grouped by section.
+ * @returns Whether to show that nothing matches.
+ */
+export const hasNoFilterMatch = (
+    filter: string,
+    groups: Array<{sources: SourceOption[]; sections?: CourseSection[]}>,
+): boolean => isFiltering(filter)
+    && groups.every(({sources, sections}) => filterSources(filter, sources, sections).visible.length === 0);

@@ -31,17 +31,12 @@ import {
 import {getIndexStates, indexSources} from '../api/indexing';
 import {getSourceOverview, setSharing} from '../api/sources';
 import type {IndexState, SourceOverview} from '../api/types';
-import {escapeHtml} from '../modal';
+import {loadToast} from '../coreModules';
+import {escapeHtml} from '../html';
 import {COMPONENT, pluginString} from '../strings';
 import {errorMessage, isActive} from './helpers';
-import {requireAsync} from '@moodle/lms/core/amd';
 import Log from '@moodle/lms/core/log';
 import Pending from '@moodle/lms/core/pending';
-
-/** The parts of the AMD module core/toast used here, see modal.ts for why AMD modules are typed locally. */
-type ToastModule = {
-    add: (message: string, options: {type: string; autohide: boolean; closeButton: boolean}) => Promise<void>;
-};
 
 /** The options of a request changing sources. */
 type ActionOptions = {
@@ -82,7 +77,7 @@ export type SourceOverviewHandle = {
 const showErrorToast = async (message: string): Promise<void> => {
     const pending = new Pending('local_ai_content/useSourceOverview:errortoast');
     try {
-        const toast = await requireAsync<ToastModule>('core/toast');
+        const toast = await loadToast();
         // The message is rendered as HTML.
         await toast.add(escapeHtml(message), {type: 'danger', autohide: false, closeButton: true});
     } finally {

@@ -11,6 +11,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import { request, requestAllItems, send } from "./client";
+const getSelectableDocument = /* @__PURE__ */ __name(async (contextId, sourceId) => request("GET", `contexts/${contextId}/selectable-documents/${sourceId}`), "getSelectableDocument");
 const getSourceSelection = /* @__PURE__ */ __name(async (contextId) => request("GET", `contexts/${contextId}/source-selection`), "getSourceSelection");
 const saveSourceSelection = /* @__PURE__ */ __name(async (contextId, selectedSources) => {
   await send("PUT", `contexts/${contextId}/source-selection`, { body: { selectedSources } });
@@ -30,6 +31,7 @@ const getImportableSources = /* @__PURE__ */ __name(async (contextId, sourceCour
 export {
   getImportableCourses,
   getImportableSources,
+  getSelectableDocument,
   getSourceSelection,
   saveSourceSelection
 };

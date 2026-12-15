@@ -27,33 +27,17 @@
 
 import {
     use,
-    useEffect,
     useRef,
     useState,
 } from 'react';
 import {createPortal} from 'react-dom';
 import {Button} from '@moodlehq/design-system';
 import type {SelectionMode} from './api/types';
-import {ImportFlow} from './sourceSelector/ImportFlow';
-import {MainView} from './sourceSelector/MainView';
+import {confirmUnsavedChanges, type UnsavedChangesDecision} from './sourceSelector/confirmUnsavedChanges';
+import {SelectorPanel} from './sourceSelector/SelectorPanel';
 import {useSelection} from './sourceSelector/useSelection';
-import {escapeHtml, type MoodleModal} from './modal';
-import {COMPONENT, pluginString, StringsProvider} from './strings';
+import {pluginString, StringsProvider} from './strings';
 import {useModal} from './useModal';
-import {requireAsync} from '@moodle/lms/core/amd';
-import Pending from '@moodle/lms/core/pending';
-import MoodleString from '@moodle/lms/core/String';
-
-/** The parts of the AMD module core/notification used here, see modal.ts for why AMD modules are typed locally. */
-type NotificationModule = {
-    deleteCancel: (
-        title: string,
-        question: string,
-        deleteLabel: string,
-        deleteCallback: () => void,
-        cancelCallback: () => void,
-    ) => Promise<MoodleModal>;
-};
 
 /** Component props passed from the Mustache template via data-react-props. */
 type Props = {
@@ -90,22 +74,61 @@ function SourceSelectorContent({contextId, defaultMode = 'search'}: Props) {
     const state = useSelection(contextId, defaultMode);
     const modal = useModal();
     const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-    const [view, setView] = useState<'main' | 'import'>('main');
-    /** The filter of the main view, empty for all sources; kept while sources of another course are added. */
-    const [filter, setFilter] = useState<string>('');
-    /**
-     * Decides whether the modal may close with its close button, the Escape key or a click outside of it; the modal is
-     * created once, but the decision needs the current selection.
-     */
-    const closeRequestReference = useRef<() => boolean>(() => true);
-    /** Whether the confirmation discarding the changes is shown. */
+    /** Whether the confirmation asking about the unsaved changes is shown. */
     const confirmingReference = useRef<boolean>(false);
 
+    // Users who may not change the selection only view the sources, so they get neither the selecting title nor the
+    // warning about outdated sources, which only users managing the sources can fix.
+    const canSelect = state.loading || state.sources.canSelect;
+    const launcherLabel = use(pluginString(canSelect ? 'selector_launcher' : 'selector_title_readonly'));
     // Chat requests use the selected sources, so warn if at least one of them is answered from outdated content.
-    const hasOutdatedSelection = state.listedSources.some(source => source.outdated && state.selection.has(source.id));
+    const hasOutdatedSelection = canSelect
+        && state.listedSources.some(source => source.outdated && state.selection.has(source.id));
     const launcherTitle = hasOutdatedSelection
-        ? `${use(pluginString('selector_launcher'))} – ${use(pluginString('selectedsourcesoutdated'))}`
-        : use(pluginString('selector_launcher'));
+        ? `${launcherLabel} – ${use(pluginString('selectedsourcesoutdated'))}`
+        : launcherLabel;
+
+    const closeSelector = async () => {
+        if (state.changed) {
+            // The confirmation may already be shown, e.g. after a second click on the close button.
+            if (confirmingReference.current) {
+                return;
+            }
+
+            confirmingReference.current = true;
+            let decision: UnsavedChangesDecision;
+            try {
+                decision = await confirmUnsavedChanges({canSave: true});
+            } finally {
+                confirmingReference.current = false;
+            }
+
+            if (decision === 'cancel') {
+                return;
+            }
+
+            // If saving fails, the selector stays open and shows the error.
+            if (decision === 'save' && !await state.save()) {
+                return;
+            }
+        }
+
+        await modal.close();
+    };
+
+    /**
+     * Decides whether the modal may close with its close button or the Escape key. The modal is created once, so it calls
+     * the decision of the latest render, which knows the current selection.
+     */
+    const closeRequestReference = useRef<() => boolean>(() => true);
+    closeRequestReference.current = () => {
+        if (!state.changed) {
+            return true;
+        }
+
+        void closeSelector();
+        return false;
+    };
 
     const openSelectorModal = async () => {
         if (modal.isOpen()) {
@@ -115,9 +138,9 @@ function SourceSelectorContent({contextId, defaultMode = 'search'}: Props) {
         // Sources may have finished indexing meanwhile, so refresh the list unless a save is still in progress.
         state.refresh();
         await modal.open({
-            title: await pluginString('selector_launcher'),
-            // The content renders its own save and cancel buttons.
-            ownButtons: true,
+            title: await pluginString('selector_title'),
+            // The content renders its own title and buttons.
+            frameless: true,
             onCloseRequest() {
                 return closeRequestReference.current();
             },
@@ -132,117 +155,8 @@ function SourceSelectorContent({contextId, defaultMode = 'search'}: Props) {
         });
     };
 
-    const saveSelection = async () => {
-        if (await state.save()) {
-            await modal.close();
-        }
-    };
-
-    /**
-     * Ask whether to discard the changes of the selection.
-     *
-     * @returns Whether the user discards the changes; closing the confirmation keeps them.
-     */
-    const confirmDiscard = async (): Promise<boolean> => {
-        const pending = new Pending('local_ai_content/SourceSelector:confirmdiscard');
-        let decision: Promise<boolean>;
-        try {
-            const notification = await requireAsync<NotificationModule>('core/notification');
-            const modalEvents = await requireAsync<{hidden: string}>('core/modal_events');
-            const title = await pluginString('selector_discardchanges');
-            // The question is rendered as HTML.
-            const question = escapeHtml(await pluginString('selector_discardchanges_confirm'));
-            const discardLabel = await pluginString('selector_discard');
-            decision = new Promise<boolean>(resolve => {
-                notification.deleteCancel(title, question, discardLabel, () => {
-                    resolve(true);
-                }, () => {
-                    resolve(false);
-                }).then(confirmation => {
-                    // Closing the confirmation with its close button or the Escape key keeps the changes as well.
-                    confirmation.getRoot().on(modalEvents.hidden, () => {
-                        resolve(false);
-                    });
-                    return confirmation;
-                }).catch(() => {
-                    resolve(false);
-                });
-            });
-        } finally {
-            // Only the preparation is pending, not the decision of the user.
-            pending.resolve();
-        }
-
-        return decision;
-    };
-
-    const cancelSelection = async () => {
-        if (state.changed) {
-            // The confirmation may already be shown, e.g. after a second click on the close button.
-            if (confirmingReference.current) {
-                return;
-            }
-
-            confirmingReference.current = true;
-            try {
-                if (!await confirmDiscard()) {
-                    return;
-                }
-            } finally {
-                confirmingReference.current = false;
-            }
-        }
-
-        await modal.close();
-    };
-
-    useEffect(() => {
-        closeRequestReference.current = () => {
-            if (!state.changed) {
-                return true;
-            }
-
-            void cancelSelection();
-            return false;
-        };
-    });
-
-    const renderSelectorContent = () => {
-        if (state.loading) {
-            return <div className='text-muted'><MoodleString identifier='selector_loading' component={COMPONENT} /></div>;
-        }
-
-        if (view === 'import') {
-            return (
-                <ImportFlow
-                    contextId={contextId}
-                    state={state}
-                    defaultMode={defaultMode}
-                    onClose={() => {
-                        setView('main');
-                    }}
-                />
-            );
-        }
-
-        return (
-            <MainView
-                contextId={contextId}
-                state={state}
-                filter={filter}
-                onFilterChange={setFilter}
-                onAddSource={() => {
-                    state.setError(null);
-                    setView('import');
-                }}
-                onSave={() => {
-                    void saveSelection();
-                }}
-                onClose={() => {
-                    void cancelSelection();
-                }}
-            />
-        );
+    const close = () => {
+        void closeSelector();
     };
 
     return (
@@ -262,8 +176,22 @@ function SourceSelectorContent({contextId, defaultMode = 'search'}: Props) {
                 }}
             />
 
-            {isModalOpen && modal.bodyRoot && createPortal(renderSelectorContent(), modal.bodyRoot)}
+            {isModalOpen && modal.bodyRoot && createPortal(
+                <SelectorPanel
+                    state={state}
+                    onClose={close}
+                    cancelAction={{
+                        identifier: 'cancel',
+                        component: 'core',
+                        requiresChanges: false,
+                        onClick: close,
+                    }}
+                    onSaved={() => {
+                        void modal.close();
+                    }}
+                />,
+                modal.bodyRoot,
+            )}
         </>
     );
 }
-

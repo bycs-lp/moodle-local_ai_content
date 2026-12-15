@@ -23,12 +23,8 @@
  */
 
 import {useEffect, useRef, useState} from 'react';
-import {
-    closeModal,
-    openModal,
-    type ModalOptions,
-    type MoodleModal,
-} from './modal';
+import type {MoodleModal} from './coreModules';
+import {closeModal, openModal, type ModalOptions} from './modal';
 
 /** A Moodle core modal managed by {@link useModal}. */
 export type ModalHandle = {
@@ -108,4 +104,3 @@ export function useModal(): ModalHandle {
         isOpen: () => openingReference.current || modalReference.current !== null,
     };
 }
-

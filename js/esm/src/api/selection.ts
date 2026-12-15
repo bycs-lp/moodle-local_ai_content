@@ -30,9 +30,20 @@ import type {
     ContextSourceSelection,
     ImportableCourse,
     ImportableSources,
+    SelectableDocument,
     SelectedSource,
     SourceOption,
 } from './types';
+
+/**
+ * Load a document selectable in a context with its text, for its preview.
+ *
+ * @param contextId Id of the context the selection belongs to.
+ * @param sourceId Id of the document source to preview.
+ * @returns The document with its description, text and file.
+ */
+export const getSelectableDocument = async (contextId: number, sourceId: number): Promise<SelectableDocument> =>
+    request('GET', `contexts/${contextId}/selectable-documents/${sourceId}`);
 
 /**
  * Load the selectable sources and the selection of a context.

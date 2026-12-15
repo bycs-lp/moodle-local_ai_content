@@ -45,4 +45,3 @@ export const transport = (selector, query, callback) => CourseSearch.transport(s
  * @returns {Array|string} The options or the notice
  */
 export const processResults = (selector, results) => CourseSearch.processResults(selector, results);
-

@@ -16,6 +16,8 @@
 
 namespace local_ai_content\local;
 
+use local_ai_content\selection_mode;
+
 /**
  * Store of the source selections of contexts (table local_ai_content_selection).
  *
@@ -29,10 +31,10 @@ namespace local_ai_content\local;
  */
 class source_selection_store {
     /** @var string Selection mode: the excerpts of the source relevant for the request are searched and added. */
-    public const MODE_SEARCH = 'search';
+    public const MODE_SEARCH = selection_mode::SEARCH->value;
 
     /** @var string Selection mode: the complete content of the source is added to every request. */
-    public const MODE_FULL = 'full';
+    public const MODE_FULL = selection_mode::FULL->value;
 
     /** @var int Number of selection rows deleted with one statement. */
     private const DELETE_CHUNK_SIZE = 500;

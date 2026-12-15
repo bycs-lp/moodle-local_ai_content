@@ -16,16 +16,16 @@ import {
 } from "react";
 import { getIndexStates, indexSources } from "../api/indexing";
 import { getSourceOverview, setSharing } from "../api/sources";
-import { escapeHtml } from "../modal";
+import { loadToast } from "../coreModules";
+import { escapeHtml } from "../html";
 import { COMPONENT, pluginString } from "../strings";
 import { errorMessage, isActive } from "./helpers";
-import { requireAsync } from "@moodle/lms/core/amd";
 import Log from "@moodle/lms/core/log";
 import Pending from "@moodle/lms/core/pending";
 const showErrorToast = /* @__PURE__ */ __name(async (message) => {
   const pending = new Pending("local_ai_content/useSourceOverview:errortoast");
   try {
-    const toast = await requireAsync("core/toast");
+    const toast = await loadToast();
     await toast.add(escapeHtml(message), { type: "danger", autohide: false, closeButton: true });
   } finally {
     pending.resolve();

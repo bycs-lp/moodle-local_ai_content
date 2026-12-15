@@ -97,6 +97,8 @@ class source_selection_tree_builder {
             $origin,
             $modes,
             $source->get_contentlength(),
+            (string) $source->get_description(),
+            $modulerow?->url,
             $modulerow?->sectionid,
         );
     }

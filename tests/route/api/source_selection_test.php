@@ -221,4 +221,43 @@ final class source_selection_test extends api_route_testcase {
         $this->assertSame([$documentids[0]], array_column($payload->items, 'id'));
         $this->assertSame(2, $payload->pagination->totalItems);
     }
+
+    /**
+     * Users who may select sources preview every usable document, students only the documents selected for the context.
+     */
+    public function test_get_selectable_document(): void {
+        $path = "/contexts/{$this->contextid}/selectable-documents/{$this->documentid}";
+
+        $this->setUser($this->teacher);
+        $response = $this->process_api_request('GET', $path);
+        $this->assert_valid_response($response);
+        $payload = $this->decode_response($response);
+        $this->assertSame($this->documentid, $payload->id);
+        $this->assertSame('Content of the course document.', $payload->content);
+        $this->assertNull($payload->fileUrl);
+
+        $this->setUser($this->student);
+        $this->assert_access_denied_response($this->process_api_request('GET', $path));
+
+        $this->setUser($this->teacher);
+        $this->assert_valid_response($this->put_selection([['id' => $this->documentid, 'mode' => 'full']]));
+
+        $this->setUser($this->student);
+        $this->assert_valid_response($this->process_api_request('GET', $path));
+    }
+
+    /**
+     * Unknown sources and sources the user may not use are not found.
+     */
+    public function test_get_selectable_document_not_found(): void {
+        /** @var \local_ai_content_generator $aicontentgenerator */
+        $aicontentgenerator = $this->getDataGenerator()->get_plugin_generator('local_ai_content');
+        $disabledid = $aicontentgenerator->create_source(['contextid' => $this->contextid, 'enabled' => false])->get_id();
+        $this->setUser($this->teacher);
+
+        foreach ([$this->documentid + 1000, $disabledid] as $sourceid) {
+            $response = $this->process_api_request('GET', "/contexts/{$this->contextid}/selectable-documents/{$sourceid}");
+            $this->assert_not_found_response($response);
+        }
+    }
 }

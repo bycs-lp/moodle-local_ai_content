@@ -14,15 +14,90 @@
     -webkit-text-stroke: 0.5px #343a40;
 }
 
-/* Save and cancel buttons of the source selector, kept at the bottom of the scrolling modal body. A sticky element stops
-   at the padding of its scroll container, so the bar covers the bottom padding of the modal body as well; otherwise the
-   list would scroll visibly below the bar. Outside a modal there is no modal padding, so nothing is shifted. */
-.local_ai_content-source-selector-actions {
-    position: sticky;
-    z-index: 1;
-    bottom: calc(-1 * var(--bs-modal-padding, 0px));
-    margin-bottom: calc(-1 * var(--bs-modal-padding, 0px));
-    padding-bottom: calc(1rem + var(--bs-modal-padding, 0px));
+/* Modals whose React content renders its own title and buttons: no header and footer, the body has no padding and the
+   modal keeps its height while the content changes. Core modals are scrollable, so the dialog takes the height of the
+   viewport; the content fills it up to a comfortable height and the content area of the React component scrolls. */
+.local_ai_content-modal-frameless .modal-header {
+    display: none;
+}
+
+.local_ai_content-modal-frameless .modal-content {
+    height: min(100%, 50rem);
+}
+
+.local_ai_content-modal-frameless .modal-body {
+    display: flex;
+    flex-direction: column;
+    padding: 0;
+    overflow: hidden;
+}
+
+.local_ai_content-modal-frameless .local_ai_content-modal-body {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+/* Source selector: title and buttons stay visible, the content between them scrolls. It fills its container, i.e. the
+   modal or the fixed height frame when embedded into a page; both are flex columns. */
+.local_ai_content-source-selector-panel {
+    display: flex;
+    flex: 1 1 auto;
+    flex-direction: column;
+    min-height: 0;
+}
+
+.local_ai_content-source-selector-header {
+    display: flex;
+    flex-shrink: 0;
+    justify-content: space-between;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.local_ai_content-source-selector-body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.local_ai_content-source-selector-footer {
+    display: flex;
+    flex-shrink: 0;
+    justify-content: flex-end;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+/* Course search of the source selector next to its label: core/form-autocomplete renders the chosen course above the
+   search field, so the field is moved to the top, aligned with the label, and takes the whole width. */
+.local_ai_content-course-search {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+}
+
+.local_ai_content-course-search .form-autocomplete-input {
+    order: -1;
+    width: 100%;
+    margin-right: 0;
+}
+
+/* Source selector embedded into a page. */
+.local_ai_content-source-selector-inline {
+    display: flex;
+    flex-direction: column;
+    height: 36rem;
+    max-height: 80vh;
+}
+
+/* Embedded as static element into a form, the selector takes the whole width of the field column in all views instead
+   of the width of its content: the column is a flex container, which would shrink the element to its content or widen it
+   to the minimum width of its content. Wide content like the tables of the source management scrolls instead. */
+.form-control-static:has(.local_ai_content-source-selector-inline-wrapper) {
+    flex: 1 1 100%;
+    min-width: 0;
 }
 
 /* Source tables of the source manager: same column widths in all tables, so their columns line up. Below the minimum
@@ -32,8 +107,9 @@
     min-width: 52rem;
 }
 
+/* Only the checkbox (1rem) and the cell padding. */
 .local_ai_content-source-table > thead > tr > :nth-child(1) {
-    width: 2.5rem;
+    width: 1.5rem;
 }
 
 .local_ai_content-source-table > thead > tr > :nth-child(3) {
@@ -60,6 +136,117 @@
 .local_ai_content-source-table .badge {
     white-space: normal;
     text-align: start;
+}
+
+/* Too narrow for the table, e.g. in the source selector: the header only shows the checkbox selecting all rows and the
+   title of the first column, the cells of every row are stacked: name (wrapping if long) and the actions at the end of
+   the line, below them sharing switch, status and time of indexing. The switch and the time are labelled with their
+   column. Section and message rows span the row. */
+.local_ai_content-source-table-container {
+    container-type: inline-size; /* stylelint-disable-line */
+}
+
+@container (width < 52rem) { /* stylelint-disable-line */
+    .local_ai_content-source-table {
+        display: block;
+        min-width: 0;
+    }
+
+    .local_ai_content-source-table > thead,
+    .local_ai_content-source-table > tbody {
+        display: block;
+    }
+
+    .local_ai_content-source-table > thead > tr,
+    .local_ai_content-source-table > tbody > tr {
+        display: grid;
+        grid-template-columns: 1.5rem auto auto minmax(0, 1fr) auto;
+        grid-template-areas:
+            "check name name name actions"
+            ". shared status lastindexed lastindexed";
+        align-items: center;
+        column-gap: 0.75rem;
+    }
+
+    .local_ai_content-source-table > thead > tr > :nth-child(n) {
+        width: auto;
+    }
+
+    .local_ai_content-source-table > * > tr > * {
+        min-width: 0;
+    }
+
+    .local_ai_content-source-table > thead > tr > :nth-child(n + 3) {
+        display: none;
+    }
+
+    .local_ai_content-source-table > * > tr > :nth-child(1) {
+        grid-area: check;
+        align-self: start;
+    }
+
+    .local_ai_content-source-table > * > tr > :nth-child(2) {
+        grid-area: name;
+    }
+
+    .local_ai_content-source-table > tbody > tr > :nth-child(3) {
+        grid-area: shared;
+    }
+
+    .local_ai_content-source-table > tbody > tr > :nth-child(4) {
+        grid-area: status;
+    }
+
+    .local_ai_content-source-table > tbody > tr > :nth-child(5) {
+        grid-area: lastindexed;
+    }
+
+    .local_ai_content-source-table > tbody > tr > :nth-child(6) {
+        grid-area: actions;
+        justify-self: end;
+        align-self: start;
+    }
+
+    .local_ai_content-source-table > tbody > tr > td[colspan] {
+        grid-area: auto;
+        grid-column: 2 / -1;
+    }
+
+    .local_ai_content-source-table > tbody > tr > td[colspan]:first-child {
+        grid-column: 1 / -1;
+    }
+
+    .local_ai_content-source-table > tbody > tr > td[data-label] {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        column-gap: 0.5rem;
+    }
+
+    .local_ai_content-source-table > tbody > tr > td[data-label]::before {
+        content: attr(data-label);
+        font-size: 0.875em;
+        color: var(--bs-secondary-color, #6c757d);
+    }
+
+    .local_ai_content-source-table > tbody > tr > td:empty {
+        display: none;
+    }
+
+    .local_ai_content-source-table > tbody > tr + tr {
+        border-top: var(--bs-border-width, 1px) solid var(--bs-border-color, #dee2e6);
+    }
+
+    /* Bootstrap colours the cells of a hovered row, which would leave the gaps between the stacked cells uncoloured, so the
+       whole row is coloured instead. */
+    .table.local_ai_content-source-table > * > tr > * {
+        background-color: transparent;
+        box-shadow: none;
+    }
+
+    .local_ai_content-source-table.table-hover > tbody > tr:hover {
+        background-color: var(--bs-table-hover-bg);
+    }
 }
 
 /* Text preview of a source: keep its line breaks and scroll long texts. */

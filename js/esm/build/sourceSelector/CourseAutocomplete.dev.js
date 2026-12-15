@@ -13,8 +13,8 @@ import { jsxDEV } from "react/jsx-dev-runtime";
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import { useEffect, useRef } from "react";
+import { loadAutocomplete, loadJquery } from "../coreModules";
 import { COMPONENT, pluginString } from "../strings";
-import { requireAsync } from "@moodle/lms/core/amd";
 import Pending from "@moodle/lms/core/pending";
 import MoodleString from "@moodle/lms/core/String";
 function CourseAutocomplete({ contextId, onChange }) {
@@ -32,10 +32,7 @@ function CourseAutocomplete({ contextId, onChange }) {
     const pending = new Pending("local_ai_content/CourseAutocomplete:enhance");
     void (async () => {
       try {
-        const [autocomplete, jquery] = await Promise.all([
-          requireAsync("core/form-autocomplete"),
-          requireAsync("jquery")
-        ]);
+        const [autocomplete, jquery] = await Promise.all([loadAutocomplete(), loadJquery()]);
         if (cancelled) {
           return;
         }
@@ -61,24 +58,24 @@ function CourseAutocomplete({ contextId, onChange }) {
       container.replaceChildren();
     };
   }, [id, contextId]);
-  return /* @__PURE__ */ jsxDEV("div", { className: "mb-3", children: [
-    /* @__PURE__ */ jsxDEV("label", { className: "form-label", htmlFor: id, children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_course", component: COMPONENT }, void 0, false, {
+  return /* @__PURE__ */ jsxDEV("div", { className: "d-flex align-items-start gap-3 mb-3", children: [
+    /* @__PURE__ */ jsxDEV("label", { className: "col-form-label flex-shrink-0", htmlFor: id, children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_course", component: COMPONENT }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceSelector/CourseAutocomplete.tsx",
-      lineNumber: 133,
+      lineNumber: 111,
       columnNumber: 17
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceSelector/CourseAutocomplete.tsx",
-      lineNumber: 132,
+      lineNumber: 110,
       columnNumber: 13
     }, this),
-    /* @__PURE__ */ jsxDEV("div", { ref: containerReference }, void 0, false, {
+    /* @__PURE__ */ jsxDEV("div", { ref: containerReference, className: "flex-grow-1 local_ai_content-course-search" }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceSelector/CourseAutocomplete.tsx",
-      lineNumber: 136,
+      lineNumber: 114,
       columnNumber: 13
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/sourceSelector/CourseAutocomplete.tsx",
-    lineNumber: 131,
+    lineNumber: 109,
     columnNumber: 9
   }, this);
 }

@@ -340,23 +340,26 @@ final class source_selection_service_test extends \advanced_testcase {
     /**
      * Data provider for test_get_selection_overview.
      *
-     * @return array Datasets with the role of the user in the course and whether the user may change the selection.
+     * @return array Datasets with the role of the user in the course, whether the user may change the selection and whether
+     *  the user may manage the sources of the course.
      */
     public static function get_selection_overview_provider(): array {
         return [
-            'teacher' => ['role' => 'editingteacher', 'expectedcanselect' => true],
-            'student' => ['role' => 'student', 'expectedcanselect' => false],
+            'teacher' => ['role' => 'editingteacher', 'expectedcanselect' => true, 'expectedcanmanage' => true],
+            'student' => ['role' => 'student', 'expectedcanselect' => false, 'expectedcanmanage' => false],
         ];
     }
 
     /**
-     * Ensure the overview contains the selection, whether the user may change it and the warning lengths.
+     * Ensure the overview contains the selection, whether the user may change it, the warning lengths and whether the user
+     * may manage the sources.
      *
      * @param string $role The role of the user in the course.
      * @param bool $expectedcanselect Whether the user may change the selection.
+     * @param bool $expectedcanmanage Whether the user may manage the sources of the course.
      */
     #[\PHPUnit\Framework\Attributes\DataProvider('get_selection_overview_provider')]
-    public function test_get_selection_overview(string $role, bool $expectedcanselect): void {
+    public function test_get_selection_overview(string $role, bool $expectedcanselect, bool $expectedcanmanage): void {
         $this->resetAfterTest();
         set_config('fullcontentwarnchars', 3000, 'local_ai_content');
         set_config('fullcontenttotalwarnchars', 9000, 'local_ai_content');
@@ -381,5 +384,6 @@ final class source_selection_service_test extends \advanced_testcase {
         ));
         $this->assertSame(3000, $overview->fullcontentwarnchars);
         $this->assertSame(9000, $overview->fullcontenttotalwarnchars);
+        $this->assertSame($expectedcanmanage, $overview->canmanagesources);
     }
 }

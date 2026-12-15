@@ -16,6 +16,8 @@
 
 namespace local_ai_content\local;
 
+use core\exception\access_denied_exception;
+use core\exception\not_found_exception;
 use local_ai_content\exception\validation_failed_exception;
 
 /**
@@ -51,15 +53,54 @@ class source_selection_service {
         private readonly source_selection_tree_builder $treebuilder,
         /** @var course_structure Reader of the course structure. */
         private readonly course_structure $coursestructure,
+        /** @var document_file_service Service for the files of document sources. */
+        private readonly document_file_service $fileservice,
     ) {
+    }
+
+    /**
+     * Return a document source for the preview in the source-selection UI of a context.
+     *
+     * Users who may change the selection preview every document they may use, all other users only the documents selected
+     * for the context.
+     *
+     * @param \core\context $context The context of the source selection, access to it has to be checked by the caller.
+     * @param source $source The document source.
+     * @return array{id: int, name: string, description: string, content: string, fileName: ?string, fileUrl: ?string}
+     *  The document; the content is the plain text, for documents created from a file the extracted text, empty until it
+     *  is extracted.
+     * @throws not_found_exception If the source is no document or the user may not use it.
+     * @throws access_denied_exception If the user may neither change the selection nor is the document selected.
+     */
+    public function get_selectable_document(\core\context $context, source $source): array {
+        if ($source->get_sourcetype() !== source::TYPE_DOCUMENT || $this->sourceaccess->filter_usable([$source]) === []) {
+            // Documents the user may not use are reported like missing ones.
+            throw new not_found_exception('source', $source->get_id());
+        }
+        if (
+            !has_capability('local/ai_content:selectsources', $context)
+            && !in_array($source->get_id(), $this->selectionstore->get_sourceids_for_context($context->id), true)
+        ) {
+            throw new access_denied_exception('nopermissions', 'error', '', get_capability_string('local/ai_content:selectsources'));
+        }
+
+        $file = $this->fileservice->get_file($source);
+        return [
+            'id' => $source->get_id(),
+            'name' => (string) $source->get_name(),
+            'description' => (string) $source->get_description(),
+            'content' => (string) $source->get_content(),
+            'fileName' => $file?->get_filename(),
+            'fileUrl' => $file === null ? null : $this->fileservice->get_file_url($file)->out(false),
+        ];
     }
 
     /**
      * Return the state of the source-selection UI of a context for the current user.
      *
      * @param \core\context $context Any Moodle context.
-     * @return source_selection_overview The selectable sources, the saved selection, whether the current user may change it
-     *  and the warning lengths of complete contents.
+     * @return source_selection_overview The selectable sources, the saved selection, whether the current user may change it,
+     *  the warning lengths of complete contents and whether the current user may manage the sources of the course.
      */
     public function get_selection_overview(\core\context $context): source_selection_overview {
         return new source_selection_overview(
@@ -70,7 +111,21 @@ class source_selection_service {
             // Config values are strings.
             (int) get_config('local_ai_content', 'fullcontentwarnchars'),
             (int) get_config('local_ai_content', 'fullcontenttotalwarnchars'),
+            $this->can_manage_sources($context),
         );
+    }
+
+    /**
+     * Whether the current user may manage the sources of the course the context belongs to.
+     *
+     * @param \core\context $context Any Moodle context.
+     * @return bool False outside of courses, on the front page or without the capability.
+     */
+    private function can_manage_sources(\core\context $context): bool {
+        $coursecontext = $context->get_course_context(false);
+        // Like the navigation link, the source management is not offered for the front page.
+        return $coursecontext !== false && (int) $coursecontext->instanceid !== SITEID
+            && has_capability('local/ai_content:managesources', $coursecontext);
     }
 
     /**

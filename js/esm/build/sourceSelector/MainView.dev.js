@@ -1,6 +1,6 @@
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
-import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
+import { jsxDEV } from "react/jsx-dev-runtime";
 /**
  * Main view of the source selector listing the selectable sources of the context.
  *
@@ -9,7 +9,7 @@ import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
  * @author     Philipp Memmel
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import { isFiltering, NoFilterMatch, SourceFilter } from "../SourceUi";
+import { NoFilterMatch, SourceFilter } from "../SourceUi";
 import { COMPONENT } from "../strings";
 import {
   ModeHelp,
@@ -17,19 +17,69 @@ import {
   StringButton,
   TotalWarning
 } from "./Common";
-import { filterSources } from "./helpers";
+import { hasNoFilterMatch, selectorElementId } from "./helpers";
 import { SourceGroup } from "./SourceGroup";
+import { SourceView } from "./SourceView";
 import MoodleString from "@moodle/lms/core/String";
-function MainView({ contextId, state, filter, onFilterChange, onAddSource, onSave, onClose }) {
-  const { sources, externalSources, listedSources, selection, saving } = state;
+function NoSourcesHint({ hasSources, canManageSources }) {
+  if (hasSources) {
+    return null;
+  }
+  return /* @__PURE__ */ jsxDEV("div", { className: "alert alert-info small py-2", role: "status", children: /* @__PURE__ */ jsxDEV(
+    MoodleString,
+    {
+      identifier: canManageSources ? "selector_nosources_manage" : "selector_nosources",
+      component: COMPONENT
+    },
+    void 0,
+    false,
+    {
+      fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
+      lineNumber: 54,
+      columnNumber: 13
+    },
+    this
+  ) }, void 0, false, {
+    fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
+    lineNumber: 53,
+    columnNumber: 9
+  }, this);
+}
+__name(NoSourcesHint, "NoSourcesHint");
+function MainView({
+  state,
+  filter,
+  onFilterChange,
+  onAddSource,
+  onPreviewDocument
+}) {
+  const { contextId, sources, externalSources, listedSources, selection, saving } = state;
   const { canSelect, courseActivities, courseSections, courseDocuments, globalDocuments } = sources;
+  if (!canSelect) {
+    return /* @__PURE__ */ jsxDEV(
+      SourceView,
+      {
+        sources: listedSources.filter((source) => selection.has(source.id)),
+        error: state.error,
+        onPreviewDocument
+      },
+      void 0,
+      false,
+      {
+        fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
+        lineNumber: 88,
+        columnNumber: 13
+      },
+      this
+    );
+  }
   const hasOutdatedSources = listedSources.some((source) => source.outdated);
   const fullLength = listedSources.filter((source) => selection.get(source.id) === "full").reduce((sum, source) => sum + (source.contentLength ?? 0), 0);
   const rowContext = /* @__PURE__ */ __name((idPrefix, onRemove) => ({
-    idPrefix: `local_ai_content-source-selector-${contextId}-${idPrefix}`,
+    idPrefix: selectorElementId(contextId, idPrefix),
     selection,
     // The edits are stored as they are when saving, so they are locked until the save has finished.
-    readOnly: !canSelect || saving,
+    readOnly: saving,
     warnChars: sources.fullContentWarnChars,
     onToggle: state.toggle,
     onModeChange: state.changeMode,
@@ -39,52 +89,48 @@ function MainView({ contextId, state, filter, onFilterChange, onAddSource, onSav
   return /* @__PURE__ */ jsxDEV("div", { className: "local_ai_content-source-selector", children: [
     /* @__PURE__ */ jsxDEV("p", { className: "mb-2", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_intro", component: COMPONENT }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-      lineNumber: 78,
+      lineNumber: 115,
       columnNumber: 33
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-      lineNumber: 78,
+      lineNumber: 115,
+      columnNumber: 13
+    }, this),
+    /* @__PURE__ */ jsxDEV(NoSourcesHint, { hasSources: listedSources.length > 0, canManageSources: sources.canManageSources }, void 0, false, {
+      fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
+      lineNumber: 116,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV(ModeHelp, {}, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-      lineNumber: 79,
+      lineNumber: 117,
       columnNumber: 13
-    }, this),
-    !canSelect && /* @__PURE__ */ jsxDEV("div", { className: "alert alert-info small py-2", role: "status", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_readonly", component: COMPONENT }, void 0, false, {
-      fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-      lineNumber: 82,
-      columnNumber: 21
-    }, this) }, void 0, false, {
-      fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-      lineNumber: 81,
-      columnNumber: 17
     }, this),
     hasOutdatedSources && /* @__PURE__ */ jsxDEV("div", { className: "alert alert-warning small py-2", role: "status", children: [
       /* @__PURE__ */ jsxDEV("i", { className: "icon fa fa-exclamation-triangle me-1", "aria-hidden": "true" }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-        lineNumber: 87,
+        lineNumber: 120,
         columnNumber: 21
       }, this),
       /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "sourceoutdated_desc", component: COMPONENT }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-        lineNumber: 88,
+        lineNumber: 121,
         columnNumber: 21
       }, this)
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-      lineNumber: 86,
+      lineNumber: 119,
       columnNumber: 17
     }, this),
     sources.fullContentTotalWarnChars > 0 && fullLength > sources.fullContentTotalWarnChars && /* @__PURE__ */ jsxDEV(TotalWarning, { length: fullLength }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-      lineNumber: 92,
+      lineNumber: 125,
       columnNumber: 17
     }, this),
     /* @__PURE__ */ jsxDEV(
       SourceFilter,
       {
-        id: `local_ai_content-source-selector-${contextId}-filter`,
+        id: selectorElementId(contextId, "filter"),
         initialQuery: filter,
         onChange: onFilterChange
       },
@@ -92,20 +138,20 @@ function MainView({ contextId, state, filter, onFilterChange, onAddSource, onSav
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-        lineNumber: 94,
+        lineNumber: 127,
         columnNumber: 13
       },
       this
     ),
-    isFiltering(filter) && [
-      filterSources(filter, courseActivities, courseSections),
-      filterSources(filter, courseDocuments),
-      filterSources(filter, globalDocuments),
-      filterSources(filter, externalSources)
-    ].every((result) => result.visible.length === 0) && /* @__PURE__ */ jsxDEV(NoFilterMatch, {}, void 0, false, {
+    hasNoFilterMatch(filter, [
+      { sources: courseActivities, sections: courseSections },
+      { sources: courseDocuments },
+      { sources: globalDocuments },
+      { sources: externalSources }
+    ]) && /* @__PURE__ */ jsxDEV(NoFilterMatch, {}, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-      lineNumber: 104,
-      columnNumber: 63
+      lineNumber: 137,
+      columnNumber: 19
     }, this),
     /* @__PURE__ */ jsxDEV(
       SourceGroup,
@@ -121,7 +167,7 @@ function MainView({ contextId, state, filter, onFilterChange, onAddSource, onSav
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-        lineNumber: 105,
+        lineNumber: 138,
         columnNumber: 13
       },
       this
@@ -139,7 +185,7 @@ function MainView({ contextId, state, filter, onFilterChange, onAddSource, onSav
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-        lineNumber: 113,
+        lineNumber: 146,
         columnNumber: 13
       },
       this
@@ -157,7 +203,7 @@ function MainView({ contextId, state, filter, onFilterChange, onAddSource, onSav
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-        lineNumber: 121,
+        lineNumber: 154,
         columnNumber: 17
       },
       this
@@ -170,14 +216,14 @@ function MainView({ contextId, state, filter, onFilterChange, onAddSource, onSav
         sources: externalSources,
         filter,
         context: rowContext("external", state.removeExternal),
-        actions: canSelect && /* @__PURE__ */ jsxDEV(
+        actions: /* @__PURE__ */ jsxDEV(
           StringButton,
           {
             variant: "outline-secondary",
             identifier: "selector_addsource",
             startIcon: /* @__PURE__ */ jsxDEV("i", { className: "icon fa fa-plus", "aria-hidden": "true" }, void 0, false, {
               fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-              lineNumber: 139,
+              lineNumber: 172,
               columnNumber: 36
             }, this),
             onClick: onAddSource,
@@ -187,7 +233,7 @@ function MainView({ contextId, state, filter, onFilterChange, onAddSource, onSav
           false,
           {
             fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-            lineNumber: 136,
+            lineNumber: 169,
             columnNumber: 21
           },
           this
@@ -197,81 +243,19 @@ function MainView({ contextId, state, filter, onFilterChange, onAddSource, onSav
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-        lineNumber: 129,
+        lineNumber: 162,
         columnNumber: 13
       },
       this
     ),
     /* @__PURE__ */ jsxDEV(SelectorError, { error: state.error }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-      lineNumber: 146,
-      columnNumber: 13
-    }, this),
-    /* @__PURE__ */ jsxDEV("div", { className: "local_ai_content-source-selector-actions bg-body border-top mt-3 pt-3 d-flex justify-content-end align-items-center gap-2", children: [
-      saving && /* @__PURE__ */ jsxDEV("span", { className: "text-muted small me-auto", role: "status", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_saving", component: COMPONENT }, void 0, false, {
-        fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-        lineNumber: 152,
-        columnNumber: 25
-      }, this) }, void 0, false, {
-        fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-        lineNumber: 151,
-        columnNumber: 21
-      }, this),
-      canSelect && /* @__PURE__ */ jsxDEV(Fragment, { children: [
-        /* @__PURE__ */ jsxDEV(
-          StringButton,
-          {
-            variant: "secondary",
-            identifier: "cancel",
-            component: "core",
-            onClick: onClose,
-            disabled: saving
-          },
-          void 0,
-          false,
-          {
-            fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-            lineNumber: 157,
-            columnNumber: 25
-          },
-          this
-        ),
-        /* @__PURE__ */ jsxDEV(
-          StringButton,
-          {
-            variant: "primary",
-            identifier: "savechanges",
-            component: "core",
-            onClick: onSave,
-            disabled: saving || !state.changed
-          },
-          void 0,
-          false,
-          {
-            fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-            lineNumber: 164,
-            columnNumber: 25
-          },
-          this
-        )
-      ] }, void 0, true, {
-        fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-        lineNumber: 156,
-        columnNumber: 21
-      }, this),
-      !canSelect && /* @__PURE__ */ jsxDEV(StringButton, { variant: "secondary", identifier: "closebuttontitle", component: "core", onClick: onClose }, void 0, false, {
-        fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-        lineNumber: 174,
-        columnNumber: 21
-      }, this)
-    ] }, void 0, true, {
-      fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-      lineNumber: 148,
+      lineNumber: 179,
       columnNumber: 13
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/sourceSelector/MainView.tsx",
-    lineNumber: 77,
+    lineNumber: 114,
     columnNumber: 9
   }, this);
 }

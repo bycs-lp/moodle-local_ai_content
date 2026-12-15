@@ -11,13 +11,13 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  * @author     Philipp Memmel
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
+import { loadModalForm } from "../coreModules";
 import { pluginString } from "../strings";
-import { requireAsync } from "@moodle/lms/core/amd";
 import Pending from "@moodle/lms/core/pending";
 const chooseDocumentFile = /* @__PURE__ */ __name(async (contextId, returnFocus, onChosen) => {
   const pending = new Pending("local_ai_content/chooseDocumentFile:open");
   try {
-    const ModalFormModule = await requireAsync("core_form/modalform");
+    const ModalFormModule = await loadModalForm();
     const form = new ModalFormModule({
       formClass: String.raw`local_ai_content\form\document_file_form`,
       args: { contextid: contextId },

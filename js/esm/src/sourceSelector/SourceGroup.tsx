@@ -31,7 +31,8 @@ import {
 } from 'react';
 import {Checkbox} from '@moodlehq/design-system';
 import type {CourseSection, SourceOption} from '../api/types';
-import {isFiltering, SectionToggle} from '../SourceUi';
+import {isFiltering} from '../filter';
+import {SectionToggle} from '../SourceUi';
 import {COMPONENT, pluginString} from '../strings';
 import {filterSources, type RowContext} from './helpers';
 import {SourceRow} from './SourceRow';

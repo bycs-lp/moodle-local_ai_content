@@ -19,8 +19,9 @@
 
     Renders the unified source-selector React component for a given Moodle context.
 
-    The component renders the launch button, preloads and manages selected source IDs,
-    and shows the modal with source-selection UI.
+    By default the component renders the launch button opening the source selection in a modal. With "inline" the
+    source selection is embedded into the page instead, e.g. into the page of a question generator. In both cases the
+    selection is saved for the context.
 
     Context variables required for this template:
     * contextid (int) - The Moodle context ID for which source selection is managed.
@@ -28,26 +29,28 @@
     Optional context variables:
     * defaultmode (string) - How a newly selected source is used: "search" (look up the relevant passages, default) or
       "full" (read the complete content), e.g. "full" for plugins which need the whole content like question generation.
+    * inline (bool) - Whether to embed the source selection into the page instead of a modal.
+    * skipsaveonsubmit (bool) - Only with "inline": submitting the form the selection is part of does not save unsaved
+      changes of the selection first, they are lost. By default they are saved, so the form is processed with the changed
+      selection.
 
     Example context (json):
     {
         "contextid": 42,
-        "defaultmode": "full"
+        "defaultmode": "full",
+        "inline": true,
+        "skipsaveonsubmit": false
     }
 }}
 {{#react}}
 {
-    "component": "@moodle/lms/local_ai_content/SourceSelector",
+    "component": "@moodle/lms/local_ai_content/SourceSelector{{#inline}}Inline{{/inline}}",
     "props": {
         "contextId": {{contextid}}{{#defaultmode}},
-        "defaultMode": "{{defaultmode}}"{{/defaultmode}}
+        "defaultMode": "{{defaultmode}}"{{/defaultmode}}{{#inline}}{{#skipsaveonsubmit}},
+        "skipSaveOnSubmit": true{{/skipsaveonsubmit}}{{/inline}}
     },
-    "class": "source-selector-launcher-wrapper"
+    "class": "local_ai_content-source-selector-{{^inline}}launcher{{/inline}}{{#inline}}inline{{/inline}}-wrapper"
 }
 {{> core/loading }}
 {{/react}}
-
-
-
-
-

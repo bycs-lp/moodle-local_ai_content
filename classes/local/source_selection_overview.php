@@ -42,6 +42,8 @@ final class source_selection_overview {
         public readonly int $fullcontentwarnchars,
         /** @var int Total length of all complete contents above which the UI warns, 0 disables the warning. */
         public readonly int $fullcontenttotalwarnchars,
+        /** @var bool Whether the current user may manage the sources of the course of the context. */
+        public readonly bool $canmanagesources,
     ) {
     }
 
@@ -49,8 +51,8 @@ final class source_selection_overview {
      * Export to the API representation.
      *
      * @return array The groups in the format of {@see selectable_source_groups::to_array()}, the selection in the format of
-     *  {@see source_selection::to_array()}, canSelect, canUseGlobalSources, fullContentWarnChars and
-     *  fullContentTotalWarnChars.
+     *  {@see source_selection::to_array()}, canSelect, canUseGlobalSources, fullContentWarnChars,
+     *  fullContentTotalWarnChars and canManageSources.
      */
     public function to_array(): array {
         return $this->groups->to_array() + $this->selection->to_array() + [
@@ -58,6 +60,7 @@ final class source_selection_overview {
             'canUseGlobalSources' => $this->canuseglobalsources,
             'fullContentWarnChars' => $this->fullcontentwarnchars,
             'fullContentTotalWarnChars' => $this->fullcontenttotalwarnchars,
+            'canManageSources' => $this->canmanagesources,
         ];
     }
 }

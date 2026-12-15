@@ -23,7 +23,7 @@
  */
 
 import type {SourceOption} from '../api/types';
-import {isFiltering, NoFilterMatch, SourceFilter} from '../SourceUi';
+import {NoFilterMatch, SourceFilter} from '../SourceUi';
 import {COMPONENT} from '../strings';
 import {
     ModeHelp,
@@ -31,41 +31,78 @@ import {
     StringButton,
     TotalWarning,
 } from './Common';
-import {filterSources, type RowContext} from './helpers';
+import {hasNoFilterMatch, type RowContext, selectorElementId} from './helpers';
 import {SourceGroup} from './SourceGroup';
+import {SourceView} from './SourceView';
 import type {SelectionHandle} from './useSelection';
 import MoodleString from '@moodle/lms/core/String';
 
 /**
- * Render the selectable sources of the context grouped by their origin, with the buttons saving or discarding the
- * changes of the selection.
+ * Render the hint that nothing can be selected yet, as only content made available to AI can be selected. Users who may
+ * manage the sources of the course do so with the button in the title bar.
  *
- * @param props The id of the context, its selection state, the filter and the callbacks opening the import views,
- * saving the selection and closing the selector.
+ * @param props Whether any source can be selected and whether the user may manage the sources.
+ * @returns Hint UI, nothing if there are sources.
+ */
+function NoSourcesHint({hasSources, canManageSources}: {hasSources: boolean; canManageSources: boolean}) {
+    if (hasSources) {
+        return null;
+    }
+
+    return (
+        <div className='alert alert-info small py-2' role='status'>
+            <MoodleString
+                identifier={canManageSources ? 'selector_nosources_manage' : 'selector_nosources'}
+                component={COMPONENT}
+            />
+        </div>
+    );
+}
+
+/**
+ * Render the selectable sources of the context grouped by their origin, or only the selected sources if the user may not
+ * change the selection.
+ *
+ * @param props The selection state, the filter, the callback opening the view adding sources of another course and the
+ * callback opening the preview of a document.
  * @returns Main UI.
  */
-export function MainView({contextId, state, filter, onFilterChange, onAddSource, onSave, onClose}: {
-    contextId: number;
+export function MainView({
+    state,
+    filter,
+    onFilterChange,
+    onAddSource,
+    onPreviewDocument,
+}: {
     state: SelectionHandle;
     filter: string;
     onFilterChange: (filter: string) => void;
     onAddSource: () => void;
-    onSave: () => void;
-    /** Closes the selector; unsaved changes are discarded. */
-    onClose: () => void;
+    onPreviewDocument: (source: SourceOption) => void;
 }) {
-    const {sources, externalSources, listedSources, selection, saving} = state;
+    const {contextId, sources, externalSources, listedSources, selection, saving} = state;
     const {canSelect, courseActivities, courseSections, courseDocuments, globalDocuments} = sources;
+
+    if (!canSelect) {
+        return (
+            <SourceView
+                sources={listedSources.filter(source => selection.has(source.id))}
+                error={state.error}
+                onPreviewDocument={onPreviewDocument}
+            />
+        );
+    }
+
     const hasOutdatedSources = listedSources.some(source => source.outdated);
     const fullLength = listedSources
         .filter(source => selection.get(source.id) === 'full')
         .reduce((sum, source) => sum + (source.contentLength ?? 0), 0);
 
     const rowContext = (idPrefix: string, onRemove?: (source: SourceOption) => void): RowContext => ({
-        idPrefix: `local_ai_content-source-selector-${contextId}-${idPrefix}`,
+        idPrefix: selectorElementId(contextId, idPrefix),
         selection,
         // The edits are stored as they are when saving, so they are locked until the save has finished.
-        readOnly: !canSelect || saving,
+        readOnly: saving,
         warnChars: sources.fullContentWarnChars,
         onToggle: state.toggle,
         onModeChange: state.changeMode,
@@ -76,12 +113,8 @@ export function MainView({contextId, state, filter, onFilterChange, onAddSource,
     return (
         <div className='local_ai_content-source-selector'>
             <p className='mb-2'><MoodleString identifier='selector_intro' component={COMPONENT} /></p>
+            <NoSourcesHint hasSources={listedSources.length > 0} canManageSources={sources.canManageSources} />
             <ModeHelp />
-            {!canSelect && (
-                <div className='alert alert-info small py-2' role='status'>
-                    <MoodleString identifier='selector_readonly' component={COMPONENT} />
-                </div>
-            )}
             {hasOutdatedSources && (
                 <div className='alert alert-warning small py-2' role='status'>
                     <i className='icon fa fa-exclamation-triangle me-1' aria-hidden='true' />
@@ -92,16 +125,16 @@ export function MainView({contextId, state, filter, onFilterChange, onAddSource,
                 <TotalWarning length={fullLength} />
             )}
             <SourceFilter
-                id={`local_ai_content-source-selector-${contextId}-filter`}
+                id={selectorElementId(contextId, 'filter')}
                 initialQuery={filter}
                 onChange={onFilterChange}
             />
-            {isFiltering(filter) && [
-                filterSources(filter, courseActivities, courseSections),
-                filterSources(filter, courseDocuments),
-                filterSources(filter, globalDocuments),
-                filterSources(filter, externalSources),
-            ].every(result => result.visible.length === 0) && <NoFilterMatch />}
+            {hasNoFilterMatch(filter, [
+                {sources: courseActivities, sections: courseSections},
+                {sources: courseDocuments},
+                {sources: globalDocuments},
+                {sources: externalSources},
+            ]) && <NoFilterMatch />}
             <SourceGroup
                 titleIdentifier='selector_courseactivities'
                 emptyIdentifier='selector_nocourseactivities'
@@ -132,7 +165,7 @@ export function MainView({contextId, state, filter, onFilterChange, onAddSource,
                 sources={externalSources}
                 filter={filter}
                 context={rowContext('external', state.removeExternal)}
-                actions={canSelect && (
+                actions={(
                     <StringButton
                         variant='outline-secondary'
                         identifier='selector_addsource'
@@ -144,36 +177,6 @@ export function MainView({contextId, state, filter, onFilterChange, onAddSource,
             />
 
             <SelectorError error={state.error} />
-            {/* Kept visible at the bottom of the scrolling modal body, so the selection can be saved without scrolling. */}
-            <div className={'local_ai_content-source-selector-actions bg-body border-top mt-3 pt-3 '
-                + 'd-flex justify-content-end align-items-center gap-2'}>
-                {saving && (
-                    <span className='text-muted small me-auto' role='status'>
-                        <MoodleString identifier='selector_saving' component={COMPONENT} />
-                    </span>
-                )}
-                {canSelect && (
-                    <>
-                        <StringButton
-                            variant='secondary'
-                            identifier='cancel'
-                            component='core'
-                            onClick={onClose}
-                            disabled={saving}
-                        />
-                        <StringButton
-                            variant='primary'
-                            identifier='savechanges'
-                            component='core'
-                            onClick={onSave}
-                            disabled={saving || !state.changed}
-                        />
-                    </>
-                )}
-                {!canSelect && (
-                    <StringButton variant='secondary' identifier='closebuttontitle' component='core' onClick={onClose} />
-                )}
-            </div>
         </div>
     );
 }

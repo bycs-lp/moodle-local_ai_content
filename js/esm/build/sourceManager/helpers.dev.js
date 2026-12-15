@@ -8,8 +8,9 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  * @author     Philipp Memmel
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import { isFiltering, matchesFilter } from "../SourceUi";
+import { isFiltering, matchesFilter } from "../filter";
 const TABLE_CLASSES = "table table-sm table-hover table-borderless align-middle local_ai_content-source-table";
+const TABLE_CONTAINER_CLASSES = "table-responsive local_ai_content-source-table-container";
 const ID_PREFIX = "local_ai_content-manager";
 const errorMessage = /* @__PURE__ */ __name((caught) => caught instanceof Error ? caught.message : String(caught), "errorMessage");
 const isActive = /* @__PURE__ */ __name((state) => state.status === "queued" || state.status === "running", "isActive");
@@ -56,6 +57,7 @@ const countSelected = /* @__PURE__ */ __name((ids, selected) => ids.filter((id) 
 export {
   ID_PREFIX,
   TABLE_CLASSES,
+  TABLE_CONTAINER_CLASSES,
   canOfferIndexing,
   countSelected,
   errorMessage,

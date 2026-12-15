@@ -89,4 +89,3 @@ export const deleteDocument = async (contextId: number, sourceId: number): Promi
     // The response has no content.
     await send('DELETE', `contexts/${contextId}/sources/${sourceId}`);
 };
-

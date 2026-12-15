@@ -26,18 +26,13 @@
  */
 
 import {Suspense, use, type ReactNode} from 'react';
-import {requireAsync} from '@moodle/lms/core/amd';
+import {loadAjax} from './coreModules';
 import {
     cacheStrings,
     getString,
     getStrings,
     type StringParams,
 } from '@moodle/lms/core/stringUtils';
-
-/** The used part of the AMD module core/ajax, see modal.ts for why AMD modules are typed locally. */
-type AjaxModule = {
-    call: (requests: Array<{methodname: string; args: Record<string, unknown>}>) => Array<Promise<unknown>>;
-};
 
 /** A string as returned by the external function core_get_component_strings. */
 type ComponentString = {
@@ -75,7 +70,7 @@ const CORE_STRINGS = [
  * Uses the external function instead of getComponentStrings() of core/stringUtils, which Moodle 5.3 does not provide.
  */
 const loadComponentStrings = async (): Promise<void> => {
-    const ajax = await requireAsync<AjaxModule>('core/ajax');
+    const ajax = await loadAjax();
     const strings = await ajax.call([
         {methodname: 'core_get_component_strings', args: {component: COMPONENT}},
     ])[0] as ComponentString[];
@@ -135,4 +130,3 @@ export function StringsProvider({children, fallback = null}: {children: ReactNod
         </Suspense>
     );
 }
-

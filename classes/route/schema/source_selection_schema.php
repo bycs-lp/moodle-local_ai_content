@@ -53,6 +53,10 @@ class source_selection_schema extends schema_object {
                 param::INT,
                 'The number of characters of all complete contents above which a warning is shown, 0 for no warning.',
             ),
+            'canManageSources' => new typed_scalar(
+                param::BOOL,
+                'Whether the current user may manage the sources of the course of the context.',
+            ),
         ]);
     }
 }

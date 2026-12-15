@@ -38,6 +38,7 @@ import {
     type RowActions,
     type SectionModules,
     TABLE_CLASSES,
+    TABLE_CONTAINER_CLASSES,
 } from './helpers';
 import {SharingCells} from './SharingStatus';
 import MoodleString from '@moodle/lms/core/String';
@@ -136,7 +137,7 @@ export function ModuleTable({
             <div className='small text-muted mb-2'>
                 <MoodleString identifier='manager_activitieshint' component={COMPONENT} />
             </div>
-            <div className='table-responsive'>
+            <div className={TABLE_CONTAINER_CLASSES}>
                 <table className={TABLE_CLASSES}>
                     <TableHeader
                         firstColumnIdentifier='manager_column_activity'

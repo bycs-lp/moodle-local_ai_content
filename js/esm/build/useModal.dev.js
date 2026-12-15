@@ -9,10 +9,7 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 import { useEffect, useRef, useState } from "react";
-import {
-  closeModal,
-  openModal
-} from "./modal";
+import { closeModal, openModal } from "./modal";
 function useModal() {
   const [bodyRoot, setBodyRoot] = useState(null);
   const modalReference = useRef(null);

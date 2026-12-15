@@ -16,6 +16,7 @@
 
 namespace local_ai_content\route\api;
 
+use core\param;
 use core\router\require_login;
 use core\router\route;
 use core\router\schema\objects\array_of_things;
@@ -28,17 +29,21 @@ use core\router\schema\response\response;
 use core\router\scope\scopeset;
 use local_ai_content\exception\validation_failed_exception;
 use local_ai_content\local\access_guard;
+use local_ai_content\local\source;
 use local_ai_content\local\source_selection_service;
 use local_ai_content\route\parameters\path_context;
+use local_ai_content\route\parameters\path_source;
 use local_ai_content\route\schema\selected_source_schema;
 use local_ai_content\route\schema\source_selection_schema;
+use local_ai_content\route\schema\typed_scalar;
 use local_ai_content\route\scope\source\read;
 use local_ai_content\route\scope\source\write;
 use Psr\Http\Message\ResponseInterface;
 use Psr\Http\Message\ServerRequestInterface;
 
 /**
- * REST API routes for the source selection of a context, a singleton resource of the context.
+ * REST API routes for the source selection of a context, a singleton resource of the context, and the documents selectable
+ * in it.
  *
  * @package    local_ai_content
  * @copyright  2026 ISB Bayern
@@ -88,6 +93,64 @@ class source_selection {
 
         return new payload_response(
             payload: $this->selectionservice->get_selection_overview($context)->to_array(),
+            request: $request,
+            response: $response,
+        );
+    }
+
+    /**
+     * Return a document selectable in a context, for its preview.
+     *
+     * @param ServerRequestInterface $request The request.
+     * @param ResponseInterface $response The response.
+     * @param \core\context $context The Moodle context.
+     * @param source $source The document source.
+     * @return payload_response The document.
+     */
+    #[route(
+        path: '/contexts/{contextId}/selectable-documents/{sourceId}',
+        method: ['GET'],
+        title: 'Get a document selectable in a context',
+        description: 'Returns a document the current user may use in the context with its text, e.g. for a preview. Users '
+            . 'who may not change the selection of the context only get the documents selected for it.',
+        pathtypes: [new path_context(), new path_source()],
+        responses: [
+            new response(statuscode: 200, description: 'OK', content: [
+                new json_media_type(schema: new schema_object(content: [
+                    'id' => new typed_scalar(param::INT, 'The id of the document source.'),
+                    'name' => new typed_scalar(param::TEXT, 'The name of the document.'),
+                    'description' => new typed_scalar(param::TEXT, 'The plain text description, empty if it has none.'),
+                    'content' => new typed_scalar(
+                        param::RAW,
+                        'The plain text content; for a document created from a file the extracted text, empty until it is '
+                            . 'extracted.',
+                    ),
+                    'fileName' => new typed_scalar(
+                        param::FILE,
+                        'The name of the file of a document created from a file, null otherwise.',
+                        nullable: true,
+                    ),
+                    'fileUrl' => new typed_scalar(
+                        param::URL,
+                        'The download URL of the file of a document created from a file, null otherwise.',
+                        nullable: true,
+                    ),
+                ])),
+            ]),
+        ],
+        requirelogin: new require_login(requirelogin: true),
+    )]
+    #[scopeset(new read())]
+    public function get_selectable_document(
+        ServerRequestInterface $request,
+        ResponseInterface $response,
+        \core\context $context,
+        source $source,
+    ): payload_response {
+        $this->accessguard->require_use_access($context);
+
+        return new payload_response(
+            payload: $this->selectionservice->get_selectable_document($context, $source),
             request: $request,
             response: $response,
         );
