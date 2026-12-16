@@ -40,23 +40,39 @@ class typed_scalar extends scalar_type {
     private readonly string $valuedescription;
 
     /**
+     * @var bool Whether the value may be null.
+     *
+     * Not named $nullable: Moodle 6.0 declares a property of that name in scalar_type, Moodle 5.3 does not.
+     */
+    private readonly bool $valuenullable;
+
+    /**
+     * @var string[] The allowed values, empty for any value of the type.
+     *
+     * Not named $enum: Moodle 6.0 declares a property of that name in scalar_type, Moodle 5.3 does not.
+     */
+    private readonly array $allowedvalues;
+
+    /**
      * Constructor.
      *
      * @param param $type The type of the value.
      * @param string $description The meaning of the value.
      * @param bool $required Whether the value must not be null in a request.
+     * @param bool $nullable Whether the value may be null.
+     * @param string[] $enum The allowed values, empty for any value of the type.
      */
     public function __construct(
         param $type,
         string $description = '',
         bool $required = false,
-        /** @var bool Whether the value may be null. */
-        private readonly bool $nullable = false,
-        /** @var string[] The allowed values, empty for any value of the type. */
-        private readonly array $enum = [],
+        bool $nullable = false,
+        array $enum = [],
     ) {
         parent::__construct(type: $type, required: $required);
         $this->valuedescription = $description;
+        $this->valuenullable = $nullable;
+        $this->allowedvalues = $enum;
     }
 
     #[\Override]
@@ -65,11 +81,13 @@ class typed_scalar extends scalar_type {
         if ($this->valuedescription !== '') {
             $data->description = $this->valuedescription;
         }
-        if (!empty($this->enum)) {
-            $data->enum = $this->nullable ? [...$this->enum, null] : $this->enum;
-        }
-        if ($this->nullable) {
+        // Moodle 6.0 already marks a value which is not required as nullable.
+        if ($this->valuenullable && !is_array($data->type)) {
             $data->type = [$data->type, 'null'];
+        }
+        if (!empty($this->allowedvalues)) {
+            // A nullable value must list null too, or the enum rejects it.
+            $data->enum = is_array($data->type) ? [...$this->allowedvalues, null] : $this->allowedvalues;
         }
         return $data;
     }
