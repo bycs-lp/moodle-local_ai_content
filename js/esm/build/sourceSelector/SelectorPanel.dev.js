@@ -1,15 +1,19 @@
 var __defProp = Object.defineProperty;
 var __name = (target, value) => __defProp(target, "name", { value, configurable: true });
-import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
+import { jsxDEV } from "react/jsx-dev-runtime";
 /**
- * The views of the source selector, independent of whether it is shown in a modal or inline.
+ * The views of the source selector, independent of where it is shown and how the selection is saved.
  *
  * @module     local_ai_content/sourceSelector/SelectorPanel
  * @copyright  2026 ISB Bayern
  * @author     Philipp Memmel
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-import { use, useState } from "react";
+import {
+  use,
+  useId,
+  useState
+} from "react";
 import { CloseButton } from "@moodlehq/design-system";
 import { COMPONENT } from "../strings";
 import { StringButton } from "./Common";
@@ -20,74 +24,20 @@ import { BackButton, PanelFrame, PanelFrameContext } from "./PanelFrame";
 import { useDocumentPreview } from "./useDocumentPreview";
 import MoodleString from "@moodle/lms/core/String";
 import { getString } from "@moodle/lms/core/stringUtils";
-function SelectorActions({ state, cancelAction, onSave }) {
-  const { saving, changed } = state;
-  return /* @__PURE__ */ jsxDEV(Fragment, { children: [
-    saving && /* @__PURE__ */ jsxDEV("span", { className: "text-muted small me-auto", role: "status", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_saving", component: COMPONENT }, void 0, false, {
-      fileName: "public/local/ai_content/js/esm/src/sourceSelector/SelectorPanel.tsx",
-      lineNumber: 68,
-      columnNumber: 21
-    }, this) }, void 0, false, {
-      fileName: "public/local/ai_content/js/esm/src/sourceSelector/SelectorPanel.tsx",
-      lineNumber: 67,
-      columnNumber: 17
-    }, this),
-    /* @__PURE__ */ jsxDEV(
-      StringButton,
-      {
-        variant: "secondary",
-        identifier: cancelAction.identifier,
-        component: cancelAction.component,
-        onClick: cancelAction.onClick,
-        disabled: saving || cancelAction.requiresChanges && !changed
-      },
-      void 0,
-      false,
-      {
-        fileName: "public/local/ai_content/js/esm/src/sourceSelector/SelectorPanel.tsx",
-        lineNumber: 71,
-        columnNumber: 13
-      },
-      this
-    ),
-    /* @__PURE__ */ jsxDEV(
-      StringButton,
-      {
-        variant: "primary",
-        identifier: "savechanges",
-        component: "core",
-        onClick: onSave,
-        disabled: saving || !changed
-      },
-      void 0,
-      false,
-      {
-        fileName: "public/local/ai_content/js/esm/src/sourceSelector/SelectorPanel.tsx",
-        lineNumber: 78,
-        columnNumber: 13
-      },
-      this
-    )
-  ] }, void 0, true, {
-    fileName: "public/local/ai_content/js/esm/src/sourceSelector/SelectorPanel.tsx",
-    lineNumber: 65,
-    columnNumber: 9
-  }, this);
-}
-__name(SelectorActions, "SelectorActions");
-function SelectorPanel({ state, onClose, cancelAction, onSaved }) {
+function SelectorPanel({ editor, locked = false, actions, onClose }) {
   const [view, setView] = useState("main");
   const [navigated, setNavigated] = useState(false);
   const [filter, setFilter] = useState("");
+  const idPrefix = useId();
   const closeLabel = use(getString("closebuttontitle", "core"));
-  const { loading, sources } = state;
-  const documentPreview = useDocumentPreview(state.contextId);
+  const { loading, sources } = editor;
+  const documentPreview = useDocumentPreview(editor.contextId);
   const previewDocument = /* @__PURE__ */ __name((source) => {
     documentPreview.open(source.id, source.name);
   }, "previewDocument");
   const changeView = /* @__PURE__ */ __name((next) => {
     if (view === "manage") {
-      state.refresh();
+      editor.refresh();
     }
     setNavigated(true);
     setView(next);
@@ -97,7 +47,9 @@ function SelectorPanel({ state, onClose, cancelAction, onSaved }) {
       return /* @__PURE__ */ jsxDEV(
         ImportView,
         {
-          state,
+          editor,
+          locked,
+          idPrefix,
           onBack: () => {
             changeView("main");
           }
@@ -106,7 +58,7 @@ function SelectorPanel({ state, onClose, cancelAction, onSaved }) {
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/sourceSelector/SelectorPanel.tsx",
-          lineNumber: 130,
+          lineNumber: 92,
           columnNumber: 17
         },
         this
@@ -118,7 +70,7 @@ function SelectorPanel({ state, onClose, cancelAction, onSaved }) {
         {
           title: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "managesourcespage", component: COMPONENT }, void 0, false, {
             fileName: "public/local/ai_content/js/esm/src/sourceSelector/SelectorPanel.tsx",
-            lineNumber: 144,
+            lineNumber: 108,
             columnNumber: 28
           }, this),
           navigation: /* @__PURE__ */ jsxDEV(
@@ -132,14 +84,14 @@ function SelectorPanel({ state, onClose, cancelAction, onSaved }) {
             false,
             {
               fileName: "public/local/ai_content/js/esm/src/sourceSelector/SelectorPanel.tsx",
-              lineNumber: 146,
+              lineNumber: 110,
               columnNumber: 25
             },
             this
           ),
-          children: /* @__PURE__ */ jsxDEV(ManageView, { contextId: state.contextId }, void 0, false, {
+          children: /* @__PURE__ */ jsxDEV(ManageView, { contextId: editor.contextId }, void 0, false, {
             fileName: "public/local/ai_content/js/esm/src/sourceSelector/SelectorPanel.tsx",
-            lineNumber: 153,
+            lineNumber: 117,
             columnNumber: 21
           }, this)
         },
@@ -147,7 +99,7 @@ function SelectorPanel({ state, onClose, cancelAction, onSaved }) {
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/sourceSelector/SelectorPanel.tsx",
-          lineNumber: 141,
+          lineNumber: 105,
           columnNumber: 17
         },
         this
@@ -160,7 +112,7 @@ function SelectorPanel({ state, onClose, cancelAction, onSaved }) {
         identifier: "selector_managesources",
         endIcon: /* @__PURE__ */ jsxDEV("i", { className: "icon fa fa-arrow-right", "aria-hidden": "true" }, void 0, false, {
           fileName: "public/local/ai_content/js/esm/src/sourceSelector/SelectorPanel.tsx",
-          lineNumber: 162,
+          lineNumber: 126,
           columnNumber: 26
         }, this),
         onClick: () => {
@@ -171,37 +123,11 @@ function SelectorPanel({ state, onClose, cancelAction, onSaved }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/sourceSelector/SelectorPanel.tsx",
-        lineNumber: 159,
+        lineNumber: 123,
         columnNumber: 13
       },
       this
     );
-    let footer;
-    if (!loading && sources.canSelect) {
-      footer = /* @__PURE__ */ jsxDEV(
-        SelectorActions,
-        {
-          state,
-          cancelAction,
-          onSave: () => {
-            void state.save().then((saved) => {
-              if (saved) {
-                onSaved?.();
-              }
-              return saved;
-            });
-          }
-        },
-        void 0,
-        false,
-        {
-          fileName: "public/local/ai_content/js/esm/src/sourceSelector/SelectorPanel.tsx",
-          lineNumber: 173,
-          columnNumber: 17
-        },
-        this
-      );
-    }
     return /* @__PURE__ */ jsxDEV(
       PanelFrame,
       {
@@ -215,29 +141,31 @@ function SelectorPanel({ state, onClose, cancelAction, onSaved }) {
           false,
           {
             fileName: "public/local/ai_content/js/esm/src/sourceSelector/SelectorPanel.tsx",
-            lineNumber: 193,
+            lineNumber: 137,
             columnNumber: 21
           },
           this
         ),
         navigation,
-        footer,
+        footer: !loading && sources.canSelect ? actions : void 0,
         children: loading ? /* @__PURE__ */ jsxDEV("div", { className: "text-muted", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_loading", component: COMPONENT }, void 0, false, {
           fileName: "public/local/ai_content/js/esm/src/sourceSelector/SelectorPanel.tsx",
-          lineNumber: 202,
+          lineNumber: 147,
           columnNumber: 51
         }, this) }, void 0, false, {
           fileName: "public/local/ai_content/js/esm/src/sourceSelector/SelectorPanel.tsx",
-          lineNumber: 202,
+          lineNumber: 147,
           columnNumber: 23
         }, this) : /* @__PURE__ */ jsxDEV(
           MainView,
           {
-            state,
+            editor,
+            locked,
+            idPrefix,
             filter,
             onFilterChange: setFilter,
             onAddSource: () => {
-              state.setError(null);
+              editor.setError(null);
               changeView("import");
             },
             onPreviewDocument: previewDocument
@@ -246,7 +174,7 @@ function SelectorPanel({ state, onClose, cancelAction, onSaved }) {
           false,
           {
             fileName: "public/local/ai_content/js/esm/src/sourceSelector/SelectorPanel.tsx",
-            lineNumber: 204,
+            lineNumber: 149,
             columnNumber: 25
           },
           this
@@ -256,7 +184,7 @@ function SelectorPanel({ state, onClose, cancelAction, onSaved }) {
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/sourceSelector/SelectorPanel.tsx",
-        lineNumber: 190,
+        lineNumber: 134,
         columnNumber: 13
       },
       this
@@ -268,7 +196,7 @@ function SelectorPanel({ state, onClose, cancelAction, onSaved }) {
       value: {
         closeButton: onClose !== void 0 && /* @__PURE__ */ jsxDEV(CloseButton, { "aria-label": closeLabel, onClick: onClose }, void 0, false, {
           fileName: "public/local/ai_content/js/esm/src/sourceSelector/SelectorPanel.tsx",
-          lineNumber: 222,
+          lineNumber: 169,
           columnNumber: 55
         }, this),
         focusOnMount: navigated
@@ -282,7 +210,7 @@ function SelectorPanel({ state, onClose, cancelAction, onSaved }) {
     true,
     {
       fileName: "public/local/ai_content/js/esm/src/sourceSelector/SelectorPanel.tsx",
-      lineNumber: 220,
+      lineNumber: 167,
       columnNumber: 9
     },
     this

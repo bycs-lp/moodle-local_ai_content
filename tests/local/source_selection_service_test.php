@@ -254,7 +254,8 @@ final class source_selection_service_test extends \advanced_testcase {
     public function test_save_selection_drops_invalid_ids(): void {
         $this->resetAfterTest();
         $course = $this->getDataGenerator()->create_course();
-        $user = $this->getDataGenerator()->create_user();
+        $othercourse = $this->getDataGenerator()->create_course();
+        $user = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
         $this->setUser($user);
         $systemcontextid = \context_system::instance()->id;
         $coursecontext = \context_course::instance($course->id);
@@ -268,8 +269,8 @@ final class source_selection_service_test extends \advanced_testcase {
         $notindexedfull = $generator->create_source(['contextid' => $systemcontextid]);
         $disabled = $generator->create_source(['contextid' => $systemcontextid, 'enabled' => false]);
         $generator->create_model_index(['sourceid' => $disabled->get_id()]);
-        // The user is not enrolled in the course, so the source is not accessible.
-        $inaccessible = $generator->create_source(['contextid' => $coursecontext->id]);
+        // The user is not enrolled in the other course, so the source is not accessible.
+        $inaccessible = $generator->create_source(['contextid' => \context_course::instance($othercourse->id)->id]);
         $generator->create_model_index(['sourceid' => $inaccessible->get_id()]);
         $nonexistentid = $inaccessible->get_id() + 1000;
 
@@ -282,7 +283,7 @@ final class source_selection_service_test extends \advanced_testcase {
             $valid->get_id() => source_selection_store::MODE_SEARCH,
         ];
         $service = \core\di::get(source_selection_service::class);
-        $saved = $service->save_selection($coursecontext->id, $requested);
+        $saved = $service->save_selection($coursecontext, $requested);
 
         $expected = [
             $valid->get_id() => source_selection_store::MODE_SEARCH,
@@ -304,9 +305,9 @@ final class source_selection_service_test extends \advanced_testcase {
         $source = $generator->create_source(['contextid' => $contextid]);
         $generator->create_model_index(['sourceid' => $source->get_id()]);
         $service = \core\di::get(source_selection_service::class);
-        $service->save_selection($contextid, [$source->get_id() => source_selection_store::MODE_SEARCH]);
+        $service->save_selection(\context_system::instance(), [$source->get_id() => source_selection_store::MODE_SEARCH]);
 
-        $saved = $service->save_selection($contextid, []);
+        $saved = $service->save_selection(\context_system::instance(), []);
 
         $this->assertSame([], $saved->modes);
         $this->assertSame([], $service->get_selection($contextid)->modes);
@@ -324,16 +325,82 @@ final class source_selection_service_test extends \advanced_testcase {
         $source = $generator->create_source(['contextid' => $contextid]);
         $generator->create_model_index(['sourceid' => $source->get_id()]);
         $service = \core\di::get(source_selection_service::class);
-        $service->save_selection($contextid, [$source->get_id() => source_selection_store::MODE_SEARCH]);
+        $service->save_selection(\context_system::instance(), [$source->get_id() => source_selection_store::MODE_SEARCH]);
 
         try {
-            $service->save_selection($contextid, [$source->get_id() => 'unknown']);
+            $service->save_selection(\context_system::instance(), [$source->get_id() => 'unknown']);
             $this->fail('An unknown mode must be rejected.');
         } catch (\local_ai_content\exception\validation_failed_exception) {
             $this->assertSame(
                 [$source->get_id() => source_selection_store::MODE_SEARCH],
                 $service->get_selection($contextid)->modes
             );
+        }
+    }
+
+    /**
+     * Ensure a user who may not change the selection cannot save it.
+     */
+    public function test_save_selection_without_capability(): void {
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $this->setUser($this->getDataGenerator()->create_and_enrol($course, 'student'));
+
+        $this->expectException(\core\exception\access_denied_exception::class);
+        \core\di::get(source_selection_service::class)->save_selection(\context_course::instance($course->id), []);
+    }
+
+    /**
+     * Ensure a submitted selection is parsed into the requested modes indexed by source id.
+     */
+    public function test_parse_selection(): void {
+        $parsed = \core\di::get(source_selection_service::class)->parse_selection([
+            ['id' => 5, 'mode' => 'full'],
+            ['id' => 3, 'mode' => 'search'],
+        ]);
+
+        $this->assertSame([5 => 'full', 3 => 'search'], $parsed);
+        $this->assertSame([], \core\di::get(source_selection_service::class)->parse_selection([]));
+    }
+
+    /**
+     * Data provider for test_parse_selection_invalid.
+     *
+     * @return array Datasets with the malformed selection, the field and the code of the validation failure.
+     */
+    public static function parse_selection_invalid_provider(): array {
+        $required = \local_ai_content\exception\validation_failed_exception::CODE_REQUIRED;
+        $invalid = \local_ai_content\exception\validation_failed_exception::CODE_INVALID;
+        return [
+            'missing' => ['selection' => null, 'field' => 'selectedSources', 'code' => $required],
+            'no list' => ['selection' => 'abc', 'field' => 'selectedSources', 'code' => $invalid],
+            'object' => ['selection' => ['a' => ['id' => 1, 'mode' => 'full']], 'field' => 'selectedSources', 'code' => $invalid],
+            'entry no object' => ['selection' => [1], 'field' => 'selectedSources', 'code' => $invalid],
+            'missing id' => ['selection' => [['mode' => 'full']], 'field' => 'selectedSources.id', 'code' => $required],
+            'missing mode' => ['selection' => [['id' => 1]], 'field' => 'selectedSources.mode', 'code' => $required],
+            'id no integer' => ['selection' => [['id' => '1', 'mode' => 'full']], 'field' => 'selectedSources.id',
+                'code' => $invalid],
+            'id not positive' => ['selection' => [['id' => 0, 'mode' => 'full']], 'field' => 'selectedSources.id',
+                'code' => $invalid],
+            'unknown mode' => ['selection' => [['id' => 1, 'mode' => 'x']], 'field' => 'selectedSources.mode', 'code' => $invalid],
+        ];
+    }
+
+    /**
+     * Ensure malformed selections are rejected with the failed field.
+     *
+     * @param mixed $selection The malformed selection.
+     * @param string $field The field reported as invalid.
+     * @param string $code The code of the validation failure.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('parse_selection_invalid_provider')]
+    public function test_parse_selection_invalid(mixed $selection, string $field, string $code): void {
+        try {
+            \core\di::get(source_selection_service::class)->parse_selection($selection);
+            $this->fail('A malformed selection must be rejected.');
+        } catch (\local_ai_content\exception\validation_failed_exception $exception) {
+            $this->assertSame($field, $exception->field);
+            $this->assertSame($code, $exception->failurecode);
         }
     }
 
@@ -371,7 +438,7 @@ final class source_selection_service_test extends \advanced_testcase {
         $generator->create_model_index(['sourceid' => $source->get_id()]);
         $service = \core\di::get(source_selection_service::class);
         $this->setAdminUser();
-        $service->save_selection($coursecontext->id, [$source->get_id() => source_selection_store::MODE_SEARCH]);
+        $service->save_selection($coursecontext, [$source->get_id() => source_selection_store::MODE_SEARCH]);
         $this->setUser($this->getDataGenerator()->create_and_enrol($course, $role));
 
         $overview = $service->get_selection_overview($coursecontext);

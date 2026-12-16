@@ -89,4 +89,32 @@ final class context_sources_test extends \advanced_testcase {
         $this->assertSame([], $selection->get_all());
         $this->assertNull($selection->get_mode(42));
     }
+
+    /**
+     * A parsed selection is saved for the context; sources the user may not use with the requested mode are dropped.
+     */
+    public function test_parse_and_save_selection(): void {
+        $this->resetAfterTest();
+        $course = $this->getDataGenerator()->create_course();
+        $coursecontext = \context_course::instance($course->id);
+        $this->setUser($this->getDataGenerator()->create_and_enrol($course, 'editingteacher'));
+        /** @var \local_ai_content_generator $generator */
+        $generator = $this->getDataGenerator()->get_plugin_generator('local_ai_content');
+        $indexed = $generator->create_source(['contextid' => $coursecontext->id]);
+        $generator->create_model_index(['sourceid' => $indexed->get_id()]);
+        // Sources without index can only be selected with their complete content.
+        $notindexed = $generator->create_source(['contextid' => $coursecontext->id]);
+        $contextsources = \core\di::get(context_sources::class);
+
+        $requested = $contextsources->parse_selection([
+            ['id' => $indexed->get_id(), 'mode' => 'search'],
+            ['id' => $notindexed->get_id(), 'mode' => 'search'],
+        ]);
+        $stored = $contextsources->save_selection($coursecontext, $requested);
+
+        $this->assertSame([$indexed->get_id(), $notindexed->get_id()], $requested->get_sourceids());
+        $this->assertSame([$indexed->get_id()], $stored->get_sourceids());
+        $this->assertSame(selection_mode::SEARCH, $stored->get_mode($indexed->get_id()));
+        $this->assertSame([$indexed->get_id()], $contextsources->get_selection($coursecontext)->get_sourceids());
+    }
 }

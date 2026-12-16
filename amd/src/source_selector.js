@@ -14,10 +14,10 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * AMD access to the source selection data manager for frontends not using ESM/React.
+ * AMD access to the source selection data manager and the modal source selector for frontends not using ESM/React.
  *
- * Thin wrapper around the ESM module @moodle/lms/local_ai_content/sourceSelector/dataManager, so AMD and
- * ESM consumers share the same state.
+ * Thin wrapper around the ESM modules @moodle/lms/local_ai_content/sourceSelector/dataManager and
+ * @moodle/lms/local_ai_content/SourceSelectorModal, so AMD and ESM consumers share the same state.
  *
  * @module     local_ai_content/source_selector
  * @copyright  2026 ISB Bayern
@@ -26,6 +26,7 @@
  */
 
 import DataManager from 'core/esm!@moodle/lms/local_ai_content/sourceSelector/dataManager';
+import SelectorModal from 'core/esm!@moodle/lms/local_ai_content/SourceSelectorModal';
 
 /**
  * Load the available sources and the selected source ids of a context.
@@ -63,3 +64,14 @@ export const saveSelectedSourceIds = (contextid, sourceids) =>
  * @returns {Function} Function to unsubscribe
  */
 export const subscribe = (contextid, callback) => DataManager.subscribe(Number(contextid), callback);
+
+/**
+ * Open the source selector of a context in a modal; the selection is saved by the selector.
+ *
+ * @param {number} contextid The context id
+ * @param {Object} [options] The options
+ * @param {string} [options.defaultMode] How a newly selected source is used: "search" (default) or "full"
+ * @returns {Promise<void>} Resolves when the modal is closed
+ */
+export const openSourceSelectorModal = (contextid, options = {}) =>
+    SelectorModal.openSourceSelectorModal(Number(contextid), options);

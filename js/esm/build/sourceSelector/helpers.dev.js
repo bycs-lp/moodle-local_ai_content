@@ -28,8 +28,9 @@ const setSelected = /* @__PURE__ */ __name((selection, sources, select, modeOf) 
   return next;
 }, "setSelected");
 const toggleAllSelected = /* @__PURE__ */ __name((selection, sources, modeOf) => setSelected(selection, sources, sources.some((source) => !selection.has(source.id)), modeOf), "toggleAllSelected");
+const serializeSelection = /* @__PURE__ */ __name((selection) => JSON.stringify([...selection].sort(([first], [second]) => first - second).map(([id, mode]) => ({ id, mode }))), "serializeSelection");
 const ownSources = /* @__PURE__ */ __name((sources) => [...sources.globalDocuments, ...sources.courseActivities, ...sources.courseDocuments], "ownSources");
-const selectorElementId = /* @__PURE__ */ __name((contextId, name) => `local_ai_content-source-selector-${contextId}-${name}`, "selectorElementId");
+const selectorElementId = /* @__PURE__ */ __name((instanceId, name) => `local_ai_content-source-selector-${instanceId}-${name}`, "selectorElementId");
 const getSizeString = /* @__PURE__ */ __name((length) => {
   if (length === null) {
     return ["selector_size_unknown", void 0];
@@ -61,6 +62,7 @@ export {
   hasNoFilterMatch,
   ownSources,
   selectorElementId,
+  serializeSelection,
   setSelected,
   toggleAllSelected
 };

@@ -40,7 +40,7 @@ import {
 } from './helpers';
 import {BackButton, PanelFrame} from './PanelFrame';
 import {SourceGroup} from './SourceGroup';
-import type {SelectionHandle} from './useSelection';
+import type {SelectionEditor} from './useSelectionEditor';
 import MoodleString from '@moodle/lms/core/String';
 
 /** The sources of the chosen course, staged until they are added. */
@@ -54,11 +54,14 @@ type ImportableState = {
  * Render the view adding sources of another course to the selection. Choosing a course in the search field loads its
  * sources below it; choosing another course replaces them.
  *
- * @param props The selection state and the callback returning to the selectable sources.
+ * @param props The selection editor, whether editing is locked (e.g. while saving), the prefix of the element ids and the
+ * callback returning to the selectable sources.
  * @returns Import UI.
  */
-export function ImportView({state, onBack}: {
-    state: SelectionHandle;
+export function ImportView({editor, locked, idPrefix, onBack}: {
+    editor: SelectionEditor;
+    locked: boolean;
+    idPrefix: string;
     onBack: () => void;
 }) {
     /** The sources of the chosen course, null while no course is chosen or its sources are loading. */
@@ -69,7 +72,7 @@ export function ImportView({state, onBack}: {
     const [loading, setLoading] = useState<boolean>(false);
     /** Counts the loads, so only the sources of the course chosen last are shown if the course is changed quickly. */
     const loadCounterReference = useRef<number>(0);
-    const {contextId, saving, error} = state;
+    const {contextId, error} = editor;
 
     const loadImportableSources = async (course: SelectedCourse | null) => {
         const load = ++loadCounterReference.current;
@@ -77,7 +80,7 @@ export function ImportView({state, onBack}: {
         setStaged(new Map());
         // The filter field starts empty for every course.
         setFilter('');
-        state.setError(null);
+        editor.setError(null);
         setLoading(course !== null);
         if (course === null) {
             return;
@@ -89,17 +92,17 @@ export function ImportView({state, onBack}: {
                 return;
             }
 
-            const existingExternalIds = new Set(state.externalSources.map(source => source.id));
+            const existingExternalIds = new Set(editor.externalSources.map(source => source.id));
             const activities = item.courseActivities.filter(source => !existingExternalIds.has(source.id));
             const documents = item.courseDocuments.filter(source => !existingExternalIds.has(source.id));
             // Sources of the course which are already selected start staged with their mode.
             setImportable({course, activities, documents});
             setStaged(new Map([...activities, ...documents]
-                .filter(source => state.selection.has(source.id))
-                .map(source => [source.id, state.selection.get(source.id)!])));
+                .filter(source => editor.selection.has(source.id))
+                .map(source => [source.id, editor.selection.get(source.id)!])));
         } catch {
             if (load === loadCounterReference.current) {
-                state.showError('selector_loadimportsourceserror');
+                editor.showError('selector_loadimportsourceserror');
             }
         } finally {
             if (load === loadCounterReference.current) {
@@ -108,23 +111,23 @@ export function ImportView({state, onBack}: {
         }
     };
 
-    const rowContext = (idPrefix: string): RowContext => ({
-        idPrefix: selectorElementId(contextId, `import-${idPrefix}`),
+    const rowContext = (listName: string): RowContext => ({
+        idPrefix: selectorElementId(idPrefix, `import-${listName}`),
         selection: staged,
         readOnly: false,
         warnChars: 0,
         onToggle(source) {
-            setStaged(previous => setSelected(previous, [source], !previous.has(source.id), state.chooseMode));
+            setStaged(previous => setSelected(previous, [source], !previous.has(source.id), editor.chooseMode));
         },
         onToggleAll(sources) {
-            setStaged(previous => toggleAllSelected(previous, sources, state.chooseMode));
+            setStaged(previous => toggleAllSelected(previous, sources, editor.chooseMode));
         },
     });
 
     return (
         <PanelFrame
             title={<MoodleString identifier='selector_choosecourse' component={COMPONENT} />}
-            navigation={<BackButton onClick={onBack} disabled={saving} />}
+            navigation={<BackButton onClick={onBack} disabled={locked} />}
             footer={(
                 <>
                     <StringButton
@@ -132,7 +135,7 @@ export function ImportView({state, onBack}: {
                         identifier='cancel'
                         component='core'
                         onClick={onBack}
-                        disabled={saving}
+                        disabled={locked}
                     />
                     <StringButton
                         variant='primary'
@@ -144,9 +147,9 @@ export function ImportView({state, onBack}: {
                             }
 
                             onBack();
-                            state.addExternal([...importable.activities, ...importable.documents], staged);
+                            editor.addExternal([...importable.activities, ...importable.documents], staged);
                         }}
-                        disabled={saving || importable === null || staged.size === 0}
+                        disabled={locked || importable === null || staged.size === 0}
                     />
                 </>
             )}
@@ -163,7 +166,7 @@ export function ImportView({state, onBack}: {
                     <SourceFilter
                         // A new filter field for every course, as the filter starts empty.
                         key={importable.course.id}
-                        id={selectorElementId(contextId, 'import-filter')}
+                        id={selectorElementId(idPrefix, 'import-filter')}
                         onChange={setFilter}
                     />
                     {hasNoFilterMatch(filter, [{sources: importable.activities}, {sources: importable.documents}])

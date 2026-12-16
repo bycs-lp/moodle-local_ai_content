@@ -17,40 +17,33 @@
 {{!
     @template local_ai_content/source_selector
 
-    Renders the unified source-selector React component for a given Moodle context.
+    Renders the button opening the source selector of a context in a modal. The selection is saved for the context.
 
-    By default the component renders the launch button opening the source selection in a modal. With "inline" the
-    source selection is embedded into the page instead, e.g. into the page of a question generator. In both cases the
-    selection is saved for the context.
+    In PHP use the renderer method source_selector_launcher() of local_ai_content; the template is also rendered by
+    JavaScript, e.g. by the AI chat block. Pages embed the selector with source_selector_page(), forms with the form element
+    local_ai_content\form\source_selector_element.
 
     Context variables required for this template:
     * contextid (int) - The Moodle context ID for which source selection is managed.
 
     Optional context variables:
     * defaultmode (string) - How a newly selected source is used: "search" (look up the relevant passages, default) or
-      "full" (read the complete content), e.g. "full" for plugins which need the whole content like question generation.
-    * inline (bool) - Whether to embed the source selection into the page instead of a modal.
-    * skipsaveonsubmit (bool) - Only with "inline": submitting the form the selection is part of does not save unsaved
-      changes of the selection first, they are lost. By default they are saved, so the form is processed with the changed
-      selection.
+      "full" (read the complete content).
 
     Example context (json):
     {
         "contextid": 42,
-        "defaultmode": "full",
-        "inline": true,
-        "skipsaveonsubmit": false
+        "defaultmode": "full"
     }
 }}
 {{#react}}
 {
-    "component": "@moodle/lms/local_ai_content/SourceSelector{{#inline}}Inline{{/inline}}",
+    "component": "@moodle/lms/local_ai_content/SourceSelector",
     "props": {
-        "contextId": {{contextid}}{{#defaultmode}},
-        "defaultMode": "{{defaultmode}}"{{/defaultmode}}{{#inline}}{{#skipsaveonsubmit}},
-        "skipSaveOnSubmit": true{{/skipsaveonsubmit}}{{/inline}}
+        "contextId": {{contextid}},
+        "defaultMode": {{#defaultmode}}{{#quote}}{{defaultmode}}{{/quote}}{{/defaultmode}}{{^defaultmode}}"search"{{/defaultmode}}
     },
-    "class": "local_ai_content-source-selector-{{^inline}}launcher{{/inline}}{{#inline}}inline{{/inline}}-wrapper"
+    "class": "local_ai_content-source-selector-launcher-wrapper"
 }
 {{> core/loading }}
 {{/react}}

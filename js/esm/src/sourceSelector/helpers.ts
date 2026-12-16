@@ -114,6 +114,16 @@ export const toggleAllSelected = (
     modeOf: (source: SourceOption) => SelectionMode,
 ): Selection => setSelected(selection, sources, sources.some(source => !selection.has(source.id)), modeOf);
 
+/**
+ * Return the JSON of a selection as submitted by the form element local_ai_content\form\source_selector_element: a list of
+ * {id, mode} sorted by source id, like the element renders it.
+ *
+ * @param selection The selected sources with their mode.
+ * @returns The JSON of the selection.
+ */
+export const serializeSelection = (selection: Selection): string =>
+    JSON.stringify([...selection].sort(([first], [second]) => first - second).map(([id, mode]) => ({id, mode})));
+
 /** The groups of own sources of a context. */
 type OwnSourceGroups = Pick<ContextSourceSelection, 'globalDocuments' | 'courseActivities' | 'courseDocuments'>;
 
@@ -129,12 +139,12 @@ export const ownSources = (sources: OwnSourceGroups): SourceOption[] =>
 /**
  * Return the id of an element of the selector, unique per selector on the page.
  *
- * @param contextId The context the selector selects the sources for.
+ * @param instanceId The id of the selector instance, from useId().
  * @param name The name of the element, e.g. "filter" or the prefix of the rows of a list.
- * @returns The id of the element, prefixed with the plugin and the context.
+ * @returns The id of the element, prefixed with the plugin and the selector instance.
  */
-export const selectorElementId = (contextId: number, name: string): string =>
-    `local_ai_content-source-selector-${contextId}-${name}`;
+export const selectorElementId = (instanceId: string, name: string): string =>
+    `local_ai_content-source-selector-${instanceId}-${name}`;
 
 /**
  * Return the string describing the size of a content.

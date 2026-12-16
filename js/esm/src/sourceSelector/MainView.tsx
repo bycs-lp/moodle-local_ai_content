@@ -34,7 +34,7 @@ import {
 import {hasNoFilterMatch, type RowContext, selectorElementId} from './helpers';
 import {SourceGroup} from './SourceGroup';
 import {SourceView} from './SourceView';
-import type {SelectionHandle} from './useSelection';
+import type {SelectionEditor} from './useSelectionEditor';
 import MoodleString from '@moodle/lms/core/String';
 
 /**
@@ -63,31 +63,36 @@ function NoSourcesHint({hasSources, canManageSources}: {hasSources: boolean; can
  * Render the selectable sources of the context grouped by their origin, or only the selected sources if the user may not
  * change the selection.
  *
- * @param props The selection state, the filter, the callback opening the view adding sources of another course and the
- * callback opening the preview of a document.
+ * @param props The selection editor, whether editing is locked (e.g. while saving), the prefix of the element ids, the
+ * filter, the callback opening the view adding sources of another course and the callback opening the preview of a
+ * document.
  * @returns Main UI.
  */
 export function MainView({
-    state,
+    editor,
+    locked,
+    idPrefix,
     filter,
     onFilterChange,
     onAddSource,
     onPreviewDocument,
 }: {
-    state: SelectionHandle;
+    editor: SelectionEditor;
+    locked: boolean;
+    idPrefix: string;
     filter: string;
     onFilterChange: (filter: string) => void;
     onAddSource: () => void;
     onPreviewDocument: (source: SourceOption) => void;
 }) {
-    const {contextId, sources, externalSources, listedSources, selection, saving} = state;
+    const {sources, externalSources, listedSources, selection} = editor;
     const {canSelect, courseActivities, courseSections, courseDocuments, globalDocuments} = sources;
 
     if (!canSelect) {
         return (
             <SourceView
                 sources={listedSources.filter(source => selection.has(source.id))}
-                error={state.error}
+                error={editor.error}
                 onPreviewDocument={onPreviewDocument}
             />
         );
@@ -98,16 +103,15 @@ export function MainView({
         .filter(source => selection.get(source.id) === 'full')
         .reduce((sum, source) => sum + (source.contentLength ?? 0), 0);
 
-    const rowContext = (idPrefix: string, onRemove?: (source: SourceOption) => void): RowContext => ({
-        idPrefix: selectorElementId(contextId, idPrefix),
+    const rowContext = (listName: string, onRemove?: (source: SourceOption) => void): RowContext => ({
+        idPrefix: selectorElementId(idPrefix, listName),
         selection,
-        // The edits are stored as they are when saving, so they are locked until the save has finished.
-        readOnly: saving,
+        readOnly: locked,
         warnChars: sources.fullContentWarnChars,
-        onToggle: state.toggle,
-        onModeChange: state.changeMode,
+        onToggle: editor.toggle,
+        onModeChange: editor.changeMode,
         onRemove,
-        onToggleAll: state.toggleAll,
+        onToggleAll: editor.toggleAll,
     });
 
     return (
@@ -125,7 +129,7 @@ export function MainView({
                 <TotalWarning length={fullLength} />
             )}
             <SourceFilter
-                id={selectorElementId(contextId, 'filter')}
+                id={selectorElementId(idPrefix, 'filter')}
                 initialQuery={filter}
                 onChange={onFilterChange}
             />
@@ -164,19 +168,19 @@ export function MainView({
                 emptyIdentifier='selector_noexternalsources'
                 sources={externalSources}
                 filter={filter}
-                context={rowContext('external', state.removeExternal)}
+                context={rowContext('external', editor.removeExternal)}
                 actions={(
                     <StringButton
                         variant='outline-secondary'
                         identifier='selector_addsource'
                         startIcon={<i className='icon fa fa-plus' aria-hidden='true' />}
                         onClick={onAddSource}
-                        disabled={saving}
+                        disabled={locked}
                     />
                 )}
             />
 
-            <SelectorError error={state.error} />
+            <SelectorError error={editor.error} />
         </div>
     );
 }

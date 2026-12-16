@@ -12,6 +12,7 @@ import { Fragment, jsxDEV } from "react/jsx-dev-runtime";
 import {
   use,
   useEffect,
+  useId,
   useRef,
   useState
 } from "react";
@@ -42,17 +43,17 @@ function DocumentFile({ draft, onChoose, onRemove }) {
   return /* @__PURE__ */ jsxDEV("div", { className: "mb-3", children: [
     /* @__PURE__ */ jsxDEV("div", { className: "form-label", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "documentfile", component: COMPONENT }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-      lineNumber: 95,
+      lineNumber: 96,
       columnNumber: 41
     }, this) }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-      lineNumber: 95,
+      lineNumber: 96,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV("div", { className: "d-flex flex-wrap align-items-center gap-2", children: [
       draft.upload !== null && /* @__PURE__ */ jsxDEV("span", { children: draft.upload.fileName }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-        lineNumber: 97,
+        lineNumber: 98,
         columnNumber: 43
       }, this),
       draft.upload === null && draft.file !== null && /* @__PURE__ */ jsxDEV(
@@ -63,7 +64,7 @@ function DocumentFile({ draft, onChoose, onRemove }) {
           "aria-label": use(pluginString("manager_documentfile_download", draft.file.name)),
           startIcon: /* @__PURE__ */ jsxDEV("i", { className: "icon fa fa-download", "aria-hidden": "true" }, void 0, false, {
             fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-            lineNumber: 103,
+            lineNumber: 104,
             columnNumber: 36
           }, this)
         },
@@ -71,7 +72,7 @@ function DocumentFile({ draft, onChoose, onRemove }) {
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-          lineNumber: 99,
+          lineNumber: 100,
           columnNumber: 21
         },
         this
@@ -84,7 +85,7 @@ function DocumentFile({ draft, onChoose, onRemove }) {
           label: use(pluginString(hasFile ? "manager_documentfile_replace" : "manager_documentfile_choose")),
           startIcon: /* @__PURE__ */ jsxDEV("i", { className: "icon fa fa-upload", "aria-hidden": "true" }, void 0, false, {
             fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-            lineNumber: 110,
+            lineNumber: 111,
             columnNumber: 32
           }, this),
           onClick: (event) => {
@@ -95,7 +96,7 @@ function DocumentFile({ draft, onChoose, onRemove }) {
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-          lineNumber: 106,
+          lineNumber: 107,
           columnNumber: 17
         },
         this
@@ -112,43 +113,43 @@ function DocumentFile({ draft, onChoose, onRemove }) {
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-          lineNumber: 116,
+          lineNumber: 117,
           columnNumber: 21
         },
         this
       )
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-      lineNumber: 96,
+      lineNumber: 97,
       columnNumber: 13
     }, this),
     hasFile && /* @__PURE__ */ jsxDEV(Fragment, { children: [
       /* @__PURE__ */ jsxDEV("div", { className: "form-text", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "manager_documentfile_hint", component: COMPONENT }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-        lineNumber: 127,
+        lineNumber: 128,
         columnNumber: 25
       }, this) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-        lineNumber: 126,
+        lineNumber: 127,
         columnNumber: 21
       }, this),
       /* @__PURE__ */ jsxDEV("div", { className: "alert alert-warning mt-2 mb-0", role: "note", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "manager_documentfile_visibility", component: COMPONENT }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-        lineNumber: 130,
+        lineNumber: 131,
         columnNumber: 25
       }, this) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-        lineNumber: 129,
+        lineNumber: 130,
         columnNumber: 21
       }, this)
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-      lineNumber: 125,
+      lineNumber: 126,
       columnNumber: 17
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-    lineNumber: 94,
+    lineNumber: 95,
     columnNumber: 9
   }, this);
 }
@@ -156,27 +157,28 @@ __name(DocumentFile, "DocumentFile");
 function DocumentForm({ draft, showValidation, error, nameReference, onChange, onChooseFile }) {
   const nameInvalid = showValidation && draft.name.trim() === "";
   const hasFile = draft.file !== null || draft.upload !== null;
+  const idPrefix = useId();
   return /* @__PURE__ */ jsxDEV(Fragment, { children: [
     /* @__PURE__ */ jsxDEV("div", { className: "mb-3", children: [
-      /* @__PURE__ */ jsxDEV("label", { className: "form-label", htmlFor: "local_ai_content-document-name", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "name" }, void 0, false, {
+      /* @__PURE__ */ jsxDEV("label", { className: "form-label", htmlFor: `${idPrefix}-name`, children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "name" }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-        lineNumber: 156,
+        lineNumber: 159,
         columnNumber: 21
       }, this) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-        lineNumber: 155,
+        lineNumber: 158,
         columnNumber: 17
       }, this),
       /* @__PURE__ */ jsxDEV(
         "input",
         {
           ref: nameReference,
-          id: "local_ai_content-document-name",
+          id: `${idPrefix}-name`,
           className: `form-control${nameInvalid ? " is-invalid" : ""}`,
           value: draft.name,
           required: true,
           "aria-invalid": nameInvalid,
-          "aria-describedby": nameInvalid ? "local_ai_content-document-name-feedback" : void 0,
+          "aria-describedby": nameInvalid ? `${idPrefix}-name-feedback` : void 0,
           onChange: (event) => {
             onChange({ ...draft, name: event.target.value });
           }
@@ -185,39 +187,39 @@ function DocumentForm({ draft, showValidation, error, nameReference, onChange, o
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-          lineNumber: 158,
+          lineNumber: 161,
           columnNumber: 17
         },
         this
       ),
-      nameInvalid && /* @__PURE__ */ jsxDEV("div", { id: "local_ai_content-document-name-feedback", className: "invalid-feedback", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "required" }, void 0, false, {
+      nameInvalid && /* @__PURE__ */ jsxDEV("div", { id: `${idPrefix}-name-feedback`, className: "invalid-feedback", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "required" }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-        lineNumber: 172,
+        lineNumber: 175,
         columnNumber: 25
       }, this) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-        lineNumber: 171,
+        lineNumber: 174,
         columnNumber: 21
       }, this)
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-      lineNumber: 154,
+      lineNumber: 157,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV("div", { className: "mb-3", children: [
-      /* @__PURE__ */ jsxDEV("label", { className: "form-label", htmlFor: "local_ai_content-document-description", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "description" }, void 0, false, {
+      /* @__PURE__ */ jsxDEV("label", { className: "form-label", htmlFor: `${idPrefix}-description`, children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "description" }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-        lineNumber: 178,
+        lineNumber: 181,
         columnNumber: 21
       }, this) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-        lineNumber: 177,
+        lineNumber: 180,
         columnNumber: 17
       }, this),
       /* @__PURE__ */ jsxDEV(
         "input",
         {
-          id: "local_ai_content-document-description",
+          id: `${idPrefix}-description`,
           className: "form-control",
           value: draft.description,
           onChange: (event) => {
@@ -228,14 +230,14 @@ function DocumentForm({ draft, showValidation, error, nameReference, onChange, o
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-          lineNumber: 180,
+          lineNumber: 183,
           columnNumber: 17
         },
         this
       )
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-      lineNumber: 176,
+      lineNumber: 179,
       columnNumber: 13
     }, this),
     /* @__PURE__ */ jsxDEV(
@@ -251,25 +253,25 @@ function DocumentForm({ draft, showValidation, error, nameReference, onChange, o
       false,
       {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-        lineNumber: 189,
+        lineNumber: 192,
         columnNumber: 13
       },
       this
     ),
     !hasFile && /* @__PURE__ */ jsxDEV("div", { className: "mb-3", children: [
-      /* @__PURE__ */ jsxDEV("label", { className: "form-label", htmlFor: "local_ai_content-document-content", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "content" }, void 0, false, {
+      /* @__PURE__ */ jsxDEV("label", { className: "form-label", htmlFor: `${idPrefix}-content`, children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "content" }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-        lineNumber: 199,
+        lineNumber: 202,
         columnNumber: 25
       }, this) }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-        lineNumber: 198,
+        lineNumber: 201,
         columnNumber: 21
       }, this),
       /* @__PURE__ */ jsxDEV(
         "textarea",
         {
-          id: "local_ai_content-document-content",
+          id: `${idPrefix}-content`,
           className: "form-control",
           rows: 10,
           value: draft.content,
@@ -281,24 +283,24 @@ function DocumentForm({ draft, showValidation, error, nameReference, onChange, o
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-          lineNumber: 201,
+          lineNumber: 204,
           columnNumber: 21
         },
         this
       )
     ] }, void 0, true, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-      lineNumber: 197,
+      lineNumber: 200,
       columnNumber: 17
     }, this),
     error !== null && /* @__PURE__ */ jsxDEV("div", { className: "alert alert-danger mb-0", role: "alert", children: error }, void 0, false, {
       fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-      lineNumber: 212,
+      lineNumber: 215,
       columnNumber: 32
     }, this)
   ] }, void 0, true, {
     fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-    lineNumber: 153,
+    lineNumber: 156,
     columnNumber: 9
   }, this);
 }
@@ -427,7 +429,7 @@ function useDocumentDialog(contextId, overview) {
         false,
         {
           fileName: "public/local/ai_content/js/esm/src/sourceManager/useDocumentDialog.tsx",
-          lineNumber: 345,
+          lineNumber: 348,
           columnNumber: 13
         },
         this

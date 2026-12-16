@@ -76,12 +76,37 @@ class access_guard {
         global $PAGE;
         require_login();
 
+        $this->require_course_use($context);
+        $PAGE->set_context($context);
+    }
+
+    /**
+     * Require that the current user may change the source selection of a context: inside a course course access and the
+     * capability to use sources, and the capability to select sources in the context.
+     *
+     * Unlike {@see self::require_use_access()} it neither requires login nor sets the page context, so it can be used when
+     * processing a form.
+     *
+     * @param \context $context The context of the selection.
+     * @throws access_denied_exception If the user may not change the selection.
+     */
+    public function require_select_access(\context $context): void {
+        $this->require_course_use($context);
+        $this->require_capability('local/ai_content:selectsources', $context);
+    }
+
+    /**
+     * Inside a course, require course access and the capability to use sources.
+     *
+     * @param \context $context The context the sources are used in.
+     * @throws access_denied_exception If the user may not use the sources of the course.
+     */
+    private function require_course_use(\context $context): void {
         $coursecontext = $context->get_course_context(false);
         if ($coursecontext !== false) {
             $this->require_capability('local/ai_content:usesource', $coursecontext);
             $this->require_course_access($coursecontext);
         }
-        $PAGE->set_context($context);
     }
 
     /**

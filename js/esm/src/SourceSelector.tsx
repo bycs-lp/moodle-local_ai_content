@@ -14,10 +14,11 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * React component for selecting sources for a given context.
+ * Button opening the source selector of a context in a modal, e.g. in the header of the AI chat.
  *
  * Every source is selected with a checkbox; for a selected source a switch decides whether the AI reads its complete
- * content ("full") or looks up the passages relevant for a question ("search").
+ * content ("full") or looks up the passages relevant for a question ("search"). The button warns if a selected source is
+ * outdated.
  *
  * @module     local_ai_content/SourceSelector
  * @copyright  2026 ISB Bayern
@@ -25,19 +26,13 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {
-    use,
-    useRef,
-    useState,
-} from 'react';
-import {createPortal} from 'react-dom';
+import {use, useRef, useState} from 'react';
 import {Button} from '@moodlehq/design-system';
 import type {SelectionMode} from './api/types';
-import {confirmUnsavedChanges, type UnsavedChangesDecision} from './sourceSelector/confirmUnsavedChanges';
-import {SelectorPanel} from './sourceSelector/SelectorPanel';
-import {useSelection} from './sourceSelector/useSelection';
+import {ownSources} from './sourceSelector/helpers';
+import {type LoadedSources, useSelectableSources} from './sourceSelector/useSelectableSources';
+import {openSourceSelectorModal} from './SourceSelectorModal';
 import {pluginString, StringsProvider} from './strings';
-import {useModal} from './useModal';
 
 /** Component props passed from the Mustache template via data-react-props. */
 type Props = {
@@ -48,10 +43,7 @@ type Props = {
 };
 
 /**
- * Context source selector component.
- *
- * Renders the launch button and a modal listing the selectable sources of the given context. The selection is saved
- * via the REST API when the user saves the changes.
+ * Context source selector launcher.
  *
  * @param props Component props.
  * @returns The rendered component.
@@ -59,139 +51,77 @@ type Props = {
 export default function SourceSelector(props: Props) {
     return (
         <StringsProvider>
-            <SourceSelectorContent {...props} />
+            <SourceSelectorLauncher {...props} />
         </StringsProvider>
     );
 }
 
 /**
- * Render the source selector once the language strings are preloaded.
+ * Return whether a selected source of the stored selection is answered from outdated content.
+ *
+ * @param loaded The loaded sources and the stored selection, null until they are loaded.
+ * @returns Whether a selected source is outdated.
+ */
+const hasOutdatedSelection = (loaded: LoadedSources | null): boolean => loaded !== null
+    && [...ownSources(loaded.sources), ...loaded.externalSources]
+        .some(source => source.outdated && loaded.selection.has(source.id));
+
+/**
+ * Render the launcher once the language strings are preloaded.
  *
  * @param props Component props.
  * @returns The rendered component.
  */
-function SourceSelectorContent({contextId, defaultMode = 'search'}: Props) {
-    const state = useSelection(contextId, defaultMode);
-    const modal = useModal();
-    const [isModalOpen, setIsModalOpen] = useState<boolean>(false);
-    /** Whether the confirmation asking about the unsaved changes is shown. */
-    const confirmingReference = useRef<boolean>(false);
+function SourceSelectorLauncher({contextId, defaultMode = 'search'}: Props) {
+    const [loaded, setLoaded] = useState<LoadedSources | null>(null);
+    const {loading, sources, refresh} = useSelectableSources(contextId, {
+        onLoaded: setLoaded,
+        // The launcher only uses the sources for its warning, the selector shows the error.
+        onError: () => undefined,
+    });
+    /** Whether the modal is open, so a second click does not open another one. */
+    const openReference = useRef<boolean>(false);
 
     // Users who may not change the selection only view the sources, so they get neither the selecting title nor the
     // warning about outdated sources, which only users managing the sources can fix.
-    const canSelect = state.loading || state.sources.canSelect;
+    const canSelect = loading || sources.canSelect;
     const launcherLabel = use(pluginString(canSelect ? 'selector_launcher' : 'selector_title_readonly'));
     // Chat requests use the selected sources, so warn if at least one of them is answered from outdated content.
-    const hasOutdatedSelection = canSelect
-        && state.listedSources.some(source => source.outdated && state.selection.has(source.id));
-    const launcherTitle = hasOutdatedSelection
+    const showOutdated = canSelect && hasOutdatedSelection(loaded);
+    const launcherTitle = showOutdated
         ? `${launcherLabel} – ${use(pluginString('selectedsourcesoutdated'))}`
         : launcherLabel;
 
-    const closeSelector = async () => {
-        if (state.changed) {
-            // The confirmation may already be shown, e.g. after a second click on the close button.
-            if (confirmingReference.current) {
-                return;
-            }
-
-            confirmingReference.current = true;
-            let decision: UnsavedChangesDecision;
-            try {
-                decision = await confirmUnsavedChanges({canSave: true});
-            } finally {
-                confirmingReference.current = false;
-            }
-
-            if (decision === 'cancel') {
-                return;
-            }
-
-            // If saving fails, the selector stays open and shows the error.
-            if (decision === 'save' && !await state.save()) {
-                return;
-            }
-        }
-
-        await modal.close();
-    };
-
-    /**
-     * Decides whether the modal may close with its close button or the Escape key. The modal is created once, so it calls
-     * the decision of the latest render, which knows the current selection.
-     */
-    const closeRequestReference = useRef<() => boolean>(() => true);
-    closeRequestReference.current = () => {
-        if (!state.changed) {
-            return true;
-        }
-
-        void closeSelector();
-        return false;
-    };
-
-    const openSelectorModal = async () => {
-        if (modal.isOpen()) {
+    const open = async () => {
+        if (openReference.current) {
             return;
         }
 
-        // Sources may have finished indexing meanwhile, so refresh the list unless a save is still in progress.
-        state.refresh();
-        await modal.open({
-            title: await pluginString('selector_title'),
-            // The content renders its own title and buttons.
-            frameless: true,
-            onCloseRequest() {
-                return closeRequestReference.current();
-            },
-            onShown() {
-                setIsModalOpen(true);
-            },
-            onHidden() {
-                setIsModalOpen(false);
-                // Closing without saving discards the changes.
-                state.reset();
-            },
-        });
+        openReference.current = true;
+        try {
+            await openSourceSelectorModal(contextId, {defaultMode});
+        } finally {
+            openReference.current = false;
+        }
+
+        // The selection may have been saved and sources may have been made available to AI meanwhile.
+        refresh();
     };
 
-    const close = () => {
-        void closeSelector();
-    };
-
+    // Sized like the other icon buttons of the chat header.
     return (
-        <>
-            {/* Sized like the other icon buttons of the chat header. */}
-            <Button
-                variant='ghost'
-                className='btn-icon icon-no-margin p-0 local_ai_content-source-selector-launcher'
-                title={launcherTitle}
-                aria-label={launcherTitle}
-                startIcon={<i className='fa fa-paperclip' aria-hidden='true' />}
-                endIcon={hasOutdatedSelection
-                    ? <i className='fa fa-exclamation-triangle local_ai_content-source-selector-outdated' aria-hidden='true' />
-                    : undefined}
-                onClick={() => {
-                    void openSelectorModal();
-                }}
-            />
-
-            {isModalOpen && modal.bodyRoot && createPortal(
-                <SelectorPanel
-                    state={state}
-                    onClose={close}
-                    cancelAction={{
-                        identifier: 'cancel',
-                        component: 'core',
-                        requiresChanges: false,
-                        onClick: close,
-                    }}
-                    onSaved={() => {
-                        void modal.close();
-                    }}
-                />,
-                modal.bodyRoot,
-            )}
-        </>
+        <Button
+            variant='ghost'
+            className='btn-icon icon-no-margin p-0 local_ai_content-source-selector-launcher'
+            title={launcherTitle}
+            aria-label={launcherTitle}
+            startIcon={<i className='fa fa-paperclip' aria-hidden='true' />}
+            endIcon={showOutdated
+                ? <i className='fa fa-exclamation-triangle local_ai_content-source-selector-outdated' aria-hidden='true' />
+                : undefined}
+            onClick={() => {
+                void open();
+            }}
+        />
     );
 }

@@ -27,7 +27,6 @@ use core\router\schema\response\content\payload_response_type;
 use core\router\schema\response\payload_response;
 use core\router\schema\response\response;
 use core\router\scope\scopeset;
-use local_ai_content\exception\validation_failed_exception;
 use local_ai_content\local\access_guard;
 use local_ai_content\local\source;
 use local_ai_content\local\source_selection_service;
@@ -190,26 +189,14 @@ class source_selection {
         ResponseInterface $response,
         \core\context $context,
     ): payload_response {
+        // Like every route: login and the page context for the response. Validating, checking the permission to change the
+        // selection and storing is done by the service, also used when processing forms.
         $this->accessguard->require_use_access($context);
-        $this->accessguard->require_capability('local/ai_content:selectsources', $context);
-
         $body = (array) $request->getParsedBody();
-        if (!array_key_exists('selectedSources', $body)) {
-            throw new validation_failed_exception('selectedSources', validation_failed_exception::CODE_REQUIRED);
-        }
-        $requestedmodes = [];
-        foreach ($body['selectedSources'] as $selectedsource) {
-            foreach (['id', 'mode'] as $field) {
-                if (!isset($selectedsource[$field])) {
-                    throw new validation_failed_exception(
-                        'selectedSources.' . $field,
-                        validation_failed_exception::CODE_REQUIRED,
-                    );
-                }
-            }
-            $requestedmodes[(int) $selectedsource['id']] = (string) $selectedsource['mode'];
-        }
-        $this->selectionservice->save_selection($context->id, $requestedmodes);
+        $this->selectionservice->save_selection(
+            $context,
+            $this->selectionservice->parse_selection($body['selectedSources'] ?? null),
+        );
 
         return new payload_response(
             payload: $this->selectionservice->get_selection_overview($context)->to_array(),

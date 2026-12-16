@@ -15,7 +15,6 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
 import { requireAsync } from "@moodle/lms/core/amd";
 const loadModal = /* @__PURE__ */ __name(async (type) => requireAsync(type), "loadModal");
 const loadModalEvents = /* @__PURE__ */ __name(async () => requireAsync("core/modal_events"), "loadModalEvents");
-const loadTemplates = /* @__PURE__ */ __name(async () => requireAsync("core/templates"), "loadTemplates");
 const loadNotification = /* @__PURE__ */ __name(async () => requireAsync("core/notification"), "loadNotification");
 const loadToast = /* @__PURE__ */ __name(async () => requireAsync("core/toast"), "loadToast");
 const loadAjax = /* @__PURE__ */ __name(async () => requireAsync("core/ajax"), "loadAjax");
@@ -30,7 +29,6 @@ export {
   loadModalEvents,
   loadModalForm,
   loadNotification,
-  loadTemplates,
   loadToast
 };
 //# sourceMappingURL=coreModules.dev.js.map

@@ -84,19 +84,18 @@
     margin-right: 0;
 }
 
-/* Source selector embedded into a page. */
-.local_ai_content-source-selector-inline {
+/* Source selector embedded into a page or form: a frame of fixed height, so the buttons stay visible below the scrolling
+   sources like in the modal. Pages may change the height with the custom property. */
+.local_ai_content-source-selector-embedded {
     display: flex;
     flex-direction: column;
-    height: 36rem;
+    height: var(--local_ai_content-source-selector-height, 36rem);
     max-height: 80vh;
 }
 
-/* Embedded as static element into a form, the selector takes the whole width of the field column in all views instead
-   of the width of its content: the column is a flex container, which would shrink the element to its content or widen it
-   to the minimum width of its content. Wide content like the tables of the source management scrolls instead. */
-.form-control-static:has(.local_ai_content-source-selector-inline-wrapper) {
-    flex: 1 1 100%;
+/* The form element takes the width of the field column, also with wide content like the tables of the source
+   management: the column is a flex container, which would widen it to the minimum width of its content. */
+.local_ai_content-source-selector-field {
     min-width: 0;
 }
 

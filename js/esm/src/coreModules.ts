@@ -49,7 +49,6 @@ type ModalModule = {
     create: (config: {
         title: string;
         body: string;
-        footer?: Promise<string>;
         large: boolean;
         removeOnClose: boolean;
         buttons: Record<string, string>;
@@ -65,11 +64,6 @@ type ModalEventsModule = {
     hidden: string;
     save: string;
     outsideClick: string;
-};
-
-/** The AMD module core/templates. */
-type TemplatesModule = {
-    render: (templateName: string, context: Record<string, unknown>) => Promise<string>;
 };
 
 /** The AMD module core/notification. */
@@ -133,13 +127,6 @@ export const loadModal = async (type: ModalType): Promise<ModalModule> => requir
  * @returns The AMD module core/modal_events.
  */
 export const loadModalEvents = async (): Promise<ModalEventsModule> => requireAsync<ModalEventsModule>('core/modal_events');
-
-/**
- * Load the template renderer.
- *
- * @returns The AMD module core/templates.
- */
-export const loadTemplates = async (): Promise<TemplatesModule> => requireAsync<TemplatesModule>('core/templates');
 
 /**
  * Load the notifications.

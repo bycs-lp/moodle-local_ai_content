@@ -35,6 +35,10 @@
     "eject": "risky",
     "wrap": "risky"
   },
+  "sourceSelector/confirmUnsavedChanges": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
   "sourceSelector/CourseAutocomplete": {
     "eject": "risky",
     "wrap": "risky"
@@ -52,6 +56,10 @@
     "wrap": "risky"
   },
   "sourceSelector/PanelFrame": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceSelector/SaveActions": {
     "eject": "risky",
     "wrap": "risky"
   },
@@ -75,7 +83,11 @@
     "eject": "risky",
     "wrap": "risky"
   },
-  "SourceSelectorInline": {
+  "SourceSelectorField": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "SourceSelectorPage": {
     "eject": "risky",
     "wrap": "risky"
   }

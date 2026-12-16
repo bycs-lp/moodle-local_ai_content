@@ -22,6 +22,7 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import {useId} from 'react';
 import type {SourceOverview} from './api/types';
 import {NoFilterMatch, SourceFilter} from './SourceUi';
 import {COMPONENT, StringsProvider} from './strings';
@@ -102,6 +103,8 @@ function SourceManagerPage({contextId, overview, payload}: Props & {
     const documentDialog = useDocumentDialog(contextId, overview);
     const previewDialog = usePreviewDialog(contextId);
     const statusAnnouncement = useStatusAnnouncements(payload);
+    /** The id of the filter field, unique per source management on the page. */
+    const filterId = useId();
 
     const {modules} = payload;
     const {editableDocuments, selectedRows, indexableSourceIds} = selection;
@@ -158,7 +161,7 @@ function SourceManagerPage({contextId, overview, payload}: Props & {
                 </div>
             )}
 
-            <SourceFilter id={`local_ai_content-source-manager-${contextId}-filter`} onChange={changeFilter} />
+            <SourceFilter id={filterId} onChange={changeFilter} />
             {filtered.noMatch && <NoFilterMatch />}
 
             {filtered.showModules && (

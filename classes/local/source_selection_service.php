@@ -19,6 +19,7 @@ namespace local_ai_content\local;
 use core\exception\access_denied_exception;
 use core\exception\not_found_exception;
 use local_ai_content\exception\validation_failed_exception;
+use local_ai_content\selection_mode;
 
 /**
  * Service for context-specific source selection.
@@ -530,19 +531,61 @@ class source_selection_service {
     }
 
     /**
-     * Save (replace) the selection of a context.
+     * Parse a selection as submitted by the source selector: a list of ['id' => source id, 'mode' => selection mode].
      *
-     * Sources which do not exist, are not accessible for the current user or cannot be selected with the requested mode are
-     * dropped.
+     * This is the single validation of submitted selections, used by the REST API and the form element.
      *
-     * @param int $contextid The Moodle context ID.
+     * @param mixed $selectedsources The submitted selection, e.g. decoded from JSON; null if it is missing.
+     * @return array<int, string> The requested selection mode (source_selection_store::MODE_*) indexed by source id.
+     * @throws validation_failed_exception If the selection is missing or malformed or contains an unknown mode.
+     */
+    public function parse_selection(mixed $selectedsources): array {
+        if ($selectedsources === null) {
+            throw new validation_failed_exception('selectedSources', validation_failed_exception::CODE_REQUIRED);
+        }
+        if (!is_array($selectedsources) || !array_is_list($selectedsources)) {
+            throw new validation_failed_exception('selectedSources', validation_failed_exception::CODE_INVALID);
+        }
+
+        $requestedmodes = [];
+        foreach ($selectedsources as $selectedsource) {
+            if (!is_array($selectedsource)) {
+                throw new validation_failed_exception('selectedSources', validation_failed_exception::CODE_INVALID);
+            }
+            foreach (['id', 'mode'] as $field) {
+                if (!isset($selectedsource[$field])) {
+                    throw new validation_failed_exception('selectedSources.' . $field, validation_failed_exception::CODE_REQUIRED);
+                }
+            }
+            if (!is_int($selectedsource['id']) || $selectedsource['id'] <= 0) {
+                throw new validation_failed_exception('selectedSources.id', validation_failed_exception::CODE_INVALID);
+            }
+            if (selection_mode::tryFrom((string) $selectedsource['mode']) === null) {
+                throw new validation_failed_exception('selectedSources.mode', validation_failed_exception::CODE_INVALID);
+            }
+            $requestedmodes[$selectedsource['id']] = (string) $selectedsource['mode'];
+        }
+        return $requestedmodes;
+    }
+
+    /**
+     * Save (replace) the selection of a context for the current user.
+     *
+     * This is the single entry point storing selections, used by the REST API and the public API
+     * {@see \local_ai_content\context_sources::save_selection()}. The current user has to be able to use the sources of the
+     * context and to change its selection. Sources which do not exist, are not accessible for the current user or cannot be
+     * selected with the requested mode are dropped.
+     *
+     * @param \core\context $context The context of the selection.
      * @param array<int, string> $requestedmodes The requested selection mode (source_selection_store::MODE_*) indexed by
-     *  local_ai_content_sources record ID.
+     *  local_ai_content_sources record ID, see {@see self::parse_selection()}.
      * @return source_selection The selection which has actually been stored.
      * @throws validation_failed_exception If a requested mode is unknown.
      */
-    public function save_selection(int $contextid, array $requestedmodes): source_selection {
+    public function save_selection(\core\context $context, array $requestedmodes): source_selection {
         global $USER;
+
+        $this->accessguard->require_select_access($context);
 
         foreach ($requestedmodes as $mode) {
             if (!in_array($mode, [source_selection_store::MODE_SEARCH, source_selection_store::MODE_FULL], true)) {
@@ -556,7 +599,7 @@ class source_selection_service {
             $this->sourceaccess->filter_usable($sources, (int)$USER->id, $requestedmodes)
         );
 
-        $this->selectionstore->set_selection_for_context($contextid, $modes);
+        $this->selectionstore->set_selection_for_context($context->id, $modes);
         return new source_selection($modes);
     }
 }

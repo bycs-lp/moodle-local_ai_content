@@ -22,15 +22,16 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
+import type {ComponentType} from 'react';
 import {
     loadModal,
     loadModalEvents,
-    loadTemplates,
     type ModalRoot,
     type ModalType,
     type MoodleModal,
 } from './coreModules';
 import {escapeHtml} from './html';
+import {mountReactApp, unmountReactApp} from '@moodle/lms/core/mount';
 import Pending from '@moodle/lms/core/pending';
 import {getString} from '@moodle/lms/core/stringUtils';
 
@@ -45,15 +46,8 @@ export type ModalOptions = {
      * padding and a fixed height, and saveLabel is ignored. The title remains the accessible name of the modal.
      */
     frameless?: boolean;
-    /**
-     * A footer rendered from a template instead of the buttons of core modals, e.g. for more than two buttons; saveLabel is
-     * ignored. A click on an element with data-action in it calls onAction with its action.
-     */
-    footer?: {
-        template: string;
-        context: Record<string, unknown>;
-        onAction: (action: string) => void;
-    };
+    /** Whether the modal has no footer, as the content renders its own buttons; saveLabel is ignored. */
+    noFooter?: boolean;
     /** Whether the modal has the default size of core modals instead of the large one, e.g. for a short question. */
     small?: boolean;
     /** Called on save; the modal stays open, close it with {@link closeModal} once saved. */
@@ -79,12 +73,12 @@ const CLOSE_BUTTON = '[data-action="hide"]';
 /**
  * Return the AMD module and the footer buttons of a modal.
  *
- * @param options Whether the content renders its own title and buttons or the footer is rendered from a template, and the
- * label of the save button.
+ * @param options Whether the content renders its own title and buttons or only its own buttons, and the label of the save
+ * button.
  * @returns The AMD module and the footer buttons.
  */
-const getModalType = async ({frameless, footer, saveLabel}: ModalOptions): Promise<[ModalType, Record<string, string>]> => {
-    if (frameless === true || footer !== undefined) {
+const getModalType = async ({frameless, noFooter, saveLabel}: ModalOptions): Promise<[ModalType, Record<string, string>]> => {
+    if (frameless === true || noFooter === true) {
         return ['core/modal', {}];
     }
 
@@ -145,13 +139,10 @@ export const openModal = async (options: ModalOptions): Promise<{modal: MoodleMo
         const [modalTypeName, buttons] = await getModalType(options);
         const modalType = await loadModal(modalTypeName);
         const modalEvents = await loadModalEvents();
-        const {footer} = options;
-        const templates = footer === undefined ? undefined : await loadTemplates();
 
         const modal = await modalType.create({
             title: escapeHtml(options.title),
             body: '',
-            footer: footer === undefined ? undefined : templates!.render(footer.template, footer.context),
             large: options.small !== true,
             removeOnClose: true,
             buttons,
@@ -166,17 +157,6 @@ export const openModal = async (options: ModalOptions): Promise<{modal: MoodleMo
         if (options.frameless) {
             // Core modals always render their dialog. The hidden header still provides the accessible name.
             root[0].querySelector('.modal-dialog')!.classList.add('local_ai_content-modal-frameless');
-        }
-
-        if (footer !== undefined) {
-            root[0].addEventListener('click', event => {
-                const action = event.target instanceof Element
-                    ? event.target.closest<HTMLElement>('.modal-footer [data-action]')?.dataset.action
-                    : undefined;
-                if (action !== undefined) {
-                    footer.onAction(action);
-                }
-            });
         }
 
         root.on(modalEvents.save, event => {
@@ -220,4 +200,36 @@ export const closeModal = async (modal: MoodleModal): Promise<void> => {
     } finally {
         pending.resolve();
     }
+};
+
+/**
+ * Open a Moodle core modal with a React component as its own root, for content not rendered by a mounted component, e.g.
+ * modals opened from AMD modules. The component is unmounted when the modal is closed.
+ *
+ * @param options Title, size, buttons and callbacks of the modal.
+ * @param component The component rendered into the body of the modal.
+ * @param getProps Return the props of the component, which may close the modal.
+ * @returns The opened modal, e.g. to close it with {@link closeModal}.
+ */
+export const openReactModal = async <P extends Record<string, unknown>>(
+    options: ModalOptions,
+    component: ComponentType<P>,
+    getProps: (modal: MoodleModal) => P,
+): Promise<MoodleModal> => {
+    let container: HTMLElement | null = null;
+    const {modal, bodyRoot} = await openModal({
+        ...options,
+        onHidden() {
+            options.onHidden?.();
+            // The modal may be closed by an event handler of the component, which must finish before it is unmounted.
+            queueMicrotask(() => {
+                if (container !== null) {
+                    unmountReactApp(container);
+                }
+            });
+        },
+    });
+    container = bodyRoot;
+    mountReactApp(bodyRoot, component, getProps(modal));
+    return modal;
 };

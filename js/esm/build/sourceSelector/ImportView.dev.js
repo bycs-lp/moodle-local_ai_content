@@ -25,19 +25,19 @@ import {
 import { BackButton, PanelFrame } from "./PanelFrame";
 import { SourceGroup } from "./SourceGroup";
 import MoodleString from "@moodle/lms/core/String";
-function ImportView({ state, onBack }) {
+function ImportView({ editor, locked, idPrefix, onBack }) {
   const [importable, setImportable] = useState(null);
   const [staged, setStaged] = useState(/* @__PURE__ */ new Map());
   const [filter, setFilter] = useState("");
   const [loading, setLoading] = useState(false);
   const loadCounterReference = useRef(0);
-  const { contextId, saving, error } = state;
+  const { contextId, error } = editor;
   const loadImportableSources = /* @__PURE__ */ __name(async (course) => {
     const load = ++loadCounterReference.current;
     setImportable(null);
     setStaged(/* @__PURE__ */ new Map());
     setFilter("");
-    state.setError(null);
+    editor.setError(null);
     setLoading(course !== null);
     if (course === null) {
       return;
@@ -47,14 +47,14 @@ function ImportView({ state, onBack }) {
       if (load !== loadCounterReference.current) {
         return;
       }
-      const existingExternalIds = new Set(state.externalSources.map((source) => source.id));
+      const existingExternalIds = new Set(editor.externalSources.map((source) => source.id));
       const activities = item.courseActivities.filter((source) => !existingExternalIds.has(source.id));
       const documents = item.courseDocuments.filter((source) => !existingExternalIds.has(source.id));
       setImportable({ course, activities, documents });
-      setStaged(new Map([...activities, ...documents].filter((source) => state.selection.has(source.id)).map((source) => [source.id, state.selection.get(source.id)])));
+      setStaged(new Map([...activities, ...documents].filter((source) => editor.selection.has(source.id)).map((source) => [source.id, editor.selection.get(source.id)])));
     } catch {
       if (load === loadCounterReference.current) {
-        state.showError("selector_loadimportsourceserror");
+        editor.showError("selector_loadimportsourceserror");
       }
     } finally {
       if (load === loadCounterReference.current) {
@@ -62,16 +62,16 @@ function ImportView({ state, onBack }) {
       }
     }
   }, "loadImportableSources");
-  const rowContext = /* @__PURE__ */ __name((idPrefix) => ({
-    idPrefix: selectorElementId(contextId, `import-${idPrefix}`),
+  const rowContext = /* @__PURE__ */ __name((listName) => ({
+    idPrefix: selectorElementId(idPrefix, `import-${listName}`),
     selection: staged,
     readOnly: false,
     warnChars: 0,
     onToggle(source) {
-      setStaged((previous) => setSelected(previous, [source], !previous.has(source.id), state.chooseMode));
+      setStaged((previous) => setSelected(previous, [source], !previous.has(source.id), editor.chooseMode));
     },
     onToggleAll(sources) {
-      setStaged((previous) => toggleAllSelected(previous, sources, state.chooseMode));
+      setStaged((previous) => toggleAllSelected(previous, sources, editor.chooseMode));
     }
   }), "rowContext");
   return /* @__PURE__ */ jsxDEV(
@@ -79,12 +79,12 @@ function ImportView({ state, onBack }) {
     {
       title: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "selector_choosecourse", component: COMPONENT }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceSelector/ImportView.tsx",
-        lineNumber: 126,
+        lineNumber: 129,
         columnNumber: 20
       }, this),
-      navigation: /* @__PURE__ */ jsxDEV(BackButton, { onClick: onBack, disabled: saving }, void 0, false, {
+      navigation: /* @__PURE__ */ jsxDEV(BackButton, { onClick: onBack, disabled: locked }, void 0, false, {
         fileName: "public/local/ai_content/js/esm/src/sourceSelector/ImportView.tsx",
-        lineNumber: 127,
+        lineNumber: 130,
         columnNumber: 25
       }, this),
       footer: /* @__PURE__ */ jsxDEV(Fragment, { children: [
@@ -95,13 +95,13 @@ function ImportView({ state, onBack }) {
             identifier: "cancel",
             component: "core",
             onClick: onBack,
-            disabled: saving
+            disabled: locked
           },
           void 0,
           false,
           {
             fileName: "public/local/ai_content/js/esm/src/sourceSelector/ImportView.tsx",
-            lineNumber: 130,
+            lineNumber: 133,
             columnNumber: 21
           },
           this
@@ -117,22 +117,22 @@ function ImportView({ state, onBack }) {
                 return;
               }
               onBack();
-              state.addExternal([...importable.activities, ...importable.documents], staged);
+              editor.addExternal([...importable.activities, ...importable.documents], staged);
             },
-            disabled: saving || importable === null || staged.size === 0
+            disabled: locked || importable === null || staged.size === 0
           },
           void 0,
           false,
           {
             fileName: "public/local/ai_content/js/esm/src/sourceSelector/ImportView.tsx",
-            lineNumber: 137,
+            lineNumber: 140,
             columnNumber: 21
           },
           this
         )
       ] }, void 0, true, {
         fileName: "public/local/ai_content/js/esm/src/sourceSelector/ImportView.tsx",
-        lineNumber: 129,
+        lineNumber: 132,
         columnNumber: 17
       }, this),
       children: [
@@ -148,39 +148,39 @@ function ImportView({ state, onBack }) {
           false,
           {
             fileName: "public/local/ai_content/js/esm/src/sourceSelector/ImportView.tsx",
-            lineNumber: 154,
+            lineNumber: 157,
             columnNumber: 13
           },
           this
         ),
         loading && /* @__PURE__ */ jsxDEV("div", { className: "text-muted small", children: /* @__PURE__ */ jsxDEV(MoodleString, { identifier: "loading" }, void 0, false, {
           fileName: "public/local/ai_content/js/esm/src/sourceSelector/ImportView.tsx",
-          lineNumber: 160,
+          lineNumber: 163,
           columnNumber: 59
         }, this) }, void 0, false, {
           fileName: "public/local/ai_content/js/esm/src/sourceSelector/ImportView.tsx",
-          lineNumber: 160,
+          lineNumber: 163,
           columnNumber: 25
         }, this),
         importable !== null && /* @__PURE__ */ jsxDEV(Fragment, { children: [
           /* @__PURE__ */ jsxDEV(
             SourceFilter,
             {
-              id: selectorElementId(contextId, "import-filter"),
+              id: selectorElementId(idPrefix, "import-filter"),
               onChange: setFilter
             },
             importable.course.id,
             false,
             {
               fileName: "public/local/ai_content/js/esm/src/sourceSelector/ImportView.tsx",
-              lineNumber: 163,
+              lineNumber: 166,
               columnNumber: 21
             },
             this
           ),
           hasNoFilterMatch(filter, [{ sources: importable.activities }, { sources: importable.documents }]) && /* @__PURE__ */ jsxDEV(NoFilterMatch, {}, void 0, false, {
             fileName: "public/local/ai_content/js/esm/src/sourceSelector/ImportView.tsx",
-            lineNumber: 170,
+            lineNumber: 173,
             columnNumber: 28
           }, this),
           /* @__PURE__ */ jsxDEV(
@@ -196,7 +196,7 @@ function ImportView({ state, onBack }) {
             false,
             {
               fileName: "public/local/ai_content/js/esm/src/sourceSelector/ImportView.tsx",
-              lineNumber: 171,
+              lineNumber: 174,
               columnNumber: 21
             },
             this
@@ -214,19 +214,19 @@ function ImportView({ state, onBack }) {
             false,
             {
               fileName: "public/local/ai_content/js/esm/src/sourceSelector/ImportView.tsx",
-              lineNumber: 178,
+              lineNumber: 181,
               columnNumber: 21
             },
             this
           )
         ] }, void 0, true, {
           fileName: "public/local/ai_content/js/esm/src/sourceSelector/ImportView.tsx",
-          lineNumber: 162,
+          lineNumber: 165,
           columnNumber: 17
         }, this),
         /* @__PURE__ */ jsxDEV(SelectorError, { error }, void 0, false, {
           fileName: "public/local/ai_content/js/esm/src/sourceSelector/ImportView.tsx",
-          lineNumber: 188,
+          lineNumber: 191,
           columnNumber: 13
         }, this)
       ]
@@ -235,7 +235,7 @@ function ImportView({ state, onBack }) {
     true,
     {
       fileName: "public/local/ai_content/js/esm/src/sourceSelector/ImportView.tsx",
-      lineNumber: 125,
+      lineNumber: 128,
       columnNumber: 9
     },
     this

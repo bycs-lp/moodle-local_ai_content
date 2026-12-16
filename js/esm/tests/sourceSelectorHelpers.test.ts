@@ -26,6 +26,7 @@ import type {SelectionMode, SourceOption} from '../src/api/types';
 import {
     hasNoFilterMatch,
     type Selection,
+    serializeSelection,
     setSelected,
     toggleAllSelected,
 } from '../src/sourceSelector/helpers';
@@ -58,6 +59,14 @@ describe('setSelected', () => {
     it('deselects sources', () => {
         expect(setSelected(new Map([[1, 'full'], [2, 'search']]), [source(1, 'a')], false, modeOf))
             .toEqual(new Map([[2, 'search']]));
+    });
+});
+
+describe('serializeSelection', () => {
+    it('returns the JSON of the form element sorted by source id', () => {
+        expect(serializeSelection(new Map([[7, 'full'], [3, 'search']])))
+            .toBe('[{"id":3,"mode":"search"},{"id":7,"mode":"full"}]');
+        expect(serializeSelection(new Map())).toBe('[]');
     });
 });
 

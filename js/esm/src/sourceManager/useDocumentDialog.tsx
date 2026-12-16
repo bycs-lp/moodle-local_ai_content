@@ -27,6 +27,7 @@ import {
     type RefObject,
     use,
     useEffect,
+    useId,
     useRef,
     useState,
 } from 'react';
@@ -148,37 +149,39 @@ function DocumentForm({draft, showValidation, error, nameReference, onChange, on
 }) {
     const nameInvalid = showValidation && draft.name.trim() === '';
     const hasFile = draft.file !== null || draft.upload !== null;
+    /** Prefix of the field ids, unique per form on the page. */
+    const idPrefix = useId();
 
     return (
         <>
             <div className='mb-3'>
-                <label className='form-label' htmlFor='local_ai_content-document-name'>
+                <label className='form-label' htmlFor={`${idPrefix}-name`}>
                     <MoodleString identifier='name' />
                 </label>
                 <input
                     ref={nameReference}
-                    id='local_ai_content-document-name'
+                    id={`${idPrefix}-name`}
                     className={`form-control${nameInvalid ? ' is-invalid' : ''}`}
                     value={draft.name}
                     required
                     aria-invalid={nameInvalid}
-                    aria-describedby={nameInvalid ? 'local_ai_content-document-name-feedback' : undefined}
+                    aria-describedby={nameInvalid ? `${idPrefix}-name-feedback` : undefined}
                     onChange={event => {
                         onChange({...draft, name: event.target.value});
                     }}
                 />
                 {nameInvalid && (
-                    <div id='local_ai_content-document-name-feedback' className='invalid-feedback'>
+                    <div id={`${idPrefix}-name-feedback`} className='invalid-feedback'>
                         <MoodleString identifier='required' />
                     </div>
                 )}
             </div>
             <div className='mb-3'>
-                <label className='form-label' htmlFor='local_ai_content-document-description'>
+                <label className='form-label' htmlFor={`${idPrefix}-description`}>
                     <MoodleString identifier='description' />
                 </label>
                 <input
-                    id='local_ai_content-document-description'
+                    id={`${idPrefix}-description`}
                     className='form-control'
                     value={draft.description}
                     onChange={event => {
@@ -195,11 +198,11 @@ function DocumentForm({draft, showValidation, error, nameReference, onChange, on
             />
             {!hasFile && (
                 <div className='mb-3'>
-                    <label className='form-label' htmlFor='local_ai_content-document-content'>
+                    <label className='form-label' htmlFor={`${idPrefix}-content`}>
                         <MoodleString identifier='content' />
                     </label>
                     <textarea
-                        id='local_ai_content-document-content'
+                        id={`${idPrefix}-content`}
                         className='form-control'
                         rows={10}
                         value={draft.content}

@@ -60,6 +60,7 @@ const CORE_STRINGS = [
     'pagedcontentnavigation',
     'previouspage',
     'required',
+    'save',
     'savechanges',
     'status',
 ];

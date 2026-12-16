@@ -10,16 +10,16 @@ var __name = (target, value) => __defProp(target, "name", { value, configurable:
  */
 import {
   loadModal,
-  loadModalEvents,
-  loadTemplates
+  loadModalEvents
 } from "./coreModules";
 import { escapeHtml } from "./html";
+import { mountReactApp, unmountReactApp } from "@moodle/lms/core/mount";
 import Pending from "@moodle/lms/core/pending";
 import { getString } from "@moodle/lms/core/stringUtils";
 const BODY_CLASS = "local_ai_content-modal-body";
 const CLOSE_BUTTON = '[data-action="hide"]';
-const getModalType = /* @__PURE__ */ __name(async ({ frameless, footer, saveLabel }) => {
-  if (frameless === true || footer !== void 0) {
+const getModalType = /* @__PURE__ */ __name(async ({ frameless, noFooter, saveLabel }) => {
+  if (frameless === true || noFooter === true) {
     return ["core/modal", {}];
   }
   if (saveLabel === void 0) {
@@ -54,12 +54,9 @@ const openModal = /* @__PURE__ */ __name(async (options) => {
     const [modalTypeName, buttons] = await getModalType(options);
     const modalType = await loadModal(modalTypeName);
     const modalEvents = await loadModalEvents();
-    const { footer } = options;
-    const templates = footer === void 0 ? void 0 : await loadTemplates();
     const modal = await modalType.create({
       title: escapeHtml(options.title),
       body: "",
-      footer: footer === void 0 ? void 0 : templates.render(footer.template, footer.context),
       large: options.small !== true,
       removeOnClose: true,
       buttons
@@ -69,14 +66,6 @@ const openModal = /* @__PURE__ */ __name(async (options) => {
     const bodyRoot = root[0].querySelector(`.${BODY_CLASS}`);
     if (options.frameless) {
       root[0].querySelector(".modal-dialog").classList.add("local_ai_content-modal-frameless");
-    }
-    if (footer !== void 0) {
-      root[0].addEventListener("click", (event) => {
-        const action = event.target instanceof Element ? event.target.closest(".modal-footer [data-action]")?.dataset.action : void 0;
-        if (action !== void 0) {
-          footer.onAction(action);
-        }
-      });
     }
     root.on(modalEvents.save, (event) => {
       event.preventDefault();
@@ -108,8 +97,26 @@ const closeModal = /* @__PURE__ */ __name(async (modal) => {
     pending.resolve();
   }
 }, "closeModal");
+const openReactModal = /* @__PURE__ */ __name(async (options, component, getProps) => {
+  let container = null;
+  const { modal, bodyRoot } = await openModal({
+    ...options,
+    onHidden() {
+      options.onHidden?.();
+      queueMicrotask(() => {
+        if (container !== null) {
+          unmountReactApp(container);
+        }
+      });
+    }
+  });
+  container = bodyRoot;
+  mountReactApp(bodyRoot, component, getProps(modal));
+  return modal;
+}, "openReactModal");
 export {
   closeModal,
-  openModal
+  openModal,
+  openReactModal
 };
 //# sourceMappingURL=modal.dev.js.map

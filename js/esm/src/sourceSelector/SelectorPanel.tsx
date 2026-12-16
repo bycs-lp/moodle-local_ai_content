@@ -14,7 +14,7 @@
 // along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
 
 /**
- * The views of the source selector, independent of whether it is shown in a modal or inline.
+ * The views of the source selector, independent of where it is shown and how the selection is saved.
  *
  * @module     local_ai_content/sourceSelector/SelectorPanel
  * @copyright  2026 ISB Bayern
@@ -22,7 +22,12 @@
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 
-import {use, useState} from 'react';
+import {
+    type ReactNode,
+    use,
+    useId,
+    useState,
+} from 'react';
 import {CloseButton} from '@moodlehq/design-system';
 import type {SourceOption} from '../api/types';
 import {COMPONENT} from '../strings';
@@ -32,84 +37,41 @@ import {MainView} from './MainView';
 import {ManageView} from './ManageView';
 import {BackButton, PanelFrame, PanelFrameContext} from './PanelFrame';
 import {useDocumentPreview} from './useDocumentPreview';
-import type {SelectionHandle} from './useSelection';
+import type {SelectionEditor} from './useSelectionEditor';
 import MoodleString from '@moodle/lms/core/String';
 import {getString} from '@moodle/lms/core/stringUtils';
 
 /** The views of the selector: the selectable sources, adding sources of another course and the source management. */
 type SelectorView = 'main' | 'import' | 'manage';
 
-/** The button next to the save button discarding the changes, which differs between the modal and the embedded selector. */
-export type CancelAction = {
-    identifier: string;
-    component: string;
-    /** Whether the button is only enabled if the selection has been changed. */
-    requiresChanges: boolean;
-    onClick: () => void;
-};
-
 /**
- * Render the buttons saving or discarding the changes of the selection.
+ * Render the source selector with its title bar: the selectable sources, adding sources of another course and the source
+ * management. Every view has a navigation button in the title bar: the selectable sources the one opening the source
+ * management, the other views the one returning.
  *
- * @param props The selection state, the discarding button and the callback saving.
- * @returns Actions UI.
- */
-function SelectorActions({state, cancelAction, onSave}: {
-    state: SelectionHandle;
-    cancelAction: CancelAction;
-    onSave: () => void;
-}) {
-    const {saving, changed} = state;
-
-    return (
-        <>
-            {saving && (
-                <span className='text-muted small me-auto' role='status'>
-                    <MoodleString identifier='selector_saving' component={COMPONENT} />
-                </span>
-            )}
-            <StringButton
-                variant='secondary'
-                identifier={cancelAction.identifier}
-                component={cancelAction.component}
-                onClick={cancelAction.onClick}
-                disabled={saving || (cancelAction.requiresChanges && !changed)}
-            />
-            <StringButton
-                variant='primary'
-                identifier='savechanges'
-                component='core'
-                onClick={onSave}
-                disabled={saving || !changed}
-            />
-        </>
-    );
-}
-
-/**
- * Render the source selector with its title and buttons: the selectable sources, adding sources of another course and
- * the source management. Every view has a navigation button in the title bar: the selectable sources the one opening
- * the source management, the other views the one returning. Whether the selector is shown in a modal or embedded into a
- * page only decides about its close button and the button discarding the changes.
+ * The panel edits the selection of the editor only. The variant using it (modal, page or form element) decides how the
+ * selection is saved and passes its buttons as actions.
  *
- * @param props The selection state, the callback closing the selector (undefined if it cannot be closed, i.e. is embedded
- * into a page), the button discarding the changes and the callback called after saving.
+ * @param props The selection editor, whether editing is locked (e.g. while saving), the buttons of the selectable sources
+ * shown to users who may change the selection, and the callback closing the selector (undefined if it cannot be closed).
  * @returns Selector UI.
  */
-export function SelectorPanel({state, onClose, cancelAction, onSaved}: {
-    state: SelectionHandle;
+export function SelectorPanel({editor, locked = false, actions, onClose}: {
+    editor: SelectionEditor;
+    locked?: boolean;
+    actions?: ReactNode;
     onClose?: () => void;
-    cancelAction: CancelAction;
-    onSaved?: () => void;
 }) {
     const [view, setView] = useState<SelectorView>('main');
     /** Whether the user has switched the view, so the new view gets the focus. */
     const [navigated, setNavigated] = useState<boolean>(false);
     /** The filter of the main view, empty for all sources; kept while another view is shown. */
     const [filter, setFilter] = useState<string>('');
+    /** Prefix of the element ids, unique per selector on the page. */
+    const idPrefix = useId();
     const closeLabel = use(getString('closebuttontitle', 'core'));
-    const {loading, sources} = state;
-    const documentPreview = useDocumentPreview(state.contextId);
+    const {loading, sources} = editor;
+    const documentPreview = useDocumentPreview(editor.contextId);
     const previewDocument = (source: SourceOption) => {
         documentPreview.open(source.id, source.name);
     };
@@ -117,7 +79,7 @@ export function SelectorPanel({state, onClose, cancelAction, onSaved}: {
     const changeView = (next: SelectorView) => {
         if (view === 'manage') {
             // Sources may have been made available to AI or no longer be available.
-            state.refresh();
+            editor.refresh();
         }
 
         setNavigated(true);
@@ -128,7 +90,9 @@ export function SelectorPanel({state, onClose, cancelAction, onSaved}: {
         if (!loading && view === 'import') {
             return (
                 <ImportView
-                    state={state}
+                    editor={editor}
+                    locked={locked}
+                    idPrefix={idPrefix}
                     onBack={() => {
                         changeView('main');
                     }}
@@ -150,7 +114,7 @@ export function SelectorPanel({state, onClose, cancelAction, onSaved}: {
                         />
                     )}
                 >
-                    <ManageView contextId={state.contextId} />
+                    <ManageView contextId={editor.contextId} />
                 </PanelFrame>
             );
         }
@@ -166,26 +130,6 @@ export function SelectorPanel({state, onClose, cancelAction, onSaved}: {
             />
         );
 
-        // Users who may not change the selection only see the sources, closing with the close button of the title bar.
-        let footer;
-        if (!loading && sources.canSelect) {
-            footer = (
-                <SelectorActions
-                    state={state}
-                    cancelAction={cancelAction}
-                    onSave={() => {
-                        void state.save().then(saved => {
-                            if (saved) {
-                                onSaved?.();
-                            }
-
-                            return saved;
-                        });
-                    }}
-                />
-            );
-        }
-
         return (
             <PanelFrame
                 key='main'
@@ -196,17 +140,20 @@ export function SelectorPanel({state, onClose, cancelAction, onSaved}: {
                     />
                 )}
                 navigation={navigation}
-                footer={footer}
+                // Users who may not change the selection only see the sources.
+                footer={!loading && sources.canSelect ? actions : undefined}
             >
                 {loading
                     ? <div className='text-muted'><MoodleString identifier='selector_loading' component={COMPONENT} /></div>
                     : (
                         <MainView
-                            state={state}
+                            editor={editor}
+                            locked={locked}
+                            idPrefix={idPrefix}
                             filter={filter}
                             onFilterChange={setFilter}
                             onAddSource={() => {
-                                state.setError(null);
+                                editor.setError(null);
                                 changeView('import');
                             }}
                             onPreviewDocument={previewDocument}
