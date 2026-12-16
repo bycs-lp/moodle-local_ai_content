@@ -94,7 +94,14 @@ the current effective support.
   retrieved excerpts, overrides the admin setting) are registered via the hook
   `\local_ai_manager\hook\additional_request_options`.
 - **Public API** for other plugins: `\local_ai_content\content_sharing`
-  (`is_module_shared()`, `get_module_content()`).
+  (`is_module_shared()`, `get_module_content()`) and
+  `\local_ai_content\context_sources` (read and save the source selection of a
+  context).
+- **Embedding the source selector** in other plugins: as modal (renderer method
+  `source_selector_launcher()`, JS `openSourceSelectorModal()`), embedded into a
+  page (`source_selector_page()`) or as form element
+  (`\local_ai_content\form\source_selector_element`, saved when the form is
+  processed), see [docs/usage.md](docs/usage.md), section 4.1.
 - **Backup/restore**: course documents (with files), module sources and source
   selections are backed up; restored sources are copies without index.
 

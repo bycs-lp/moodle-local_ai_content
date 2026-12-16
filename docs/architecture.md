@@ -6,7 +6,7 @@
 block_ai_chat ──(prompt + sourceids)──▶ local_ai_manager: manager::perform_request()
    │                                              │ request_options: cleans/validates sourceids (registered by
    │                                              │ local_ai_content via hook\additional_request_options)
-   │  React source selector                       │ dispatches hook\additional_prompt_context
+   │  React source selector (modal, see 3.7)      │ dispatches hook\additional_prompt_context
    │  (local_ai_content/source_selector,          ▼
    │   only if local_ai_content is installed)  local_ai_content: local\rag_manager::add_rag_context()
    │                                     │ 1. embed prompt (aipurpose_embedding)
@@ -200,7 +200,7 @@ Selectable modes (`source_access::filter_usable()`): an enabled source can alway
 | Area | Classes |
 |---|---|
 | Records | `local\source` (record wrapper), `local\model_index` (record wrapper of the index of one source for one model), `local\source_selection_store` (selection per context incl. mode), `local\source_citation`, `local\chunk_payload` (payload contract of a stored chunk) |
-| Public API | `content_sharing` (is an activity shared with AI, its text content; for other plugins), `document_extractor` (text of files) |
+| Public API | `content_sharing` (is an activity shared with AI, its text content; for other plugins), `document_extractor` (text of files), `context_sources` (read, parse and save the source selection of a context; value objects `selected_sources`, `selected_source`, enum `selection_mode`), `form\source_selector_element` (form element of the source selector), `output\renderer` (`source_selector_launcher()`, `source_selector_page()`), see 3.7 |
 | Indexing | `local\index_service` (`start()`, `start_sources()`, `stop()`, `reindex_changed_source()`, `queue_module_change_check()`, `check_source_changes()`, `get_indexed_chunks()`, indexing availability), `local\index_status_service` (index states for the current user), `local\embedding_model_resolver` (embedding model of the current user), `task\index_source_adhoc`, `task\check_source_changes_adhoc`, `task\delete_vectors_adhoc`, `local\indexer_manager` (chunk, embed, store), `local\source_content_reader` (text, chunks, content hash of a source), `local\index_state` / `local\model_index_state` (status DTOs for the frontend) |
 | Extraction | `cm_content_extractor` + `contentextractor\cm_content_{page,label,book,lesson,resource,folder}`, `document_extractor` (files → text via ITT backend `local\backend\*`: `local_ai_manager_backend` or `core_ai_backend`, chosen by `local\backend\config`; cached) |
 | Retrieval | `local\rag_manager`, `local\search_query_builder`, `local\rag_prompt_formatter` (pre-prompts, excerpt and document blocks), `local\source_access`, `local\rag_result_builder`, `local\rag_result`, `local\source_reference`, `local\unavailable_source` |
@@ -211,7 +211,7 @@ Selectable modes (`source_access::filter_usable()`): an enabled source can alway
 | Hooks | `local\hook_callbacks` (DI, `vecstore_usage`, `before_vecstore_instance_deleted`, `additional_request_options`, `additional_prompt_context`, `before_course_deleted`, `after_restore_root_define_settings`) |
 | Events | `local\observer` (`course_module_deleted`, `course_content_deleted`, content change events of the extractors) |
 | REST | `route\api\source_overview`, `route\api\sources`, `route\api\index_states`, `route\api\source_selection`, `route\api\importable_courses`, `route\api\importable_sources` (thin: access check, request parsing, response; logic in the services; JSON fields in camelCase; response schemas in `route\schema`, path/query parameters in `route\parameters`, scopes in `route\scope\source`) |
-| Frontend | `js/esm/src/api/` (all REST calls and their types; `client.ts` maps error responses to `ApiError`), `js/esm/src/SourceManager.tsx` (management page, mounted with `html_writer::react_component()`; only wiring: data in the hooks `sourceManager/useSourceOverview.ts` (load, poll, share, index), `useRowSelection.ts`, `useOverviewFilter.ts`, `useStatusAnnouncements.ts` (screen reader announcement of changed indexing states), dialogs in `useDocumentDialog.tsx` (incl. file upload via `chooseDocumentFile.ts`) and `usePreviewDialog.tsx`, tables in `ModuleTable.tsx` and `DocumentGroup.tsx`, `SharingStatus.tsx`, `BulkActions.tsx`, `Controls.tsx`), `js/esm/src/SourceSelector.tsx` (launcher and modal; selection state in the hook `sourceSelector/useSelection.ts` on top of `sourceSelector/dataManager.ts`, views `MainView.tsx` and `ImportFlow.tsx`, rows with mode switch in `SourceRow.tsx`, course search `CourseAutocomplete.tsx`), shared: `SourceUi.tsx` (section toggle, selected count, source label), `ContentPreview.tsx` (text preview), `modal.ts` (core modals with React body), `useModal.ts` (hook rendering React content into a core modal), `strings.tsx` (string preload), `amd/src/source_selector.js` (AMD shim for block_ai_chat) |
+| Frontend | `js/esm/src/api/` (all REST calls and their types; `client.ts` maps error responses to `ApiError`), `js/esm/src/SourceManager.tsx` (management page, mounted with `html_writer::react_component()`; only wiring: data in the hooks `sourceManager/useSourceOverview.ts` (load, poll, share, index), `useRowSelection.ts`, `useOverviewFilter.ts`, `useStatusAnnouncements.ts` (screen reader announcement of changed indexing states), dialogs in `useDocumentDialog.tsx` (incl. file upload via `chooseDocumentFile.ts`) and `usePreviewDialog.tsx`, tables in `ModuleTable.tsx` and `DocumentGroup.tsx`, `SharingStatus.tsx`, `BulkActions.tsx`, `Controls.tsx`), source selector (variants `SourceSelector.tsx`, `SourceSelectorModal.tsx`, `SourceSelectorPage.tsx`, `SourceSelectorField.tsx` and its building blocks in `sourceSelector/`, see 3.7), shared: `SourceUi.tsx` (section toggle, selected count, source label), `ContentPreview.tsx` (text preview), `modal.ts` (core modals with React body), `useModal.ts` (hook rendering React content into a core modal), `strings.tsx` (string preload), `amd/src/source_selector.js` (AMD shim: data manager and `openSourceSelectorModal()`, e.g. for block_ai_chat) |
 
 All services are obtained via DI with constructor injection, no static utilities. Only the record wrappers (`local\source`, `local\model_index`) have static loaders.
 
@@ -349,7 +349,7 @@ and 422 with field `details` for invalid fields (`exception\validation_failed_ex
 | `POST contexts/{contextId}/index-states` | Index sources (`sourceIds`) with the embedding model of the current user; all or nothing, 202 | `managesources` in source context |
 | `GET contexts/{contextId}/index-states` | Status polling, paginated, `sort=sourceid` | `managesources` |
 | `GET contexts/{contextId}/source-selection` | Singleton: selectable sources and selection (`canSelect` flag for the UI) | `usesource` + course access |
-| `PUT contexts/{contextId}/source-selection` | Replace selection (`selectedSources[{id, mode}]`, mode `search`/`full`), returns the same representation as GET | additionally `selectsources` in the selection context |
+| `PUT contexts/{contextId}/source-selection` | Replace selection (`selectedSources[{id, mode}]`, mode `search`/`full`), returns the same representation as GET; thin wrapper around `source_selection_service::parse_selection()` and `save_selection()`, see 3.7 | additionally `selectsources` in the selection context |
 | `GET contexts/{contextId}/importable-courses` and `importable-sources?sourcecourseid=` | Courses and sources to add from other courses, paginated and sortable | as PUT; source course: `usesource` + course access |
 
 Missing permissions are answered with HTTP 403 (`local\access_guard` throws `core\exception\access_denied_exception`).
@@ -376,6 +376,45 @@ Token scopes for the routes: `local_ai_content:source:read` and `local_ai_conten
   if the backup comes from the same site and the source is still usable for the restoring user. Contexts that already
   have a selection keep it.
 - Capabilities: `local/ai_content:managesources` and `local/ai_content:selectsources` (editingteacher, manager; course level), `local/ai_content:usesource` (student and up; course level), `local/ai_content:useglobalsources` (authenticated user; system level), `local/ai_content:testextraction` (manager; system level).
+
+### 3.7 Source selector
+The source selector selects the sources of a context with their mode. It can be shown in three variants, which share the
+same panel and differ only in where it is shown and when the selection is saved:
+
+| Variant | Entry point | Saves the selection |
+|---|---|---|
+| Modal | Button: PHP `output\renderer::source_selector_launcher()` or template `local_ai_content/source_selector` (React `SourceSelector.tsx`); without button: `openSourceSelectorModal()` of `SourceSelectorModal.tsx` or of the AMD shim `local_ai_content/source_selector` | itself via REST (save button; asks before closing with unsaved changes) |
+| Page | PHP `output\renderer::source_selector_page()` (React `SourceSelectorPage.tsx`) | itself via REST (save and discard buttons; the browser asks before leaving with unsaved changes) |
+| Form | form element `form\source_selector_element` (React `SourceSelectorField.tsx`) | by the form: the selection is a form value, saved with `context_sources::save_selection()` when the form is processed |
+
+Saving and validating have a single entry point on the server: `local\source_selection_service::parse_selection()`
+(structure and modes of a submitted `[{id, mode}]` list, `validation_failed_exception`) and `save_selection()`
+(permission via `access_guard::require_select_access()`: course access, `usesource`, `selectsources`; drops sources the
+user may not use with the requested mode; stores). The REST route, the public API `context_sources` and the form element
+only call these methods.
+
+Layers of the frontend (`js/esm/src/sourceSelector/`):
+- `useSelectableSources.ts`: loads the selectable sources and the stored selection (via `dataManager.ts`, shared with AMD
+  consumers).
+- `useSelectionEditor.ts`: the edited selection (draft) and its baseline, independent of saving. Without initial
+  selection the baseline is the stored selection; with one (form element) only sources that can no longer be selected are
+  dropped from it.
+- `useSavedSelection.ts`: saving via REST for the modal and page variants (`save()`, `saving`).
+- `SelectorPanel.tsx`: the views (selectable sources `MainView.tsx`, sources of other courses `ImportView.tsx`, source
+  management `ManageView.tsx`, read-only `SourceView.tsx` for users without `selectsources`) in `PanelFrame.tsx`; gets the
+  editor, `locked` (while saving), the buttons of the variant (`SaveActions.tsx`) and an optional close callback. Element
+  ids come from `useId()`, so several selectors can be shown on one page.
+- `confirmUnsavedChanges.tsx`: React dialog in a core modal (`modal.ts::openReactModal()`).
+
+The form element renders a hidden input with the selection as JSON (`[{"id":…,"mode":…}]`, sorted by id) inside
+`core_form/element-template`; the React component writes the edited selection into it and fires `change`, so `hideIf`
+and the change checker of the form work. The element validates the value in `validateSubmitValue()` and exports it as
+`selected_sources`. Its default value is the stored selection; `set_data()` accepts `selected_sources`. Limitation: if
+the form is shown again after a validation error, sources of other courses added only in the form are dropped, as the
+listed external sources come from the stored selection.
+
+The embedded variants (page, form) have a fixed height, changeable with the CSS custom property
+`--local_ai_content-source-selector-height` (default `36rem`). Usage examples: [usage.md](usage.md), section 4.
 
 ## 4. block_ai_chat
 - local_ai_content is optional: `get_initial_state()` sets `static.ragAvailable` if it is installed.

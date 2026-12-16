@@ -59,5 +59,58 @@
    they refer to and a persona like "Answer based on the curriculum" finds the matching part of the curriculum.
 
 ## 4. Developer notes
+### 4.1 Embedding the source selector
+Other plugins embed the source selector of a context in one of three variants (architecture: [architecture.md](architecture.md),
+section 3.7). The selection always belongs to the context and applies to all its users. `defaultmode` decides how newly
+selected sources are used (`selection_mode::SEARCH` by default; e.g. `FULL` for question generation).
+
+**Modal** (button opening the selector, which saves the selection itself):
+```php
+echo $PAGE->get_renderer('local_ai_content')->source_selector_launcher($context, \local_ai_content\selection_mode::SEARCH);
+```
+From JavaScript: render the template `local_ai_content/source_selector` (`{contextid, defaultmode}`), or open the modal
+without button:
+```js
+import {openSourceSelectorModal} from 'local_ai_content/source_selector'; // AMD
+await openSourceSelectorModal(contextid, {defaultMode: 'full'}); // Resolves when the modal is closed.
+```
+ES modules import `openSourceSelectorModal` from `@moodle/lms/local_ai_content/SourceSelectorModal`.
+
+**Page** (embedded with own save and discard buttons, saves the selection itself; not inside a form):
+```php
+echo $PAGE->get_renderer('local_ai_content')->source_selector_page($context, \local_ai_content\selection_mode::FULL);
+```
+
+**Form** (the selection is a form value; nothing is saved until the form is processed):
+```php
+use local_ai_content\form\source_selector_element;
+
+// In definition().
+source_selector_element::register();
+$mform->addElement(source_selector_element::TYPE, 'sources', get_string('sources', 'mod_myplugin'), [
+    'context' => $context,
+    'defaultmode' => \local_ai_content\selection_mode::FULL, // Optional.
+]);
+$mform->hideIf('sources', 'mode', 'neq', 1); // Works like for other elements.
+
+// In validation(): $data['sources'] is a \local_ai_content\selected_sources, malformed values are rejected by the element.
+if ($data['sources']->is_empty()) {
+    $errors['sources'] = get_string('nosources', 'mod_myplugin');
+}
+
+// When processing the form: save the selection (requires local/ai_content:selectsources in the context); returns the
+// selection as stored, without the sources the user may not use.
+$stored = \core\di::get(\local_ai_content\context_sources::class)->save_selection($context, $data->sources);
+$sourceids = implode(',', $stored->get_sourceids()); // E.g. as request option "sourceids" for local_ai_manager.
+```
+The element shows the stored selection by default; `set_data(['sources' => $selectedsources])` sets another one. It
+cannot be part of a group. Example: `qbank_questiongen` (`classes/form/story_form.php`, `story.php`).
+
+**Reading the selection** without UI: `\core\di::get(\local_ai_content\context_sources::class)->get_selection($context)`.
+
+The embedded variants have a fixed height; change it with the CSS custom property
+`--local_ai_content-source-selector-height` on a surrounding element.
+
+### 4.2 Tests
 PHPUnit integration tests of the vecstores only run with a reachable database: `QDRANT_TEST_ENDPOINT` (default `http://qdrant:6333`),
 `PGVECTOR_TEST_DSN` (default `postgresql://vectors:vectors@pgvector:5432/vectors`); otherwise they are skipped.
