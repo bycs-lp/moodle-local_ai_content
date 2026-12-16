@@ -88,6 +88,8 @@ export type ModuleSource = {
     /** The id of the source, 0 if the activity has never been shared. */
     sourceId: number;
     enabled: boolean;
+    /** Whether the content can be read, false only for shared activities which cannot be read anymore. */
+    readable: boolean;
     indexState: IndexState;
 };
 

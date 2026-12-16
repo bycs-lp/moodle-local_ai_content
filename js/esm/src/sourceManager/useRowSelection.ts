@@ -42,7 +42,9 @@ export function useRowSelection(payload: SourceOverview) {
     const selectedModules = modules.filter(row => selectedCmIds.has(row.cmId));
     const selectedDocuments = editableDocuments.filter(row => selectedDocumentIds.has(row.id));
     const selectedRows = [...selectedModules, ...selectedDocuments.map(row => ({...row, sourceId: row.id}))];
+    // Activities whose content cannot be read anymore would fail again.
     const indexableSourceIds = selectedRows
+        .filter(row => !('readable' in row) || row.readable)
         .filter(row => isIndexable(row.enabled, row.indexState, payload.indexingAvailable))
         .map(row => row.sourceId);
 

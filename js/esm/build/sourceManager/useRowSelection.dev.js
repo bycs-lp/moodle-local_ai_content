@@ -18,7 +18,7 @@ function useRowSelection(payload) {
   const selectedModules = modules.filter((row) => selectedCmIds.has(row.cmId));
   const selectedDocuments = editableDocuments.filter((row) => selectedDocumentIds.has(row.id));
   const selectedRows = [...selectedModules, ...selectedDocuments.map((row) => ({ ...row, sourceId: row.id }))];
-  const indexableSourceIds = selectedRows.filter((row) => isIndexable(row.enabled, row.indexState, payload.indexingAvailable)).map((row) => row.sourceId);
+  const indexableSourceIds = selectedRows.filter((row) => !("readable" in row) || row.readable).filter((row) => isIndexable(row.enabled, row.indexState, payload.indexingAvailable)).map((row) => row.sourceId);
   return {
     selectedCmIds,
     selectedDocumentIds,

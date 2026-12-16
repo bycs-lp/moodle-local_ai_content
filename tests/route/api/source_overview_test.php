@@ -147,6 +147,8 @@ final class source_overview_test extends api_route_testcase {
         ]);
         $payload = $this->decode_response($this->process_api_request('GET', "/contexts/{$this->contextid}/source-overview"));
         $this->assertSame([(int) $this->page->cmid, (int) $resource->cmid], array_column($payload->modules, 'cmId'));
+        // The shared activity is marked as not readable, so it is not offered for indexing.
+        $this->assertSame([true, false], array_column($payload->modules, 'readable'));
 
         $response = $this->patch_overview(['modules' => [['cmId' => $resource->cmid, 'enabled' => false]]]);
         $this->assert_valid_response($response);

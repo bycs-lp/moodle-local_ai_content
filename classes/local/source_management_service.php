@@ -330,13 +330,16 @@ class source_management_service {
         $states = $this->statusservice->get_states($modulesources);
 
         // Shared modules stay listed even if no longer supported (e.g. converter removed), so they can stop being shared.
+        $readable = [];
         $modulerows = $this->coursestructure->get_module_rows(
             $modinfo,
-            fn(\core_course\cm_info $cm): bool => empty($cm->deletioninprogress)
-                && (
-                    (isset($sourcebycmid[$cm->id]) && $sourcebycmid[$cm->id]->get_enabled())
-                    || $this->contentreader->is_module_supported($cm)
-                )
+            function (\core_course\cm_info $cm) use ($sourcebycmid, &$readable): bool {
+                if (!empty($cm->deletioninprogress)) {
+                    return false;
+                }
+                $readable[$cm->id] = $this->contentreader->is_module_supported($cm);
+                return $readable[$cm->id] || (isset($sourcebycmid[$cm->id]) && $sourcebycmid[$cm->id]->get_enabled());
+            }
         );
         $rows = [];
         foreach ($modulerows->rows as $row) {
@@ -344,6 +347,7 @@ class source_management_service {
             $rows[] = $row->to_array() + [
                 'sourceId' => $modulesource ? $modulesource->get_id() : 0,
                 'enabled' => $modulesource ? $modulesource->get_enabled() : false,
+                'readable' => $readable[$row->cmid],
                 'indexState' => $modulesource
                     ? $states[$modulesource->get_id()]->to_array()
                     : index_state::unmanaged()->to_array(),

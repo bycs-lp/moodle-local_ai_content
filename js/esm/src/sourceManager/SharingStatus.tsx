@@ -143,11 +143,13 @@ export function SharingStatus({state, indexingAvailable, disabled, onIndex}: {
 
 /**
  * Renders the cells shared by activity and document rows: the sharing switch, the status and the time of indexing.
+ * A shared source whose content cannot be read anymore only gets the hint to stop sharing it, indexing would fail again.
  */
-export function SharingCells({id, name, enabled, state, indexingAvailable, disabled, onToggle, onIndex}: {
+export function SharingCells({id, name, enabled, readable = true, state, indexingAvailable, disabled, onToggle, onIndex}: {
     id: string;
     name: string;
     enabled: boolean;
+    readable?: boolean;
     state: IndexState;
     indexingAvailable: boolean;
     disabled: boolean;
@@ -168,7 +170,12 @@ export function SharingCells({id, name, enabled, state, indexingAvailable, disab
                 />
             </td>
             <td>
-                {enabled && (
+                {enabled && !readable && (
+                    <div className='small text-danger'>
+                        <MoodleString identifier='manager_modulenotreadable' component={COMPONENT} />
+                    </div>
+                )}
+                {enabled && readable && (
                     <SharingStatus state={state} indexingAvailable={indexingAvailable} disabled={disabled} onIndex={onIndex} />
                 )}
             </td>

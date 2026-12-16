@@ -64,6 +64,10 @@ class source_overview_schema extends schema_object {
                 ),
                 'sourceId' => new typed_scalar(param::INT, 'The id of the source, 0 if the activity has never been shared.'),
                 'enabled' => new typed_scalar(param::BOOL, 'Whether the activity is shared with AI.'),
+                'readable' => new typed_scalar(
+                    param::BOOL,
+                    'Whether the content can be read, false only for shared activities which cannot be read anymore.',
+                ),
                 'indexState' => new index_state_schema(),
             ])),
             'globalDocuments' => new array_of_things(thingtype: new source_schema()),

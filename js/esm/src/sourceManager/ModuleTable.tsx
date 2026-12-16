@@ -77,6 +77,7 @@ function ModuleRow({row, selected, actions, onSelect}: {
                 id={`${ID_PREFIX}-module-enabled-${row.cmId}`}
                 name={row.name}
                 enabled={row.enabled}
+                readable={row.readable}
                 state={row.indexState}
                 indexingAvailable={actions.indexingAvailable}
                 disabled={actions.disabled}
