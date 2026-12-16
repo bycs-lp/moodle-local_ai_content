@@ -56,7 +56,8 @@ class indexer_manager {
      *
      * The embedding requests are made with the given AI manager, which has to use the embedding model of the index. Every
      * case in which nothing could be indexed is an error, so a source is never reported as indexed without having vectors.
-     * Only if the index has been deleted during the indexing, nothing is stored, because the indexing is obsolete.
+     * Only if the index has been deleted during the indexing, nothing is stored or the stored vectors are deleted again,
+     * because the indexing is obsolete.
      *
      * @param source $source The source to index.
      * @param model_index $index The index of the source for the embedding model, updated with the indexing metadata.
@@ -181,6 +182,26 @@ class indexer_manager {
                 $response->get_errormessage(),
                 $response->get_debuginfo()
             );
+        }
+
+        // The index may have been deleted while storing: the deletion deletes the index before the vectors, so either it
+        // deletes the vectors stored here or the index is already missing here and the vectors are deleted again. Vectors of
+        // a new index of the source for the same model (shared again meanwhile) are replaced by its own indexing.
+        if (!$DB->record_exists('local_ai_content_index', ['id' => $index->get_id()])) {
+            $model = $index->get_embeddingmodel();
+            if (!$DB->record_exists('local_ai_content_index', ['sourceid' => $sourceid, 'embeddingmodel' => $model])) {
+                $response = $vecstore->delete_embeddings($model, $sourceid);
+                if ($response->get_code() !== 200) {
+                    throw new \moodle_exception(
+                        'error_deleteembeddingsfailed',
+                        'local_ai_content',
+                        '',
+                        $response->get_errormessage(),
+                        $response->get_debuginfo()
+                    );
+                }
+            }
+            return;
         }
 
         // Persist indexing metadata on the index record. The content hash is compared with the hash of the current content

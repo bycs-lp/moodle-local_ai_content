@@ -44,6 +44,9 @@ final class indexer_manager_test extends \advanced_testcase {
     /** @var vector_record[] The vector records stored in the vector store. */
     private array $storedrecords = [];
 
+    /** @var array[] The model and the source ids of the vector deletions, one entry per deletion. */
+    private array $deletions = [];
+
     /**
      * Test that the chunks are embedded in batches of the configured size and stored in their order.
      */
@@ -130,12 +133,51 @@ final class indexer_manager_test extends \advanced_testcase {
     }
 
     /**
-     * Creates the indexer with mocked content reader and vector store, which records the stored vectors.
+     * Test that the stored vectors are deleted again if the index has been deleted while storing them.
+     */
+    public function test_index_single_source_deletes_vectors_of_index_deleted_while_storing(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $index = $this->create_index(false);
+        $embeddingmanager = $this->create_embedding_manager(fn(array $prompttexts): ?prompt_response => null);
+        $indexer = $this->create_indexer(['first'], function () use ($DB, $index): void {
+            $DB->delete_records('local_ai_content_index', ['id' => $index->get_id()]);
+        });
+
+        $indexer->index_single_source($this->create_source(), $index, $embeddingmanager);
+
+        $this->assert_stored_chunks(['first']);
+        $this->assertSame([['model', [7]]], $this->deletions);
+    }
+
+    /**
+     * Test that the stored vectors are kept if the index has been replaced by a new index of the source for the same model
+     * while storing them, e.g. because the source has been shared again: its own indexing replaces the vectors.
+     */
+    public function test_index_single_source_keeps_vectors_of_index_replaced_while_storing(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $index = $this->create_index(false);
+        $embeddingmanager = $this->create_embedding_manager(fn(array $prompttexts): ?prompt_response => null);
+        $indexer = $this->create_indexer(['first'], function () use ($DB, $index): void {
+            $DB->delete_records('local_ai_content_index', ['id' => $index->get_id()]);
+            $this->create_index(false);
+        });
+
+        $indexer->index_single_source($this->create_source(), $index, $embeddingmanager);
+
+        $this->assert_stored_chunks(['first']);
+        $this->assertEmpty($this->deletions);
+    }
+
+    /**
+     * Creates the indexer with mocked content reader and vector store, which records the stored and deleted vectors.
      *
      * @param string[] $chunks The chunks the content reader returns.
+     * @param ?callable $oninsert Called while the vectors are stored, e.g. to delete the index meanwhile.
      * @return indexer_manager The indexer.
      */
-    private function create_indexer(array $chunks): indexer_manager {
+    private function create_indexer(array $chunks, ?callable $oninsert = null): indexer_manager {
         $contentreader = $this->createMock(source_content_reader::class);
         $contentreader->method('get_chunks')->willReturn($chunks);
         $contentreader->method('get_content_hash')->willReturn('contenthash');
@@ -143,8 +185,17 @@ final class indexer_manager_test extends \advanced_testcase {
 
         $vecstore = $this->createMock(base_vecstore::class);
         $vecstore->method('insert_embeddings')->willReturnCallback(
-            function (string $model, array $records): vecstore_response {
+            function (string $model, array $records) use ($oninsert): vecstore_response {
                 $this->storedrecords = $records;
+                if ($oninsert !== null) {
+                    $oninsert();
+                }
+                return vecstore_response::create_from_result();
+            }
+        );
+        $vecstore->method('delete_embeddings')->willReturnCallback(
+            function (?string $model, int ...$sourceids): vecstore_response {
+                $this->deletions[] = [$model, $sourceids];
                 return vecstore_response::create_from_result();
             }
         );
