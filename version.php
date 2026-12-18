@@ -26,7 +26,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->version  = 2026120100;
-$plugin->requires = 2026100500;
+$plugin->requires = 2026100502;
 $plugin->supported = [503, 503];
 $plugin->release = '0.1.2';
 $plugin->component = 'local_ai_content';

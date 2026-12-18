@@ -432,8 +432,10 @@ The embedded variants (page, form) have a fixed height, changeable with the CSS 
 ## 5. Dependencies
 - `block_ai_chat` → `local_ai_manager`; `local_ai_content` optional (source selector, `contextdata.ragresult`).
 - `local_ai_content` → `local_ai_manager` (embedding, vecstores, hooks, ITT), declared in `version.php`
-  (`local_ai_manager` ≥ 2026120100, Moodle `requires` 2026100500 = 5.3: routing/REST API and React/ESM frontend).
-- Moodle versions: only `local_ai_content` requires Moodle 5.3. `local_ai_manager` requires Moodle 5.0.1 (`requires`
+  (`local_ai_manager` ≥ 2026120100, Moodle `requires` 2026100502 = 5.3.2: routing/REST API and React/ESM frontend; the
+  router rejects cookie-authenticated writes without session key since 5.3.2, MDL-90728, which the REST API relies on as
+  CSRF protection).
+- Moodle versions: only `local_ai_content` requires Moodle 5.3.2. `local_ai_manager` requires Moodle 5.0.1 (`requires`
   2025041401, because the address pinning of the Postgres vecstore relies on `curl_security_helper::$allowedips`,
   MDL-83762), `block_ai_chat` Moodle 5.0 (`requires` 2025041400); both support 5.0–5.3. Their RAG parts only use APIs
   available in 5.0(.1), block_ai_chat only enables the source selection if `local_ai_content` is present (`ragAvailable`).

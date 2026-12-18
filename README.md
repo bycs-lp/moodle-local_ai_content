@@ -20,7 +20,8 @@ Detailed project documentation of the RAG feature: [docs/README.md](docs/README.
 
 ## Requirements
 
-- Moodle 5.3 or later (REST API via the routing subsystem, React/ESM frontend).
+- Moodle 5.3.2 or later (REST API via the routing subsystem with the session key check of
+  cookie-authenticated writes, React/ESM frontend).
 - `local_ai_manager` (embedding, vector stores, hooks). `local_ai_manager` and
   `block_ai_chat` themselves still run on Moodle 5.0.1+/5.0+; the AI sources are only
   available where this plugin is installed.
