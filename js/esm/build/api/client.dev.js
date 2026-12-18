@@ -14,7 +14,7 @@ class ApiError extends Error {
   /**
    * Create the error.
    *
-   * @param status The HTTP status of the response.
+   * @param status The HTTP status of the response, 0 if core/fetch of Moodle 5.3 did not pass it on.
    * @param message The error message of the server, the status text if there is none.
    */
   constructor(status, message) {
@@ -29,17 +29,19 @@ class ApiError extends Error {
 const toApiError = /* @__PURE__ */ __name(async (response) => {
   try {
     const problem = await response.json();
-    const message = problem.detail ?? problem.message;
-    if (message !== void 0 && message !== "") {
-      return new ApiError(response.status, message);
+    if (problem.detail !== void 0 && problem.detail !== "") {
+      return new ApiError(response.status, problem.detail);
     }
   } catch {
   }
   return new ApiError(response.status, response.statusText);
 }, "toApiError");
+const fromMoodle53Rejection = /* @__PURE__ */ __name((error) => {
+  throw typeof error === "string" ? new ApiError(0, error) : error;
+}, "fromMoodle53Rejection");
 const send = /* @__PURE__ */ __name(async (method, path, { params, body } = {}) => {
   try {
-    return await Fetch.request(COMPONENT, path, { method, params, body });
+    return await Fetch.request(COMPONENT, path, { method, params, body }).catch(fromMoodle53Rejection);
   } catch (error) {
     throw error instanceof Response ? await toApiError(error) : error;
   }

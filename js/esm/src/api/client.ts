@@ -31,7 +31,7 @@ export class ApiError extends Error {
     /**
      * Create the error.
      *
-     * @param status The HTTP status of the response.
+     * @param status The HTTP status of the response, 0 if core/fetch of Moodle 5.3 did not pass it on.
      * @param message The error message of the server, the status text if there is none.
      */
     constructor(readonly status: number, message: string) {
@@ -56,17 +56,37 @@ type RequestOptions = {
  */
 const toApiError = async (response: Response): Promise<ApiError> => {
     try {
-        // Error responses of the router carry the message in "detail" (RFC 9457, Moodle 6.0+) or "message" (Moodle 5.3).
-        const problem = await response.json() as {detail?: string; message?: string};
-        const message = problem.detail ?? problem.message;
-        if (message !== undefined && message !== '') {
-            return new ApiError(response.status, message);
+        // Error responses of the router carry the message in "detail" (RFC 9457).
+        const problem = await response.json() as {detail?: string};
+        if (problem.detail !== undefined && problem.detail !== '') {
+            return new ApiError(response.status, problem.detail);
         }
     } catch {
         // Responses not created by Moodle (e.g. of a proxy) may have no JSON body.
     }
 
     return new ApiError(response.status, response.statusText);
+};
+
+/**
+ * Turn the rejection of core/fetch of Moodle 5.3 into the error of Moodle 6.0+.
+ *
+ * Why this is needed: on an error status, core/fetch of Moodle 6.0+ rejects with the Response (MDL-89243), which send()
+ * converts into an ApiError with the status and the message of the server. Core/fetch of Moodle 5.3 rejects with the
+ * status text string only (response.statusText) and drops the response. Without this function the callers would get a plain
+ * string instead of an ApiError on Moodle 5.3. The status and the message of the server cannot be recovered there, so the
+ * error carries the status 0 and the status text as message (empty over HTTP/2, which has no status texts).
+ *
+ * To remove once Moodle 5.3 is no longer supported:
+ * - this function and the ".catch(fromMoodle53Rejection)" in send(),
+ * - the "0 if core/fetch of Moodle 5.3 ..." part of the status parameter of ApiError,
+ * - the Moodle 5.3 test case in tests/api/client.test.ts.
+ *
+ * @param error The rejection of core/fetch.
+ * @throws ApiError Instead of the status text; other rejections are passed on unchanged.
+ */
+const fromMoodle53Rejection = (error: unknown): never => {
+    throw typeof error === 'string' ? new ApiError(0, error) : error;
 };
 
 /**
@@ -78,11 +98,12 @@ const toApiError = async (response: Response): Promise<ApiError> => {
  * @param path The path below the API base of the plugin.
  * @param options The query-string parameters and the body.
  * @returns The response.
- * @throws ApiError If the server answers with an error status.
+ * @throws ApiError If the server answers with an error status; other failures (e.g. network failures) are passed on.
  */
 export const send = async (method: string, path: string, {params, body}: RequestOptions = {}): Promise<Response> => {
     try {
-        return await Fetch.request(COMPONENT, path, {method, params, body});
+        // Moodle 5.3 only: remove the catch() once Moodle 5.3 is no longer supported, see fromMoodle53Rejection().
+        return await Fetch.request(COMPONENT, path, {method, params, body}).catch(fromMoodle53Rejection);
     } catch (error) {
         // Fetch rejects with the response on error status; other errors (e.g. network failures) are passed on.
         throw error instanceof Response ? await toApiError(error) : error;

@@ -59,6 +59,7 @@ describe('api/client', () => {
         });
     });
 
+    // Core/fetch of Moodle 6.0+ rejects with the response on an error status.
     it('rejects with the message of the server on an error status', async () => {
         mockRequest.mockRejectedValue(new MockResponse('{"detail":"Source not found."}', 404, 'Not Found'));
 
@@ -75,6 +76,17 @@ describe('api/client', () => {
             status: 502,
             message: 'Bad Gateway',
         });
+    });
+
+    // Core/fetch of Moodle 5.3 rejects with the status text only. Remove this test case together with
+    // fromMoodle53Rejection() once Moodle 5.3 is no longer supported.
+    it('rejects with an ApiError carrying the status text if core/fetch rejects with it', async () => {
+        mockRequest.mockRejectedValue('Not Found');
+
+        const error = await send('GET', 'contexts/5/sources').catch((caught: unknown) => caught);
+
+        expect(error).toBeInstanceOf(ApiError);
+        expect(error).toMatchObject({status: 0, message: 'Not Found'});
     });
 
     it('passes other failures on unchanged', async () => {
