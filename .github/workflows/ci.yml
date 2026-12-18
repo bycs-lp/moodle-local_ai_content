@@ -3,3 +3,7 @@ on: [push, pull_request]
 jobs:
   ci:
     uses: bycs-lp/moodle-ci-workflows/.github/workflows/moodle-plugin-ci.yml@main
+    with:
+      # FINALIZE: Remove the "@MBS-10900-Implement_RAG" ref once MBS-10900 is merged into local_ai_manager main.
+      extra-plugins: |
+        bycs-lp/moodle-local_ai_manager@MBS-10900-Implement_RAG

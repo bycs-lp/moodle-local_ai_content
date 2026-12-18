@@ -16,7 +16,7 @@
 
 namespace local_ai_content;
 
-use local_ai_content\backend\ai_backend;
+use local_ai_content\local\backend\ai_backend;
 use PHPUnit\Framework\Attributes\Group;
 
 /**
@@ -27,8 +27,8 @@ use PHPUnit\Framework\Attributes\Group;
  * @copyright  2026 ISB Bayern
  * @author     Andreas Wagner
  * @license    http://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- * @covers     \local_ai_content\document_extractor
  */
+#[\PHPUnit\Framework\Attributes\CoversClass(document_extractor::class)]
 final class document_extractor_test extends \advanced_testcase {
     /**
      * Set up test environment.
@@ -44,7 +44,8 @@ final class document_extractor_test extends \advanced_testcase {
      * @return document_extractor
      */
     private function get_extractor(): document_extractor {
-        $extractor = new document_extractor();
+        // The container caches the extractor, so the mocks have to be injected before the first call.
+        $extractor = \core\di::get(document_extractor::class);
         $extractor->set_log_outputmode(document_extractor::LOG_OUTPUT_NONE);
         return $extractor;
     }
@@ -146,12 +147,11 @@ final class document_extractor_test extends \advanced_testcase {
     /**
      * Test that supported file types are recognized correctly.
      *
-     * @dataProvider supported_filetypes_provider
-     * @covers ::is_file_supported
      * @param string $filename The file name.
      * @param string $content The file content.
      * @param string $mimetype The MIME type.
      */
+    #[\PHPUnit\Framework\Attributes\DataProvider('supported_filetypes_provider')]
     public function test_is_file_supported(string $filename, string $content, string $mimetype): void {
         $this->resetAfterTest();
         $file = $this->create_test_file($filename, $content, $mimetype);
@@ -160,8 +160,6 @@ final class document_extractor_test extends \advanced_testcase {
 
     /**
      * Test that unsupported MIME types return false.
-     *
-     * @covers ::is_file_supported
      */
     public function test_is_file_supported_unsupported_type(): void {
         $this->resetAfterTest();
@@ -171,8 +169,6 @@ final class document_extractor_test extends \advanced_testcase {
 
     /**
      * Test that images are NOT supported when ITT is not available.
-     *
-     * @covers ::is_file_supported
      */
     public function test_is_file_supported_image_without_itt(): void {
         $this->resetAfterTest();
@@ -183,8 +179,6 @@ final class document_extractor_test extends \advanced_testcase {
 
     /**
      * Test that PDFs are NOT supported when ITT is not available and no converter exists.
-     *
-     * @covers ::is_file_supported
      */
     public function test_is_file_supported_pdf_without_itt(): void {
         $this->resetAfterTest();
@@ -201,8 +195,6 @@ final class document_extractor_test extends \advanced_testcase {
 
     /**
      * Test that plain text is still supported when ITT is not available.
-     *
-     * @covers ::is_file_supported
      */
     public function test_is_file_supported_text_without_itt(): void {
         $this->resetAfterTest();
@@ -213,8 +205,6 @@ final class document_extractor_test extends \advanced_testcase {
 
     /**
      * Test text extraction from a plain text file.
-     *
-     * @covers ::extract_text_from_file
      */
     public function test_extract_text_from_text_file(): void {
         $this->resetAfterTest();
@@ -228,8 +218,6 @@ final class document_extractor_test extends \advanced_testcase {
 
     /**
      * Test that extraction throws for unsupported file types.
-     *
-     * @covers ::extract_text_from_file
      */
     public function test_extract_text_from_unsupported_file_throws(): void {
         $this->resetAfterTest();
@@ -242,8 +230,6 @@ final class document_extractor_test extends \advanced_testcase {
 
     /**
      * Test text extraction from an image delegates to AI backend.
-     *
-     * @covers ::extract_text_from_file
      */
     public function test_extract_text_from_image_uses_ai(): void {
         $this->resetAfterTest();
@@ -258,8 +244,6 @@ final class document_extractor_test extends \advanced_testcase {
 
     /**
      * Test that AI errors during image extraction propagate.
-     *
-     * @covers ::extract_text_from_file
      */
     public function test_extract_text_from_image_ai_error(): void {
         $this->resetAfterTest();
@@ -273,8 +257,6 @@ final class document_extractor_test extends \advanced_testcase {
 
     /**
      * Test that missing pdftoppm throws the first exception if fallback also fails.
-     *
-     * @covers ::extract_text_from_file
      */
     public function test_extract_text_from_pdf_without_pdftoppm_uses_fallback(): void {
         global $CFG;
@@ -303,8 +285,6 @@ final class document_extractor_test extends \advanced_testcase {
 
     /**
      * Test that results are cached and reused.
-     *
-     * @covers ::extract_text_from_file
      */
     public function test_caching_stores_and_retrieves(): void {
         global $DB;
@@ -357,8 +337,6 @@ final class document_extractor_test extends \advanced_testcase {
 
     /**
      * Test that an existing cache row is not served and not touched if the cache lifetime is set to 0.
-     *
-     * @covers ::extract_text_from_file
      */
     public function test_cachettl_zero_does_not_serve_existing_row(): void {
         global $DB;
@@ -403,8 +381,6 @@ final class document_extractor_test extends \advanced_testcase {
 
     /**
      * Test that cache updates timelastaccessed on hit.
-     *
-     * @covers ::extract_text_from_file
      */
     public function test_cache_updates_timelastaccessed(): void {
         global $DB;
@@ -412,22 +388,21 @@ final class document_extractor_test extends \advanced_testcase {
         $this->mock_ai_backend('Some text');
         $file = $this->create_test_file('img.png', 'fake png', 'image/png');
         $contextid = \context_system::instance()->id;
+        $clock = $this->mock_clock_with_frozen();
         $extractor = $this->get_extractor();
 
         $extractor->extract_text_from_file($file, $contextid, 2);
         $rec1 = $DB->get_record('local_ai_content_cache', ['contenthash' => $file->get_contenthash()]);
 
-        $this->mock_clock_with_frozen(\core\di::get(\core\clock::class)->now()->getTimestamp() + 60);
+        $clock->bump(60);
         $extractor->extract_text_from_file($file, $contextid, 2);
         $rec2 = $DB->get_record('local_ai_content_cache', ['contenthash' => $file->get_contenthash()]);
 
-        $this->assertGreaterThanOrEqual((int) $rec1->timelastaccessed, (int) $rec2->timelastaccessed);
+        $this->assertSame((int) $rec1->timelastaccessed + 60, (int) $rec2->timelastaccessed);
     }
 
     /**
      * Test that get_supported_extensions includes basic types when ITT is available.
-     *
-     * @covers ::get_supported_extensions
      */
     public function test_get_supported_extensions_includes_basics(): void {
         $this->resetAfterTest();
@@ -440,8 +415,6 @@ final class document_extractor_test extends \advanced_testcase {
 
     /**
      * Test that get_supported_extensions only lists TXT when ITT is not available.
-     *
-     * @covers ::get_supported_extensions
      */
     public function test_get_supported_extensions_without_itt(): void {
         $this->resetAfterTest();
@@ -455,9 +428,76 @@ final class document_extractor_test extends \advanced_testcase {
     }
 
     /**
-     * Test extraction of an empty text file.
+     * Test that get_supported_extensions lists every supported extension once.
+     */
+    public function test_get_supported_extensions_lists_all_extensions(): void {
+        $this->resetAfterTest();
+        $ext = $this->get_extractor()->get_supported_extensions();
+        // The list is built from the supported extensions, not from one extension per MIME type.
+        $this->assertStringContainsString('TXT', $ext);
+        $this->assertStringContainsString('CSV', $ext);
+        $this->assertStringContainsString('JPG', $ext);
+        $this->assertStringContainsString('JPEG', $ext);
+        $this->assertStringNotContainsString('APPLESCRIPT', $ext);
+    }
+
+    /**
+     * Test that get_supported_types returns extensions, including images and PDF when ITT is available.
+     */
+    public function test_get_supported_types(): void {
+        $this->resetAfterTest();
+        $types = $this->get_extractor()->get_supported_types();
+        $this->assertContains('.txt', $types);
+        $this->assertContains('.pdf', $types);
+        $this->assertContains('.png', $types);
+    }
+
+    /**
+     * Test that get_supported_types lists no images and no PDF when ITT is not available.
+     */
+    public function test_get_supported_types_without_itt(): void {
+        $this->resetAfterTest();
+        $this->inject_backend_with_itt(false);
+        $types = $this->get_extractor()->get_supported_types();
+        $this->assertContains('.txt', $types);
+        $this->assertNotContains('.pdf', $types);
+        $this->assertNotContains('.png', $types);
+    }
+
+    /**
+     * Data provider for test_is_file_supported_text_formats.
      *
-     * @covers ::extract_text_from_file
+     * @return array Datasets with the file name, the MIME type and whether the file is supported.
+     */
+    public static function is_file_supported_text_formats_provider(): array {
+        return [
+            'plain text' => ['filename' => 'notes.txt', 'mimetype' => 'text/plain', 'expected' => true],
+            'csv' => ['filename' => 'data.csv', 'mimetype' => 'text/csv', 'expected' => true],
+            'uppercase extension' => ['filename' => 'NOTES.TXT', 'mimetype' => 'text/plain', 'expected' => true],
+            // Source code shares the MIME type text/plain, but is no document.
+            'source code' => ['filename' => 'script.php', 'mimetype' => 'text/plain', 'expected' => false],
+            // Markup is only supported with a document converter, there is none in tests.
+            'html' => ['filename' => 'page.html', 'mimetype' => 'text/html', 'expected' => false],
+            'rtf' => ['filename' => 'letter.rtf', 'mimetype' => 'text/rtf', 'expected' => false],
+        ];
+    }
+
+    /**
+     * Test that only plain text files are read directly, markup and source code are not supported without converter.
+     *
+     * @param string $filename The file name.
+     * @param string $mimetype The MIME type.
+     * @param bool $expected Whether the file is supported.
+     */
+    #[\PHPUnit\Framework\Attributes\DataProvider('is_file_supported_text_formats_provider')]
+    public function test_is_file_supported_text_formats(string $filename, string $mimetype, bool $expected): void {
+        $this->resetAfterTest();
+        $file = $this->create_test_file($filename, 'Content', $mimetype);
+        $this->assertSame($expected, $this->get_extractor()->is_file_supported($file));
+    }
+
+    /**
+     * Test extraction of an empty text file.
      */
     public function test_extract_empty_text_file(): void {
         $this->resetAfterTest();
@@ -470,8 +510,6 @@ final class document_extractor_test extends \advanced_testcase {
 
     /**
      * Test extraction of a text file with unicode content.
-     *
-     * @covers ::extract_text_from_file
      */
     public function test_extract_text_file_unicode(): void {
         $this->resetAfterTest();
@@ -485,8 +523,6 @@ final class document_extractor_test extends \advanced_testcase {
 
     /**
      * Test that different files get different cache entries.
-     *
-     * @covers ::extract_text_from_file
      */
     public function test_different_files_have_separate_cache(): void {
         $this->resetAfterTest();
@@ -502,8 +538,6 @@ final class document_extractor_test extends \advanced_testcase {
 
     /**
      * Test that identical content in different files shares the cache entry.
-     *
-     * @covers ::extract_text_from_file
      */
     public function test_identical_content_shares_cache(): void {
         global $DB;

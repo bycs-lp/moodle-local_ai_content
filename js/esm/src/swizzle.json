@@ -1,0 +1,94 @@
+{
+  "ContentPreview": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "SourceManager": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceManager/BulkActions": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceManager/DocumentGroup": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceManager/ModuleTable": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceManager/SharingStatus": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceManager/useDocumentDialog": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceManager/usePreviewDialog": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "SourceSelector": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceSelector/confirmUnsavedChanges": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceSelector/CourseAutocomplete": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceSelector/ImportView": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceSelector/MainView": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceSelector/ManageView": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceSelector/PanelFrame": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceSelector/SaveActions": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceSelector/SelectorPanel": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceSelector/SourceGroup": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceSelector/SourceRow": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceSelector/SourceView": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "sourceSelector/useDocumentPreview": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "SourceSelectorField": {
+    "eject": "risky",
+    "wrap": "risky"
+  },
+  "SourceSelectorPage": {
+    "eject": "risky",
+    "wrap": "risky"
+  }
+}

@@ -1,0 +1,49 @@
+{{!
+    This file is part of Moodle - http://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <http://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_ai_content/source_selector
+
+    Renders the button opening the source selector of a context in a modal. The selection is saved for the context.
+
+    In PHP use the renderer method source_selector_launcher() of local_ai_content; the template is also rendered by
+    JavaScript, e.g. by the AI chat block. Pages embed the selector with source_selector_page(), forms with the form element
+    local_ai_content\form\source_selector_element.
+
+    Context variables required for this template:
+    * contextid (int) - The Moodle context ID for which source selection is managed.
+
+    Optional context variables:
+    * defaultmode (string) - How a newly selected source is used: "search" (look up the relevant passages, default) or
+      "full" (read the complete content).
+
+    Example context (json):
+    {
+        "contextid": 42,
+        "defaultmode": "full"
+    }
+}}
+{{#react}}
+{
+    "component": "@moodle/lms/local_ai_content/SourceSelector",
+    "props": {
+        "contextId": {{contextid}},
+        "defaultMode": {{#defaultmode}}{{#quote}}{{defaultmode}}{{/quote}}{{/defaultmode}}{{^defaultmode}}"search"{{/defaultmode}}
+    },
+    "class": "local_ai_content-source-selector-launcher-wrapper"
+}
+{{> core/loading }}
+{{/react}}
