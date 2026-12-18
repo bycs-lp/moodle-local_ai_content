@@ -121,17 +121,36 @@ ${state.debugInfo}`, COMPONENT);
       return void 0;
     }
     let cancelled = false;
-    const timer = setInterval(() => {
+    let running = false;
+    let timer;
+    const poll = /* @__PURE__ */ __name(() => {
+      timer = void 0;
+      if (document.hidden) {
+        return;
+      }
+      running = true;
       getIndexStates(contextId).then((states) => {
-        if (cancelled) {
-          return;
+        if (!cancelled) {
+          applyIndexStates(states);
         }
-        applyIndexStates(states);
-      }).catch(() => void 0);
-    }, pollIntervalMs);
+      }).catch(() => void 0).finally(() => {
+        running = false;
+        if (!cancelled) {
+          timer = setTimeout(poll, pollIntervalMs);
+        }
+      });
+    }, "poll");
+    const resumeWhenShown = /* @__PURE__ */ __name(() => {
+      if (!document.hidden && !running && timer === void 0) {
+        poll();
+      }
+    }, "resumeWhenShown");
+    timer = setTimeout(poll, pollIntervalMs);
+    document.addEventListener("visibilitychange", resumeWhenShown);
     return () => {
       cancelled = true;
-      clearInterval(timer);
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", resumeWhenShown);
     };
   }, [hasActiveTasks, contextId, pollIntervalMs, applyIndexStates]);
   return {

@@ -212,22 +212,47 @@ export function useSourceOverview(contextId: number): SourceOverviewHandle {
 
         // A poll arriving after the polling stopped is ignored.
         let cancelled = false;
-        const timer = setInterval(() => {
+        let running = false;
+        let timer: ReturnType<typeof setTimeout> | undefined;
+
+        // The next poll is scheduled once the previous one has finished, so polls never overlap. Polling pauses while the
+        // tab is hidden and resumes with an immediate poll when it is shown again.
+        const poll = () => {
+            timer = undefined;
+            if (document.hidden) {
+                return;
+            }
+
+            running = true;
             getIndexStates(contextId)
                 .then(states => {
-                    if (cancelled) {
-                        return;
+                    if (!cancelled) {
+                        applyIndexStates(states);
                     }
-
-                    applyIndexStates(states);
                 })
                 // A failed poll is repeated with the next interval.
-                .catch(() => undefined);
-        }, pollIntervalMs);
+                .catch(() => undefined)
+                .finally(() => {
+                    running = false;
+                    if (!cancelled) {
+                        timer = setTimeout(poll, pollIntervalMs);
+                    }
+                });
+        };
+
+        const resumeWhenShown = () => {
+            if (!document.hidden && !running && timer === undefined) {
+                poll();
+            }
+        };
+
+        timer = setTimeout(poll, pollIntervalMs);
+        document.addEventListener('visibilitychange', resumeWhenShown);
 
         return () => {
             cancelled = true;
-            clearInterval(timer);
+            clearTimeout(timer);
+            document.removeEventListener('visibilitychange', resumeWhenShown);
         };
     }, [hasActiveTasks, contextId, pollIntervalMs, applyIndexStates]);
 
